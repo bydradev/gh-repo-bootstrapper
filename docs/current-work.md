@@ -14,10 +14,13 @@ own issue forms (`--issue-forms=own`).
 
 [The settings file](../.github/gh-agent-kit.yml) enables `pr-review` in `push`
 mode, `security-scan` in `open` mode, `issue-triage` and the weekly
-`kit-update-check`. Review and scan both run when a PR opens ready for review
+[`kit-update-check`](../.github/workflows/kit-update-check.yml).
+Review and scan both run when a PR opens ready for review
 or leaves draft. Review also runs on subsequent pushes. The update check opens
 or updates an issue when a newer release changes the files this repository
-installs. Both the settings file and repository variables leave
+installs, or when the Work tracking block in `AGENTS.md` is missing or differs
+from the latest release while the lock is at or behind that release. Both the
+settings file and repository variables leave
 `KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off. The kit workflows
 are advisory and run alongside Codex Cloud reviews. The kit checks its
 model-generated posts with the repository's public-content checker.

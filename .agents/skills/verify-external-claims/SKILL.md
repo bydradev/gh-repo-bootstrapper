@@ -3,7 +3,7 @@ name: verify-external-claims
 description: >-
   Use before asserting what a platform, API, dependency, or tool can or cannot do, contradicting the user or repository docs, relying on version-sensitive behaviour (limits, defaults, pricing, deprecations), using external documentation or services, adding, updating, or following a third-party skill, or writing such a claim into a commit, PR, or document. Covers verifying against current primary sources and citing source and date, and keeping vendored skills reviewed.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=ad26d1939ebb56bb23a2e9eca1dfdb1999326bb1eff5c19062af70949fe73f45 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=acde62f0c49ca3920eda1efdbceaa80a3a6ca09634cdcd1e8caeccfd81351563 -->
 
 # Verifying external claims
 
@@ -70,7 +70,8 @@ vendored skills.
   says to load with the vendored skill, with its source and date, and remove
   it once a refresh brings in the upstream fix. Rules that must hold whether
   or not the vendored skill is loaded, such as stop-and-ask lines, stay in
-  `## Project specifics`.
+  `## Project specifics` or the generated stop-and-ask section that covers
+  the skill, where one exists.
 - Tell apart a correction that holds in any repository, such as an outdated
   limit or a command that does not do what the skill says, from one that only
   reflects this repository's configuration or decisions. Every repository that
@@ -80,9 +81,10 @@ vendored skills.
   when a refresh removes one. The second kind stays in this one.
 - When adding or refreshing a vendored skill that tells agents to update
   skills on their own, add a stop-and-ask line naming that command to
-  `## Project specifics` in the same pull request, so the rule holds even when
-  this skill is not loaded. If you find one without that line, tell the
-  operator rather than adding it to unrelated work.
+  `## Project specifics` in the same pull request unless the generated
+  stop-and-ask section already names it. The rule holds even when this skill
+  is not loaded. If you find a skill without that line in either section,
+  tell the operator rather than adding it to unrelated work.
 
 ## Sources
 

@@ -805,18 +805,23 @@ CLOUDFLARE_RULE_PHRASES = (
     "Never merge one without explicit operator authorization for that release.",
     "`CLOUDFLARE_DEPLOY_ENABLED`",
     "(or any npm script that runs it)",
+    "`wrangler delete`",
     "`wrangler versions upload`",
     "`wrangler versions deploy`",
     "`wrangler rollback`",
     "`wrangler secret put`",
     "`wrangler secret delete`",
+    "`wrangler secret bulk`",
+    "`wrangler versions secret put`",
+    "`wrangler versions secret delete`",
+    "`wrangler versions secret bulk`",
     "for any environment",
-    "Secret changes deploy immediately.",
+    "Changes made with `wrangler secret` deploy immediately.",
     "they only build and package locally.",
     "Never install, update or re-add the vendored Cloudflare skills",
     "configure the Cloudflare MCP server",
     "Refresh them only when asked, in a PR that shows the diff, by moving that pin.",
-    "stay byte-identical to the `skills-lock.json` pin",
+    "The skills that `skills-lock.json` lists stay byte-identical to its pin.",
     "this file governs",
     "get the operator's approval of the exact title and body",
 )
@@ -5729,7 +5734,7 @@ def _structure_self_tests() -> list:
            check_nextjs_agents_options("self-test:nextjs", nextjs_base, plain), None)
     expect("cloudflare section loosened",
            check_nextjs_agents_options("self-test:nextjs", rules_cfg, {
-               **rules, HUB: rules[HUB].replace(", for any environment,", ",", 1)}),
+               **rules, HUB: rules[HUB].replace("for any environment, ", "", 1)}),
            "'for any environment'")
     expect("cloudflare section missing with the flag",
            check_nextjs_agents_options("self-test:nextjs", rules_cfg, plain), "lacks '## Cloudflare deployment'")

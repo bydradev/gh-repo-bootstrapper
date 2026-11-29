@@ -68,8 +68,9 @@ vendored skills.
   `## Project specifics`, or in a repository-owned skill that a line there
   says to load with the vendored skill, with its source and date, and remove
   it once a refresh brings in the upstream fix. Rules that must hold whether
-  or not the vendored skill is loaded, such as stop-and-ask lines, stay in
-  `## Project specifics`.
+  or not the vendored skill is loaded, such as stop-and-ask lines, belong in
+  `AGENTS.md`. Put local rules in `## Project specifics`. A generated
+  stop-and-ask section may already cover the skill.
 - Tell apart a correction that holds in any repository, such as an outdated
   limit or a command that does not do what the skill says, from one that only
   reflects this repository's configuration or decisions. Every repository that
@@ -79,9 +80,10 @@ vendored skills.
   when a refresh removes one. The second kind stays in this one.
 - When adding or refreshing a vendored skill that tells agents to update
   skills on their own, add a stop-and-ask line naming that command to
-  `## Project specifics` in the same pull request, so the rule holds even when
-  this skill is not loaded. If you find one without that line, tell the
-  operator rather than adding it to unrelated work.
+  `## Project specifics` in the same pull request unless the generated
+  stop-and-ask section already names it. The rule holds even when this skill
+  is not loaded. If you find a skill without that line in either section,
+  tell the operator rather than adding it to unrelated work.
 
 ## Sources
 

@@ -184,6 +184,7 @@ CLOUDFLARE_SECTION = "## Cloudflare deployment"
 # the old ones (validate_templates.check_nextjs_agents_options enforces it).
 CLOUDFLARE_SECTION_DIGESTS = frozenset({
     "7ec0e45def94ad5961e203ccba7e2f6ebd785d70536e944877545c2ea93d0e8b",  # 0.26.0
+    "01804ef23f1001476cddca55e1242629a3c4913b7264351e17333204f9a17344",  # 0.28.0
 })
 
 

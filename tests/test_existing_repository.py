@@ -935,7 +935,8 @@ class ExistingRepositoryTests(unittest.TestCase):
                "screenshots": False, "cloudflare_rules": True}
         rules = bootstrap.generate_files(cfg)["AGENTS.md"]
         section = dict(bootstrap._agents_sections(rules)[1])[bootstrap.CLOUDFLARE_SECTION]
-        earlier = section.replace("Secret changes deploy immediately.", "Secret changes take effect at once.", 1)
+        earlier = section.replace("with `wrangler secret` deploy immediately.",
+                                  "with `wrangler secret` take effect at once.", 1)
         self._write("AGENTS.md", rules.replace(section, earlier, 1))
         self._commit_all()
         self.assertFalse(self._nextjs_config()[0]["cloudflare_rules"])

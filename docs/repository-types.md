@@ -93,11 +93,24 @@ Options:
 - `--cloudflare-rules`: adds a `## Cloudflare deployment` section to
   `AGENTS.md`, after *Autonomy and escalation*. Its stop-and-ask rules cover
   merging a Release Please PR while `release-deploy.yml` deploys
-  (`CLOUDFLARE_DEPLOY_ENABLED`), running Wrangler's deploy, version, rollback
-  and secret commands (dry runs exempt), and the vendored `cloudflare/skills`
-  pinned in `skills-lock.json`. It names the production URL, the npm scripts
-  and the skill list by reference, so a repository keeps those details, and
-  rules of its own such as Workers Previews, under `## Project specifics`
+  (`CLOUDFLARE_DEPLOY_ENABLED`), running Wrangler's deploy, delete, version,
+  rollback and secret commands (deploy dry runs exempt), and the vendored
+  `cloudflare/skills` pinned in `skills-lock.json`. It names the production URL,
+  the npm scripts and the skill list by reference, so a repository keeps those
+  details under `## Project specifics`.
+
+  A repository that deploys by manual `workflow_dispatch` omits this option
+  and keeps project-owned Cloudflare stop-and-ask rules under
+  `## Project specifics`. Cover each dispatch-only workflow that deploys or
+  deletes Workers, the state-changing Wrangler commands, repository scripts
+  that change remote state when run outside their workflow, and any
+  non-production environment.
+
+  A repository that passes the option before it has `release-deploy.yml`
+  narrows the first rule under `## Project specifics`, naming the rule about
+  merging a Release Please PR. A non-production environment adds its own
+  project-owned rule. The premise that merging a Release Please PR ships to
+  production still applies when `release-deploy.yml` is enabled.
 - `--app-dir src/app` or `--app-dir app`: replaces the generated App Router
   line, "Routes live in `app/` or `src/app/`", with one naming only that
   folder, so a repository no longer narrows it under `## Project specifics`
@@ -331,8 +344,7 @@ test suite.
 
 The previous provider-deployment flags are rejected as unknown options. The
 bootstrapper no longer generates or configures provider deployments.
-`--cloudflare-rules` (nextjs only) adds stop-and-ask rules to `AGENTS.md` for a
-repository that already deploys to Cloudflare Workers; it writes no workflow,
-`wrangler.jsonc` or setting. Add a
-reviewed, application-owned deployment workflow after choosing a provider; keep
-it separate from `release-please.yml`.
+See the [Next.js options](#nextjs) for when to use `--cloudflare-rules`.
+The option adds stop-and-ask rules to `AGENTS.md` and writes no workflow,
+`wrangler.jsonc` or setting. Add a reviewed, application-owned deployment workflow
+after choosing a provider and keep it separate from `release-please.yml`.

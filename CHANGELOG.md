@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.28.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.27.1...v0.28.0) (2026-11-29)
+
+
+### Features
+
+* add shared actions minutes rules ([#311](https://github.com/bydradev/gh-repo-bootstrapper/issues/311)) ([3f73585](https://github.com/bydradev/gh-repo-bootstrapper/commit/3f73585c159ec5d4cec78d69851ea4f0485c036c))
+* generate up-front authorization guidance ([3f73585](https://github.com/bydradev/gh-repo-bootstrapper/commit/3f73585c159ec5d4cec78d69851ea4f0485c036c))
+* **nextjs:** extend Cloudflare deployment rules ([#309](https://github.com/bydradev/gh-repo-bootstrapper/issues/309)) ([68633e9](https://github.com/bydradev/gh-repo-bootstrapper/commit/68633e91ac9074d090238bae79fd50729465895c))
+
+
+### Bug Fixes
+
+* recognise generated stop-and-ask sections in vendored skill guidance ([68633e9](https://github.com/bydradev/gh-repo-bootstrapper/commit/68633e91ac9074d090238bae79fd50729465895c))
+
 ## [0.27.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.27.0...v0.27.1) (2026-11-24)
 
 

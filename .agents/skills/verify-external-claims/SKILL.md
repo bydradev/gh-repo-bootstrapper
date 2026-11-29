@@ -3,7 +3,7 @@ name: verify-external-claims
 description: >-
   Use before asserting what a platform, API, dependency, or tool can or cannot do, contradicting the user or repository docs, relying on version-sensitive behaviour (limits, defaults, pricing, deprecations), using external documentation or services, adding, updating, or following a third-party skill, or writing such a claim into a commit, PR, or document. Covers verifying against current primary sources and citing source and date, and keeping vendored skills reviewed.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=acde62f0c49ca3920eda1efdbceaa80a3a6ca09634cdcd1e8caeccfd81351563 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=6cc6c390dbfe0bed87dda1f9a9088b3f0b0a07e0bf300fd548f7bb27d78c3d90 -->
 
 # Verifying external claims
 
@@ -69,9 +69,9 @@ vendored skills.
   `## Project specifics`, or in a repository-owned skill that a line there
   says to load with the vendored skill, with its source and date, and remove
   it once a refresh brings in the upstream fix. Rules that must hold whether
-  or not the vendored skill is loaded, such as stop-and-ask lines, stay in
-  `## Project specifics` or the generated stop-and-ask section that covers
-  the skill, where one exists.
+  or not the vendored skill is loaded, such as stop-and-ask lines, belong in
+  `AGENTS.md`. Put local rules in `## Project specifics`. A generated
+  stop-and-ask section may already cover the skill.
 - Tell apart a correction that holds in any repository, such as an outdated
   limit or a command that does not do what the skill says, from one that only
   reflects this repository's configuration or decisions. Every repository that

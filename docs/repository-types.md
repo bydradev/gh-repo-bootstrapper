@@ -344,8 +344,7 @@ test suite.
 
 The previous provider-deployment flags are rejected as unknown options. The
 bootstrapper no longer generates or configures provider deployments.
-`--cloudflare-rules` (nextjs only) adds stop-and-ask rules to `AGENTS.md` for a
-repository that already deploys to Cloudflare Workers; it writes no workflow,
-`wrangler.jsonc` or setting. Add a
-reviewed, application-owned deployment workflow after choosing a provider; keep
-it separate from `release-please.yml`.
+See the [Next.js options](#nextjs) for when to use `--cloudflare-rules`.
+The option adds stop-and-ask rules to `AGENTS.md` and writes no workflow,
+`wrangler.jsonc` or setting. Add a reviewed, application-owned deployment workflow
+after choosing a provider and keep it separate from `release-please.yml`.

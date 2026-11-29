@@ -8,10 +8,10 @@
 //
 // No dependencies: the MCP stdio transport is newline-delimited JSON-RPC.
 import { execFileSync, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import readline from "node:readline";
 
 const mode = process.argv[2];
 const env = process.env;
@@ -140,6 +140,7 @@ const startProp = {
 function commentBody(path, id, page, screen = false) {
   if (!Number.isInteger(id) || id <= 0) return fail("id must be a positive integer");
   const c = getJson(`${path}/${id}`);
+  if (!ofThisRepo(c)) return fail(MOVED(`comment ${id}`));
   const item = {
     ...commentFields(c),
     created_at: c.created_at ?? c.submitted_at,
@@ -228,6 +229,7 @@ const CONTENT_KINDS = new Set([
   "a bydradev or bydraio repository outside the public list",
   "a bydradev repository outside the public list",
   "an email address other than a noreply one",
+  "a Signed-off-by line other than the public footer",
 ]);
 const CONTENT_FINDING = /^::error title=Public repository content::.*, line ([0-9]+): (.+)$/;
 const CONTENT_SHOWN = 10;
@@ -248,7 +250,20 @@ function contentProblem(texts) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-kit-content-"));
   try {
     const found = [];
-    for (const [label, value] of texts) {
+    // Each text as the model wrote it, and again without zero-width
+    // spaces when it holds any, so the model cannot hide an address or a
+    // link behind one. Removing them can also join text into a form the
+    // check lets through (a URL's user information), so the text as
+    // written is always checked too.
+    const versions = texts.flatMap(([label, value]) =>
+      value.includes("\u200b")
+        ? [
+            [label, value],
+            [label, value.replaceAll("\u200b", "")],
+          ]
+        : [[label, value]],
+    );
+    for (const [label, value] of versions) {
       const file = path.join(dir, "text");
       fs.writeFileSync(file, value, { mode: 0o600 });
       const python = check.endsWith(".py");
@@ -289,6 +304,8 @@ function contentProblem(texts) {
         );
     }
     if (found.length === 0) return null;
+    // A finding in both versions of a text is one finding.
+    found.splice(0, found.length, ...new Set(found));
     const shown = found.slice(0, CONTENT_SHOWN).join("; ");
     const more = found.length > CONTENT_SHOWN ? `; and ${found.length - CONTENT_SHOWN} more` : "";
     return (
@@ -318,14 +335,34 @@ const findingIdsIn = (body) =>
   [...body.matchAll(/<!-- pr-review finding ([^ ]+) (R[0-9]+-[0-9]+) -->/g)]
     .filter((m) => m[1] === `${repo}#${pr}`)
     .map((m) => m[2]);
+// GitHub notifies whoever a comment or issue @mentions (a team too, as
+// @org/team), and nothing the model posts should notify anyone: text the
+// run was steered by, or a mistake, would page people from this
+// repository. GitHub finds mentions in the rendered text (the open-source
+// html-pipeline's MentionFilter, read 2026-10-29), where emphasis markup
+// is gone, character references are decoded (in raw HTML a numeric one
+// needs no semicolon) and a link before an @ ends a text node. So every
+// @, written as itself or as a character reference (&#64;, &#x40;,
+// &commat;, or the first two without the semicolon), gets a zero-width
+// space after it, as Renovate does in the release notes it posts
+// (lib/util/markdown.ts, sanitizeMarkdown, read 2026-10-29): the text
+// reads the same, and no login follows an @ directly. Addresses, code,
+// URLs and suggestion blocks get it too. No block is left as written:
+// picking out the ones GitHub is sure to render as code means following
+// its parser, a reading that falls out of step with it leaves a mention
+// live, and the reviewer is not asked for suggestions.
+const MENTION = /(@|&#0*64(?![0-9]);?|&#[xX]0*40(?![0-9A-Fa-f]);?|&commat;)/g;
+const noMentions = (t) => t.replace(MENTION, "$1\u200b");
 // The model's text in a filed issue, kept from forging the form's
-// structure: no HTML comment (a dedupe marker is one) and no heading.
+// structure: no HTML comment (a dedupe marker is one) and no heading, and
+// kept from notifying anyone (noMentions, last, so that what the stripping
+// joins, such as "&#6<!---->4;login", is quieted too).
 // Comment openers and both closers ("-->" and "--!>") are stripped until
 // nothing changes, so "<!<!---->" cannot rebuild one. Headings are
 // escaped in every form GitHub renders: an ATX "#" after any indent,
 // quote or list marker, a setext underline ("---" or "===" under a line,
 // quoted or indented too), and an <h1> to <h6> tag.
-function plain(t) {
+function unforged(t) {
   let out = t;
   for (let prev; prev !== out;) {
     prev = out;
@@ -336,11 +373,13 @@ function plain(t) {
     .replace(/^([ \t>]*)(=+|-+)([ \t]*)$/gm, "$1\\$2$3")
     .replace(/<(\/?h[1-6])/gi, "&lt;$1");
 }
+const plain = (t) => noMentions(unforged(t));
 // The body of a filed issue in the Task form's layout (its headings, as
-// GitHub renders a submitted form), for the operator, who triages it by
-// hand or closes it: the triage bot never reads it, since its author is
-// github-actions[bot] (issue-triage.yml skips bot-authored issues), so it
-// is labelled needs-operator, not needs-triage. Under a fixed line the
+// GitHub renders a submitted form), for the operator, who adds needs-triage
+// to have it planned or closes it: its author is github-actions[bot], and
+// issue-triage.yml triages such an issue only once someone with write
+// access adds needs-triage, vouching for its text, so it is labelled
+// needs-operator, not needs-triage. Under a fixed line the
 // model cannot change: the reviewer wrote the text after reading the pull
 // request's conversation, which people without write access can add to,
 // so it is unverified until the operator checks.
@@ -481,23 +520,71 @@ function fetchReviewedBase(sha) {
 const REPORT_LINES = [
   [
     "Closes reviewed",
-    /^Closes reviewed: (none|([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[0-9]+(, ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[0-9]+)*)$/gm,
+    /^Closes reviewed: (none|([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[0-9]+(, ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[0-9]+)*)$/,
   ],
-  ["Base reviewed", /^Base reviewed: \S+ at [0-9a-f]{40}$/gm],
-  ["Title reviewed", /^Title reviewed: .+$/gm],
-  ["Head reviewed", /^Head reviewed: [0-9a-f]{40}$/gm],
+  ["Base reviewed", /^Base reviewed: \S+ at [0-9a-f]{40}$/],
+  ["Title reviewed", /^Title reviewed: [^\n]+$/],
+  ["Head reviewed", /^Head reviewed: [0-9a-f]{40}$/],
 ];
+// A reviewed line's text after its name, line by line on "\n" as the
+// workflow's grep reads them (JavaScript's ^ and $ would also break at a
+// line or paragraph separator, which a title can hold).
+const reviewedLine = (body, name) =>
+  body
+    .split("\n")
+    .find((l) => l.startsWith(`${name}: `))
+    .slice(name.length + 2);
 function reportLineProblem(body) {
+  const lines = body.split("\n");
   for (const [name, re] of REPORT_LINES) {
     // Every line with the prefix counts, well-formed or not: the workflow
     // reads them all, so a malformed one beside a valid one fails it.
-    const prefixed = (body.match(new RegExp(`^${name}:`, "gm")) || []).length;
-    const valid = (body.match(re) || []).length;
+    const prefixed = lines.filter((l) => l.startsWith(`${name}:`)).length;
+    const valid = lines.filter((l) => re.test(l)).length;
     if (prefixed !== 1 || valid !== 1)
       return `the report must carry exactly one plain "${name}: ..." line of its own, at the start of a line, not a list item and not bold (found ${prefixed} such line(s), ${valid} well-formed); the four lines are "Closes reviewed: none" (or the closed issues), "Base reviewed: <base branch> at <40-hex base_sha>", "Title reviewed: <the title verbatim>" and "Head reviewed: <40-hex head>"`;
   }
   return null;
 }
+// The issue tools read this repository only. A closing reference to
+// another repository's issue is named in the report as not read.
+const NOT_READ =
+  "name it in Closes reviewed, and say in the report that it was not read and its criteria are not checkable";
+function repoOption(r) {
+  if (r === undefined) return null;
+  if (typeof r === "string" && r.toLowerCase() === repo.toLowerCase())
+    return fail(
+      `repo is not an option: ${repo} is this repository, the one the issue tools read; call again without repo`,
+    );
+  return fail(
+    `repo is not an option: the issue tools read this repository only. An issue in another repository is not read: ${NOT_READ}`,
+  );
+}
+// GitHub answers the URL of an issue transferred to another repository
+// with a redirect to it there (REST API, "Get an issue", read 2026-10-29),
+// so an issue or comment read by number or id must name this repository
+// as its own, by its API URL or, failing that, its page URL. A reply that
+// names neither is taken as this repository's: GitHub's issues, comments
+// and reviews always carry repository_url, issue_url or pull_request_url.
+function ofThisRepo(item) {
+  const api = item && (item.repository_url ?? item.issue_url ?? item.pull_request_url);
+  const page = item && item.html_url;
+  const m =
+    typeof api === "string"
+      ? /\/repos\/([^/]+\/[^/]+?)(?:\/|$)/.exec(api)
+      : typeof page === "string"
+        ? /^https:\/\/[^/]+\/([^/]+\/[^/]+?)(?:\/|$)/.exec(page)
+        : undefined;
+  if (m === undefined) return true;
+  return Boolean(m) && m[1].toLowerCase() === repo.toLowerCase();
+}
+const MOVED = (what) => `${what} is now in another repository (it was transferred) and is not read`;
+// A listing's projection that refuses a comment of another repository,
+// with what to do about it (why) after the refusal.
+const ownComments = (project, why) => (c) => {
+  if (!ofThisRepo(c)) throw new Error(`${MOVED(`comment ${c.id}`)}${why}`);
+  return project(c);
+};
 // Who may put text in front of the reviewer and the triage bot. Anyone who
 // can read the repository can comment on its pull requests and issues or
 // open an issue, while the workflows admit only authors and actors with
@@ -509,11 +596,15 @@ function reportLineProblem(body) {
 // write; the permission field reports maintain as write, the same reading
 // as the workflows' gates) or is a GitHub App (user type Bot), which only
 // the account's owner or a repository admin can install; the triage bot's
-// own plans are by github-actions[bot], an App. The rule is the same for a
-// linked issue in another repository, judged by access to this one, since
-// the job token cannot read access there. Any other item keeps its place
-// with its text withheld, so the model knows it is there; a failed lookup
-// withholds too.
+// own plans are by github-actions[bot], an App. An issue github-actions[bot]
+// opened is the exception (see vouchedText): its text may be the
+// reviewer's (file_issue), written after reading a pull request's
+// conversation, so read_issue, search and the review's issue tool show it
+// only once the operator vouched for it. Every item is of this
+// repository: no tool reads an issue or comment of another, where an App
+// is anyone's and the job token cannot check access. Any other item keeps
+// its place with its text withheld, so the model knows it is there; a
+// failed lookup withholds too.
 const access = new Map();
 function withheldReason(user) {
   if (!user || typeof user.login !== "string") return "the author is unknown";
@@ -577,11 +668,136 @@ function listedReason(i) {
   }
   return withheldReason(i.user);
 }
-const titleScreened = (fields) => (i) => {
-  const item = fields(i);
-  const reason = listedReason(i);
-  return reason ? { ...item, title: null, withheld: `${reason}; the title is not shown` } : item;
-};
+const titleScreened =
+  (fields, reasonOf = listedReason) =>
+  (i) => {
+    const item = fields(i);
+    const reason = reasonOf(i);
+    return reason ? { ...item, title: null, withheld: `${reason}; the title is not shown` } : item;
+  };
+// An issue's fields read in one GraphQL query, its last body edit
+// (lastEditedAt, "" when never edited), and its timeline, every page.
+// Errors propagate.
+function issueFields(number, fields) {
+  const [owner, name] = repo.split("/");
+  const q = `query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) { ${fields} } } }`;
+  return JSON.parse(
+    gh([
+      "api",
+      "graphql",
+      "-f",
+      `query=${q}`,
+      "-f",
+      `o=${owner}`,
+      "-f",
+      `r=${name}`,
+      "-F",
+      `n=${number}`,
+    ]),
+  ).data.repository.issue;
+}
+const lastEditedAt = (number) => issueFields(number, "lastEditedAt").lastEditedAt || "";
+const timeline = (number) =>
+  JSON.parse(
+    gh(["api", "--paginate", "--slurp", `repos/${repo}/issues/${number}/timeline?per_page=100`]),
+  ).flat();
+// An issue github-actions[bot] opened, such as one the reviewer filed with
+// file_issue. Other GitHub Apps' issues keep the rule for an App.
+const KIT_BOT = "github-actions[bot]";
+const isKitBotIssue = (i) => Boolean(i.user && i.user.type === "Bot" && i.user.login === KIT_BOT);
+// Such an issue's text is shown only once the operator vouched for it, the
+// signal #80 established: needs-triage added by a person with write access
+// after the title and body last changed (the latest of lastEditedAt and
+// the latest renamed and reopened events, strictly later, as the triage
+// gate reads it), and still on the issue; or, once the triage bot has
+// removed it by answering, the state that follows from the vouch: the
+// issue carries triaged and the bot's latest triage comment is a plan
+// posted after that change (a questions answer, or none, withholds). A
+// removal by anyone else withdraws the vouch. The text shown is the one read, with its
+// lastEditedAt and labels, in a query before the timeline and found
+// unchanged in a second query after it, so the vouch read covers that text and no other.
+// A failed lookup withholds.
+const UNVOUCHED_BOT = `${KIT_BOT} opened it and nobody with write access has vouched for its current text by adding needs-triage (the operator adds it to vouch)`;
+const SNAPSHOT = "title body lastEditedAt labels(first: 100) { nodes { name } }";
+// The bot's triage comments, by their first line: a plan, or questions.
+const TRIAGE_HEADING = /^## Triage(?: \(revised\)|(: questions))?[ \t]*(?:\r?\n|$)/;
+function vouchedText(number) {
+  try {
+    const before = issueFields(number, SNAPSHOT);
+    const events = timeline(number);
+    const after = issueFields(number, SNAPSHOT);
+    if (
+      before.title !== after.title ||
+      before.body !== after.body ||
+      before.lastEditedAt !== after.lastEditedAt ||
+      JSON.stringify(before.labels) !== JSON.stringify(after.labels)
+    )
+      return {
+        reason: `${KIT_BOT} opened it and its text or labels changed while it was being read`,
+      };
+    const latest = (type) =>
+      events
+        .filter((e) => e.event === type)
+        .map((e) => e.created_at)
+        .pop() || "";
+    const changedAt =
+      [before.lastEditedAt || "", latest("renamed"), latest("reopened")]
+        .filter(Boolean)
+        .sort()
+        .pop() || "";
+    const marks = events.filter(
+      (e) =>
+        (e.event === "labeled" || e.event === "unlabeled") &&
+        e.label &&
+        e.label.name === "needs-triage",
+    );
+    let at = -1;
+    for (let k = marks.length - 1; k >= 0; k--) {
+      const e = marks[k];
+      if (e.event === "labeled" && e.actor && e.actor.type !== "Bot" && !withheldReason(e.actor)) {
+        at = k;
+        break;
+      }
+    }
+    if (at === -1 || !(marks[at].created_at > changedAt)) return { reason: UNVOUCHED_BOT };
+    const later = marks.slice(at + 1).filter((e) => e.event === "unlabeled");
+    if (later.some((e) => !(e.actor && e.actor.login === KIT_BOT)))
+      return { reason: UNVOUCHED_BOT };
+    if (later.length) {
+      const labels = ((before.labels && before.labels.nodes) || []).map((l) => l.name);
+      const answers = JSON.parse(
+        gh([
+          "api",
+          "--paginate",
+          "--slurp",
+          `repos/${repo}/issues/${number}/comments?per_page=100`,
+        ]),
+      )
+        .flat()
+        .filter(
+          (c) =>
+            c.user &&
+            c.user.login === KIT_BOT &&
+            typeof c.body === "string" &&
+            TRIAGE_HEADING.test(c.body),
+        );
+      const answer = answers[answers.length - 1];
+      const plan = answer && !TRIAGE_HEADING.exec(answer.body)[1] && answer.created_at > changedAt;
+      if (!labels.includes("triaged") || !plan) return { reason: UNVOUCHED_BOT };
+    }
+    return { reason: null, title: before.title, body: before.body };
+  } catch {
+    return {
+      reason: `${KIT_BOT} opened it and whether the operator vouched for its text could not be checked`,
+    };
+  }
+}
+// An issue's title and body as a tool may show them, or the reason they
+// are withheld.
+const issueText = (i) =>
+  isKitBotIssue(i)
+    ? vouchedText(i.number)
+    : { reason: withheldReason(i.user), title: i.title, body: i.body };
 const reviewTools = {
   pr: {
     description:
@@ -662,26 +878,29 @@ const reviewTools = {
   },
   issue: {
     description:
-      "An issue the body closes: title, body, labels, state; a long body comes in pages. repo defaults to this repository (owner/repo for another).",
+      "An issue of this repository the body closes: title, body, labels, state; a long body comes in pages. An issue opened by an author without write access (a GitHub App aside), or by github-actions[bot] (the reviewer's file_issue) before the operator vouched for it with needs-triage, has its title and body withheld, with the reason. An issue in another repository is not read.",
     schema: {
       type: "object",
-      properties: { number: { type: "integer" }, repo: { type: "string" }, ...pageProp },
+      properties: { number: { type: "integer" }, ...pageProp },
       required: ["number"],
       additionalProperties: false,
     },
     run: ({ number, repo: r, page }) => {
+      const refused = repoOption(r);
+      if (refused) return refused;
       if (!Number.isInteger(number) || number <= 0)
         return fail("number must be a positive integer");
-      if (r !== undefined && !repoName(r)) return fail("repo must be owner/repo");
-      const i = getJson(`repos/${r || repo}/issues/${number}`);
+      const i = getJson(`repos/${repo}/issues/${number}`);
+      if (!ofThisRepo(i)) return fail(`${MOVED(`#${number}`)}: ${NOT_READ}`);
       if (isPr(i)) return fail(`#${number} is a pull request, not an issue`);
       // An issue's author can edit its title and body at any time, so an
-      // issue opened without write access is screened as a comment is.
-      const reason = withheldReason(i.user);
+      // issue opened without write access is screened as a comment is, and
+      // one github-actions[bot] opened until the operator vouched for it.
+      const { reason, title, body } = issueText(i);
       const item = {
         number: i.number,
-        title: i.title,
-        body: i.body,
+        title,
+        body,
         state: i.state,
         labels: (i.labels || []).map((l) => l.name),
         author: i.user && i.user.login,
@@ -701,51 +920,47 @@ const reviewTools = {
   },
   issue_comments: {
     description:
-      "An issue's comments, oldest first, as many as fit a page (follow next_start until null); triage plans count only when author is github-actions[bot].",
+      "The comments of an issue of this repository, oldest first, as many as fit a page (follow next_start until null); triage plans count only when author is github-actions[bot].",
     schema: {
       type: "object",
-      properties: {
-        number: { type: "integer" },
-        repo: { type: "string" },
-        ...startProp,
-      },
+      properties: { number: { type: "integer" }, ...startProp },
       required: ["number"],
       additionalProperties: false,
     },
     run: ({ number, repo: r, start }) => {
+      const refused = repoOption(r);
+      if (refused) return refused;
       if (!Number.isInteger(number) || number <= 0)
         return fail("number must be a positive integer");
-      if (r !== undefined && !repoName(r)) return fail("repo must be owner/repo");
       return text(
-        listing(`repos/${r || repo}/issues/${number}/comments`, start, screened(commentFields)),
+        listing(
+          `repos/${repo}/issues/${number}/comments`,
+          start,
+          ownComments(screened(commentFields), `: ${NOT_READ}`),
+        ),
       );
     },
   },
   comment_body: {
     description:
-      "One comment whole, in pages: kind issue (a conversation or issue comment), inline (a review comment) or review (a review's summary body, this pull request only), by id; repo defaults to this repository.",
+      "One comment of this repository whole, in pages: kind issue (a conversation or issue comment), inline (a review comment) or review (a review's summary body, this pull request only), by id.",
     schema: {
       type: "object",
       properties: {
         kind: { type: "string", enum: ["issue", "inline", "review"] },
         id: { type: "integer" },
-        repo: { type: "string" },
         ...pageProp,
       },
       required: ["kind", "id"],
       additionalProperties: false,
     },
     run: ({ kind, id, repo: r, page }) => {
-      if (r !== undefined && !repoName(r)) return fail("repo must be owner/repo");
-      if (kind === "review") {
-        if (r !== undefined && r !== repo)
-          return fail("review bodies are read on this pull request only");
+      const refused = repoOption(r);
+      if (refused) return refused;
+      if (kind === "review")
         return commentBody(`repos/${repo}/pulls/${pr}/reviews`, id, page, true);
-      }
-      if (kind === "issue")
-        return commentBody(`repos/${r || repo}/issues/comments`, id, page, true);
-      if (kind === "inline")
-        return commentBody(`repos/${r || repo}/pulls/comments`, id, page, true);
+      if (kind === "issue") return commentBody(`repos/${repo}/issues/comments`, id, page, true);
+      if (kind === "inline") return commentBody(`repos/${repo}/pulls/comments`, id, page, true);
       return fail("kind must be issue, inline or review");
     },
   },
@@ -936,7 +1151,7 @@ const reviewTools = {
   },
   inline_comment: {
     description:
-      "Post one finding as a review comment on a line of the reviewed head's diff (path and line as the diff shows them on the new side). It cannot edit or delete; a line outside the diff is refused by GitHub.",
+      "Post one finding as a review comment on a line of the reviewed head's diff (path and line as the diff shows them on the new side). It cannot edit or delete; a line outside the diff is refused by GitHub. The server puts a zero-width space after each @, so a mention notifies no one, in a suggestion block too, where applying it would commit the space: describe a change to a line holding an @, or a character reference for one, in words instead.",
     schema: {
       type: "object",
       properties: {
@@ -969,14 +1184,20 @@ const reviewTools = {
           "--jq",
           ".html_url",
         ],
-        JSON.stringify({ body, commit_id: env.HEAD_SHA, path, line, side: "RIGHT" }),
+        JSON.stringify({
+          body: noMentions(body),
+          commit_id: env.HEAD_SHA,
+          path,
+          line,
+          side: "RIGHT",
+        }),
       );
       record({ inline: runState.inline + 1 });
       return text(`posted ${r}`);
     },
   },
   file_issue: {
-    description: `Open one backlog issue, in the Task form's layout and labelled needs-operator (the operator triages it by hand; the triage bot does not read bot-authored issues), for a real finding outside this pull request's scope (pre-existing, in code the pull request does not touch or make worse), instead of reporting it as this pull request's finding. At most ${ISSUE_LIMIT} per run, one per finding ID per pull request (an issue already filed for it, open or closed, is returned instead, so a later round passes the ID the earlier report filed the problem under); refused once the run is stale, like post_report. Name each filed issue in the report.`,
+    description: `Open one backlog issue, in the Task form's layout and labelled needs-operator (the operator adds needs-triage to have the triage bot plan it, or closes it), for a real finding outside this pull request's scope (pre-existing, in code the pull request does not touch or make worse), instead of reporting it as this pull request's finding. At most ${ISSUE_LIMIT} per run, one per finding ID per pull request (an issue already filed for it, open or closed, is returned instead, so a later round passes the ID the earlier report filed the problem under); refused once the run is stale, like post_report. Name each filed issue in the report. The server puts a zero-width space after each @, so a mention notifies no one.`,
     schema: {
       type: "object",
       properties: {
@@ -1033,12 +1254,14 @@ const reviewTools = {
         return fail(`this run has filed ${ISSUE_LIMIT} issues; name the rest in the report`);
       const issueTitle = plain(title.trim());
       const issueBody = taskBody({ outcome, acceptance, references, out_of_scope, size, finding });
-      // Each of the reviewer's fields as the body carries it; the rest of
-      // the body is the server's fixed text.
+      // Each of the reviewer's fields as the body carries it, before its
+      // mentions are quieted (the check reads text as the model wrote it,
+      // as for the other posts); the rest of the body is the server's
+      // fixed text.
       const fields = Object.entries({ outcome, acceptance, references, out_of_scope })
         .filter(([, value]) => value !== undefined)
-        .map(([name, value]) => [name, plain(value)]);
-      const why = stale() || contentProblem([["title", issueTitle], ...fields]);
+        .map(([name, value]) => [name, unforged(value)]);
+      const why = stale() || contentProblem([["title", unforged(title.trim())], ...fields]);
       if (why) return fail(why);
       const r = gh(
         ["api", "-X", "POST", `repos/${repo}/issues`, "--input", "-", "--jq", ".html_url"],
@@ -1051,7 +1274,7 @@ const reviewTools = {
   },
   post_report: {
     description:
-      "Post the round's report as one comment on this pull request. Allowed once per run; it cannot edit or delete. The body must carry the four plain reviewed lines (Closes, Base, Title, Head reviewed), one each at the start of a line, or the post is refused. The server appends a hidden marker naming this workflow run, which the workflow's report check looks for (run id and attempt).",
+      "Post the round's report as one comment on this pull request. Allowed once per run; it cannot edit or delete. The body must carry the four plain reviewed lines (Closes, Base, Title, Head reviewed), one each at the start of a line, or the post is refused. The server appends a hidden marker naming this workflow run, which the workflow's report check looks for (run id and attempt), and puts a zero-width space after each @, so a mention notifies no one; the Title reviewed line must be the pull request's title verbatim.",
     schema: {
       type: "object",
       properties: { body: { type: "string" } },
@@ -1069,7 +1292,7 @@ const reviewTools = {
       // The Base reviewed line names the commit this run diffed against,
       // which range_diff may later fetch by sha, so no other commit.
       const diffedBase = `${env.BASE} at ${git(["rev-parse", `origin/${env.BASE}`]).trim()}`;
-      const named = /^Base reviewed: (.+)$/m.exec(body)[1];
+      const named = reviewedLine(body, "Base reviewed");
       if (named !== diffedBase)
         return fail(
           `the Base reviewed line must read "Base reviewed: ${diffedBase}" (the pr tool's base and base_sha), not "Base reviewed: ${named}"`,
@@ -1078,6 +1301,19 @@ const reviewTools = {
       // live pull request, so a stale run must end without a report.
       const why = stale() || contentProblem([["body", body]]);
       if (why) return fail(why);
+      // The title is the one free-text reviewed line, so it must be the
+      // pull request's own. Like the rest of the report it is posted with
+      // its mentions quieted, and the workflow drops the zero-width spaces
+      // on both sides before it compares the reviewed lines with the pull
+      // request, so they are dropped here too (a title copied from a filed
+      // issue's may hold them).
+      const title = getJson(`repos/${repo}/pulls/${pr}`).title;
+      const reviewedTitle = reviewedLine(body, "Title reviewed");
+      const bare = (x) => x.replaceAll("\u200b", "");
+      if (bare(reviewedTitle) !== bare(title))
+        return fail(
+          `the Title reviewed line must read "Title reviewed: ${title}" (the pull request's title, verbatim), not "Title reviewed: ${reviewedTitle}"`,
+        );
       const r = gh(
         [
           "api",
@@ -1089,7 +1325,7 @@ const reviewTools = {
           "--jq",
           ".html_url",
         ],
-        `${body.trimEnd()}\n\n<!-- pr-review run ${env.GITHUB_RUN_ID}.${env.GITHUB_RUN_ATTEMPT} -->\n`,
+        `${noMentions(body.trimEnd())}\n\n<!-- pr-review run ${env.GITHUB_RUN_ID}.${env.GITHUB_RUN_ATTEMPT} -->\n`,
       );
       // Set once the post succeeded (calls run one at a time), so a
       // rejected request can be retried without a duplicate.
@@ -1113,9 +1349,25 @@ const dispatched = new Set(
 // one is refused before any read or write.
 function issue() {
   const i = getJson(`repos/${repo}/issues/${n}`);
+  if (!ofThisRepo(i)) throw new Error(`${MOVED(`#${n}`)}; nothing done`);
   if (isPr(i)) throw new Error(`#${n} is a pull request, not an issue; nothing done`);
   return i;
 }
+// An issue github-actions[bot] opened is read only once the operator
+// vouched for its text by adding needs-triage; the workflow's gate hands
+// over the hash of the title and body that vouch covered, and this run's
+// issue text is shown only while it still has that hash, so an edit made
+// after the gate is never read. Unset, as on every other issue, nothing is
+// checked.
+const vouchedSha = env.VOUCHED_TEXT_SHA256 || "";
+const textSha = (i) =>
+  crypto
+    .createHash("sha256")
+    .update(`${i.title ?? ""}\n${i.body ?? ""}`)
+    .digest("hex");
+const UNVOUCHED = `#${n}'s title or body changed after needs-triage vouched for it, so it is not shown; the operator adds needs-triage again to vouch for the new text`;
+const unvouched = (i) =>
+  vouchedSha !== "" && String(i.number) === String(n) && textSha(i) !== vouchedSha;
 function ensureOpen() {
   const state = issue().state;
   if (state !== "open") throw new Error(`issue #${n} is ${state}; nothing written`);
@@ -1127,27 +1379,8 @@ const hasLabel = (i, name) => (i.labels || []).some((l) => l.name === name);
 // older scope (the run for that event may have been cancelled by a later
 // one or never happened). Errors propagate: never "false" by default.
 function editedAfterApproval() {
-  const [owner, name] = repo.split("/");
-  const q =
-    "query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) { lastEditedAt } } }";
-  const lastEdited =
-    JSON.parse(
-      gh([
-        "api",
-        "graphql",
-        "-f",
-        `query=${q}`,
-        "-f",
-        `o=${owner}`,
-        "-f",
-        `r=${name}`,
-        "-F",
-        `n=${n}`,
-      ]),
-    ).data.repository.issue.lastEditedAt || "";
-  const events = JSON.parse(
-    gh(["api", "--paginate", "--slurp", `repos/${repo}/issues/${n}/timeline?per_page=100`]),
-  ).flat();
+  const lastEdited = lastEditedAt(n);
+  const events = timeline(n);
   const approvals = events
     .filter((e) => e.event === "labeled" && e.label && e.label.name === "agent:approved")
     .map((e) => e.created_at);
@@ -1228,6 +1461,7 @@ const triageTools = {
     schema: { type: "object", properties: { ...pageProp }, additionalProperties: false },
     run: ({ page }) => {
       const i = issue();
+      if (unvouched(i)) return fail(UNVOUCHED);
       return text(
         {
           number: i.number,
@@ -1248,7 +1482,13 @@ const triageTools = {
       "This run's issue comments, oldest first, as many as fit a page (follow next_start until null); plans count only when author is github-actions[bot]. A comment by an author without write access, other than a GitHub App, is listed with its body withheld.",
     schema: { type: "object", properties: { ...startProp }, additionalProperties: false },
     run: ({ start }) =>
-      text(listing(`repos/${repo}/issues/${n}/comments`, start, screened(commentFields))),
+      text(
+        listing(
+          `repos/${repo}/issues/${n}/comments`,
+          start,
+          ownComments(screened(commentFields), "; nothing done"),
+        ),
+      ),
   },
   comment_body: {
     description: "One comment of this repository whole, in pages, by id (kind issue).",
@@ -1269,7 +1509,7 @@ const triageTools = {
   },
   search: {
     description:
-      "Open issues of this repository matching search terms (for duplicate and related checks): number, title, labels, author, as many as fit a page; follow next_start until null (truncated: true means GitHub's 1,000-result cap was reached). An issue opened by an author without write access (a GitHub App aside) keeps its place with its title withheld and the reason. A search GitHub cuts short fails instead of returning part of the matches.",
+      "Open issues of this repository matching search terms (for duplicate and related checks): number, title, labels, author, as many as fit a page; follow next_start until null (truncated: true means GitHub's 1,000-result cap was reached). Terms may not carry a repo:, org:, user: or owner: qualifier. An issue opened by an author without write access (a GitHub App aside), or by github-actions[bot] before the operator vouched for it with needs-triage, keeps its place with its title withheld and the reason. A search GitHub cuts short fails instead of returning part of the matches.",
     schema: {
       type: "object",
       properties: { terms: { type: "string" }, ...startProp },
@@ -1279,23 +1519,54 @@ const triageTools = {
     run: ({ terms, start }) => {
       if (typeof terms !== "string" || terms.trim() === "")
         return fail("terms must be non-empty text");
+      // A scope qualifier in the terms (with OR, for one) would reach
+      // issues of other repositories, so terms may not carry one, and a
+      // result from another repository fails the search.
+      if (/(^|[^A-Za-z0-9_])(repo|org|user|owner):/i.test(terms))
+        return fail(
+          "terms must not carry a repo:, org:, user: or owner: qualifier; search reads this repository's issues only",
+        );
+      const own = `/repos/${repo}`.toLowerCase();
       return text(
         search(
           `repo:${repo} is:issue is:open ${terms}`,
           start,
-          titleScreened((i) => ({
-            number: i.number,
-            title: i.title,
-            labels: (i.labels || []).map((l) => l.name),
-            author: i.user && i.user.login,
-          })),
+          titleScreened(
+            (i) => {
+              const url = typeof i.repository_url === "string" ? i.repository_url : "";
+              if (!url.toLowerCase().endsWith(own))
+                throw new Error(
+                  `the search returned an issue outside ${repo}; search with plain terms`,
+                );
+              const item = {
+                number: i.number,
+                title: i.title,
+                labels: (i.labels || []).map((l) => l.name),
+                author: i.user && i.user.login,
+              };
+              // An issue github-actions[bot] opened shows the title its
+              // vouch covers, read with it, not the search's copy.
+              let title = i.title;
+              let body = i.body;
+              if (isKitBotIssue(i)) {
+                const v = vouchedText(i.number);
+                if (v.reason)
+                  return { ...item, title: null, withheld: `${v.reason}; the title is not shown` };
+                ({ title, body } = v);
+              }
+              return unvouched({ number: i.number, title, body })
+                ? { ...item, title: null, withheld: UNVOUCHED }
+                : { ...item, title };
+            },
+            (i) => (isKitBotIssue(i) ? null : listedReason(i)),
+          ),
         ),
       );
     },
   },
   read_issue: {
     description:
-      "Another issue of this repository (one search returned): title, body, labels, state, author; a long body comes in pages. An issue opened by an author without write access (a GitHub App aside) has its title and body withheld, with the reason.",
+      "Another issue of this repository (one search returned): title, body, labels, state, author; a long body comes in pages. An issue opened by an author without write access (a GitHub App aside), or by github-actions[bot] (the reviewer's file_issue) before the operator vouched for it with needs-triage, has its title and body withheld, with the reason.",
     schema: {
       type: "object",
       properties: { number: { type: "integer" }, ...pageProp },
@@ -1306,14 +1577,16 @@ const triageTools = {
       if (!Number.isInteger(number) || number <= 0)
         return fail("number must be a positive integer");
       const i = getJson(`repos/${repo}/issues/${number}`);
+      if (!ofThisRepo(i)) return fail(MOVED(`#${number}`));
       if (isPr(i)) return fail(`#${number} is a pull request, not an issue`);
       // Anyone who can read the repository can open an issue a search
       // turns up, so it is screened as review mode's issue tool screens one.
-      const reason = withheldReason(i.user);
+      const { reason, title, body } = issueText(i);
+      if (!reason && unvouched({ number: i.number, title, body })) return fail(UNVOUCHED);
       const item = {
         number: i.number,
-        title: i.title,
-        body: i.body,
+        title,
+        body,
         state: i.state,
         labels: (i.labels || []).map((l) => l.name),
         author: i.user && i.user.login,
@@ -1427,7 +1700,7 @@ const triageTools = {
   },
   comment: {
     description:
-      "Post this run's one comment on the issue. Allowed once per run; it cannot edit or delete. The server appends a hidden marker naming this workflow run, which the workflow's state check looks for (run id and attempt).",
+      "Post this run's one comment on the issue. Allowed once per run; it cannot edit or delete. The server appends a hidden marker naming this workflow run, which the workflow's state check looks for (run id and attempt), and puts a zero-width space after each @, so a mention notifies no one.",
     schema: {
       type: "object",
       properties: { body: { type: "string" } },
@@ -1452,7 +1725,7 @@ const triageTools = {
           "--jq",
           ".html_url",
         ],
-        `${body.trimEnd()}\n\n<!-- issue-triage run ${env.GITHUB_RUN_ID}.${env.GITHUB_RUN_ATTEMPT} -->\n`,
+        `${noMentions(body.trimEnd())}\n\n<!-- issue-triage run ${env.GITHUB_RUN_ID}.${env.GITHUB_RUN_ATTEMPT} -->\n`,
       );
       // Set once the post succeeded, so a rejected request can be retried.
       record({ comment: true });
@@ -1467,7 +1740,8 @@ const sweepTools = {
     run: () => text(fs.readFileSync(env.ELIGIBLE_ISSUES, "utf8").split("\n").filter(Boolean)),
   },
   dispatch: {
-    description: "Start one issue-triage run for one eligible issue on this branch, once.",
+    description:
+      "Queue one issue-triage run for one eligible issue on this branch, once; the workflow starts the queued runs when this run ends.",
     schema: {
       type: "object",
       properties: { number: { type: "integer" } },
@@ -1507,21 +1781,16 @@ const sweepTools = {
         fs.appendFileSync(env.DISPATCH_LOG, `${number}\n`);
         return text(`not dispatched: ${skip}`);
       }
-      gh([
-        "workflow",
-        "run",
-        "issue-triage.yml",
-        "--repo",
-        repo,
-        "--ref",
-        env.GITHUB_REF_NAME,
-        "-f",
-        `issue=${number}`,
-      ]);
-      // Recorded only after gh succeeded, so a failed call can be retried.
+      // The token here cannot start a workflow run (the job has no
+      // actions: write): the workflow's dispatch job starts the queued
+      // ones once this run ends. Recorded as handled only after it is
+      // queued, so a failed write can be retried.
+      fs.appendFileSync(env.DISPATCH_QUEUE, `${number}\n`);
       dispatched.add(number);
       fs.appendFileSync(env.DISPATCH_LOG, `${number}\n`);
-      return text(`dispatched issue-triage.yml for #${number} on ${env.GITHUB_REF_NAME}`);
+      return text(
+        `queued issue-triage.yml for #${number} on ${env.GITHUB_REF_NAME}; the workflow starts it when this run ends`,
+      );
     },
   },
 };
@@ -1552,9 +1821,15 @@ if (mode === "review") {
     );
   tools = triageTools;
 } else if (mode === "sweep") {
-  if (!repoName(repo) || !env.ELIGIBLE_ISSUES || !env.DISPATCH_LOG || !env.GITHUB_REF_NAME)
+  if (
+    !repoName(repo) ||
+    !env.ELIGIBLE_ISSUES ||
+    !env.DISPATCH_LOG ||
+    !env.DISPATCH_QUEUE ||
+    !env.GITHUB_REF_NAME
+  )
     throw new Error(
-      "sweep mode needs GITHUB_REPOSITORY, ELIGIBLE_ISSUES, DISPATCH_LOG and GITHUB_REF_NAME",
+      "sweep mode needs GITHUB_REPOSITORY, ELIGIBLE_ISSUES, DISPATCH_LOG, DISPATCH_QUEUE and GITHUB_REF_NAME",
     );
   tools = sweepTools;
 } else {
@@ -1562,14 +1837,37 @@ if (mode === "review") {
 }
 
 // ---------- JSON-RPC over stdio ----------
+// One message a line. JSON.stringify leaves U+2028 and U+2029 unescaped,
+// and a client that reads with Node's readline ends a line at either, so
+// write them escaped; the JSON means the same.
+function send(msg) {
+  process.stdout.write(
+    JSON.stringify(msg)
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029") + "\n",
+  );
+}
 function reply(id, result) {
-  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
+  send({ jsonrpc: "2.0", id, result });
 }
 function replyError(id, code, message) {
-  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }) + "\n");
+  send({ jsonrpc: "2.0", id, error: { code, message } });
 }
-const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-rl.on("line", (line) => {
+// Requests end at "\n" only. readline would also end a line at U+2028 and
+// U+2029, splitting a request whose text holds one into two invalid lines
+// that are never answered.
+let pendingInput = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  pendingInput += chunk;
+  let end;
+  while ((end = pendingInput.indexOf("\n")) !== -1) {
+    const line = pendingInput.slice(0, end).replace(/\r$/, "");
+    pendingInput = pendingInput.slice(end + 1);
+    handle(line);
+  }
+});
+function handle(line) {
   if (!line.trim()) return;
   let msg;
   try {
@@ -1616,4 +1914,4 @@ rl.on("line", (line) => {
   } else if (id !== undefined) {
     replyError(id, -32601, `unknown method ${method}`);
   }
-});
+}

@@ -1047,6 +1047,7 @@ class ExistingRepositoryTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("--actions-minutes-rules kept on", out)
         self.assertEqual(out.count("has an exact copy"), 2)
+        self.assertNotIn("Pass --actions-minutes-rules to add the generated section", out)
         code, out = self._main("--check", str(self.repo), *args, "--actions-minutes-rules")
         self.assertEqual(code, 0, out)
         self.assertNotIn("--actions-minutes-rules kept on", out)

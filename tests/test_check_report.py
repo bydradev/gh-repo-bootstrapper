@@ -89,7 +89,9 @@ class CheckReportColumnTests(unittest.TestCase):
             + "<!--\n\n" + minutes + "\n```\n\n" + authorization + "\n-->\n\n"
             + "".join("    " + line for line in authorization.splitlines(keepends=True))
             + "\n" + authorization.replace("when the checks pass", "after CI", 1) + "\n"
-            + minutes.replace("This narrows", "Our additional rule narrows", 1)
+            + minutes.replace("This narrows", "Our additional rule narrows", 1) + "\n"
+            + minutes.replace("starts billed workflow runs.\n", "starts billed workflow runs.\n"
+                              "\n<!-- project-owned update -->\n", 1)
         )
         with (self.repo / "AGENTS.md").open("a") as hub:
             hub.write(owned)

@@ -3697,8 +3697,10 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
               if not in_fence and re.match(r"^ {0,3}#{1,3}(?!#)[ \t]+\S", line)]
     for start, end in zip(bounds, bounds[1:] + [len(lines)]):
         if " ".join(lines[start][1].split()) == heading:
-            # Compare the local level-3 section as the generated level-2 one.
-            section = "\n".join(line for _, line, _ in lines[start:end]).lstrip().removeprefix("#")
+            # Keep internal comments as local text, but exclude trailing ones
+            # such as a marker that belongs to the following managed section.
+            last_offset, last_line, _ = next(row for row in reversed(lines[start:end]) if row[1].strip())
+            section = owned[lines[start][0]:last_offset + len(last_line)].lstrip().removeprefix("#")
             if agents_guidance_digest(section) in ACTIONS_MINUTES_SECTION_DIGESTS:
                 duplicates.append(heading)
     paragraph = []

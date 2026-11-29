@@ -5,32 +5,42 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
-## gh-agent-kit (2026-11-23)
+## gh-agent-kit (2026-11-29)
 
-gh-agent-kit v0.7.0 is installed (`.github/gh-agent-kit.lock`, ref
-`4f62668e`, updated on 2026-11-20 from v0.5.0). The operator chose its
-settings for every kit repository on 2026-10-27: `pr-review` reviews each push
-to a pull request, `security-scan` scans a pull request when it opens,
-`issue-triage` triages issues, and `kit-update-check` opens an issue when a
-newer kit release is out. They run beside Codex Cloud's reviews and gate
-nothing. `pr-issue-link` stays off, since `KIT_ISSUE_LINK_CHECK` is not set.
-The install keeps this repository's own issue forms (`--issue-forms=own`;
-`AGENTS.md`, *Issue forms*). Since v0.6.0 the bots' posts are held to the
-public-content check.
+[gh-agent-kit v0.9.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.9.0)
+is installed at `c10ca4ad441c1af09950154fb09fbb3083b6e55a`, as recorded in
+[the lock](../.github/gh-agent-kit.lock). The install keeps this repository's
+own issue forms (`--issue-forms=own`).
 
-The review, scan and triage run on Anthropic: the repository variables
-`KIT_REVIEW_PROVIDER`, `KIT_SECURITY_PROVIDER` and `KIT_TRIAGE_PROVIDER` were
-set to `anthropic` on 2026-11-18. They override the `opencode-go` values still
-in `.github/gh-agent-kit.yml`. On the kit's default models, review and scan
-use `claude-opus-5-5` and triage uses `claude-sonnet-5-5` (seen in a triage
-run on 2026-11-23). The `ANTHROPIC_API_KEY` and `OPENCODE_API_KEY` secrets are
-both set.
+[The settings file](../.github/gh-agent-kit.yml) enables `pr-review` in `push`
+mode, `security-scan` in `open` mode, `issue-triage` and the weekly
+`kit-update-check`. Review and scan both run when a PR opens ready for review
+or leaves draft. Review also runs on subsequent pushes. The update check opens
+or updates an issue when a newer release changes the files this repository
+installs. Both the settings file and repository variables leave
+`KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off. The kit workflows
+are advisory and run alongside Codex Cloud reviews. The kit checks its
+model-generated posts with the repository's public-content checker.
 
-The triage bot never plans an issue that `github-actions[bot]` opened, such as
-an out-of-scope finding that `pr-review` files, and `github-issue-e2e` accepts
-only the bot's plan. Such an issue is worked only on the operator's waiver or
-after being re-filed, until bydradev/gh-agent-kit#80 is resolved (recorded
-2026-11-23).
+Review, scan and triage use OpenCode Go and the kit's Go default model,
+`deepseek-v4.1-flash`, through the OpenCode CLI. No repository variables
+override the provider, model or CLI for these workflows. The settings file
+sets the review turn limit to 120. The `OPENCODE_API_KEY` and
+`ANTHROPIC_API_KEY` secrets are both set. The
+[review](https://github.com/bydradev/gh-repo-bootstrapper/actions/runs/46244125662),
+[scan](https://github.com/bydradev/gh-repo-bootstrapper/actions/runs/46244125608)
+and [triage](https://github.com/bydradev/gh-repo-bootstrapper/actions/runs/46234993031)
+runs on 2026-11-29 confirm the provider, model and CLI.
+
+For an issue opened by `github-actions[bot]`, such as an out-of-scope review
+finding, the operator adds `needs-triage` to vouch for its current text.
+The [triage workflow](../.github/workflows/issue-triage.yml) checks that the
+label was added by someone with write access after any edit, retitle or
+reopen. Once triage posts a current plan, the operator can apply
+`agent:approved` under the usual
+[`github-issue-e2e` checks](../.agents/skills/github-issue-e2e/SKILL.md#1-preconditions).
+The kit added this path for [gh-agent-kit #80](https://github.com/bydradev/gh-agent-kit/issues/80),
+which closed on 2026-11-25.
 
 ## Releases and adoption (2026-11-22)
 

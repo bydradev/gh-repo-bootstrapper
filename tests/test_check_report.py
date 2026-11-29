@@ -59,6 +59,78 @@ class CheckReportColumnTests(unittest.TestCase):
                 self.assertEqual(line.index(rel, len(status) + 2), column)
                 self.assertEqual(line[2:column].rstrip(), status)
 
+    def test_exact_copies_warn_per_occurrence_without_causing_drift(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        minutes = "#" + bootstrap._load("AGENTS-actions-minutes.md")
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        minutes = minutes.replace("### Actions minutes", "###  Actions  minutes", 1)
+        rewrapped = " ".join(authorization.split()) + "\n"
+        owned = (
+            "\n### Stop and ask\n\n" + authorization + "\n" + rewrapped + "\n"
+            + minutes + "\n<!-- work-tracking:start -->\n### Other instructions\n\nKeep this.\n"
+        )
+        with (self.repo / "AGENTS.md").open("a") as hub:
+            hub.write(owned)
+        report = bootstrap.compare_repository(self.repo, files)
+        rows = self._report_rows(report)
+        self.assertEqual(report["AGENTS.md"], ("same", None))
+        self.assertEqual(sum("exact copy of the up-front authorization paragraph" in row for row in rows), 2)
+        minutes_row, = [row for row in rows if "exact copy of ### Actions minutes" in row]
+        self.assertIn("Pass --actions-minutes-rules to add the generated section", minutes_row)
+
+    def test_authorization_warning_respects_markdown_paragraph_boundaries(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        hub = self.repo / "AGENTS.md"
+        generated = hub.read_text()
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        first, rest = authorization.split("\n", 1)
+        cases = {
+            "immediate bullet": (authorization + "- Keep the existing local rule.\n", True),
+            "immediate ordered item": (authorization + "1. Keep the existing local rule.\n", True),
+            "indented continuation": (first + "\n    " + rest, True),
+            "indented local addition": (authorization + "    Follow the project-specific rule too.\n", False),
+            "non-interrupting number": (authorization + "2. Keep the existing local rule.\n", False),
+            "empty item": (authorization + "*\n", False),
+            "list-item continuation": ("- Existing local rule.\n" + authorization, False),
+            "immediate blockquote": (authorization + "> Existing project note.\n", True),
+            "blockquote continuation": ("> Existing project note.\n" + authorization, False),
+            "immediate asterisk break": (authorization + "***\n", True),
+            "immediate underscore break": (authorization + "___\n", True),
+            "immediate spaced dash break": (authorization + "- - -\n", True),
+            "immediate dash underline": (authorization + "---\n", False),
+            "immediate equals underline": (authorization + "===\n", False),
+            "after a thematic break": ("***\n" + authorization, True),
+            "after a standalone dash break": ("---\n" + authorization, True),
+            "after a setext heading": ("Local title\n---\n" + authorization, True),
+        }
+        for label, (owned, warns) in cases.items():
+            with self.subTest(label=label):
+                hub.write_text(generated + "\n" + owned)
+                rows = self._report_rows(bootstrap.compare_repository(self.repo, files))
+                count = sum("exact copy of the up-front authorization paragraph" in row for row in rows)
+                self.assertEqual(count, int(warns))
+
+    def test_edited_guidance_and_code_examples_do_not_warn(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        minutes = "#" + bootstrap._load("AGENTS-actions-minutes.md")
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        owned = (
+            "\n```markdown\n" + authorization + "\n" + minutes + "```\n\n"
+            + "<!--\n\n" + minutes + "\n```\n\n" + authorization + "\n-->\n\n"
+            + "".join("    " + line for line in authorization.splitlines(keepends=True))
+            + "\n" + authorization.replace("when the checks pass", "after CI", 1) + "\n"
+            + minutes.replace("This narrows", "Our additional rule narrows", 1) + "\n"
+            + minutes.replace("starts billed workflow runs.\n", "starts billed workflow runs.\n"
+                              "\n<!-- project-owned update -->\n", 1)
+        )
+        with (self.repo / "AGENTS.md").open("a") as hub:
+            hub.write(owned)
+        rows = self._report_rows(bootstrap.compare_repository(self.repo, files))
+        self.assertFalse(any("exact copy" in row for row in rows))
+
     def test_width_fits_every_file_state(self):
         # Every state the report prints for a file, as the README lists them.
         states = ("same", "stale", "local-modified", "missing", "shadowed", "ignored",

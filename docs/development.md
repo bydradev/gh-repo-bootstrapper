@@ -124,7 +124,7 @@ tags, the validator prints a notice and skips them.
   mechanism for keeping a worktree's dependencies and build output from
   multiplying, `## Project specifics` as the last section, and the Next.js
   App Router note sitting outside the `next dev`-managed markers
-- the hub's size (an 8,000 B budget for its generated part, a 10,000 B
+- the hub's size (a 9,100 B budget for its generated part, a 10,000 B
   ceiling), its pinned safety gates, skill pointers and frontmatter, reviewer
   agents, and the ownership stamps on template-owned files
 - executable workflow gates: every action pinned to a full commit SHA and

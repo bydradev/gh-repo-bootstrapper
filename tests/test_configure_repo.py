@@ -253,6 +253,33 @@ class ConfigureRepoTests(unittest.TestCase):
                 ignored = "--screenshots is only used with --type nextjs, swift, or android; ignoring"
                 self.assertEqual(ignored in out.getvalue(), repo_type not in ("nextjs", "swift", "android"))
 
+    def test_actions_minutes_is_opt_in_on_every_type_and_visibility(self):
+        base = ["--name", "sample", "--org", "octocat", "--non-interactive", "--dry-run"]
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        for repo_type in ("nextjs", "python", "android", "swift", "rust", "simple"):
+            for visibility in ("--public", "--private"):
+                for enabled in (False, True):
+                    with self.subTest(repo_type=repo_type, visibility=visibility, enabled=enabled):
+                        argv = [*base, "--type", repo_type, visibility]
+                        if repo_type == "swift":
+                            argv.extend(["--scheme", "SampleApp"])
+                        if enabled:
+                            argv.append("--actions-minutes-rules")
+                        cfg = bootstrap.gather_config(bootstrap.build_parser().parse_args(argv))
+                        self.assertIs(cfg["actions_minutes_rules"], enabled)
+                        files = bootstrap.generate_files(cfg)
+                        sections = dict(bootstrap._agents_sections(files["AGENTS.md"])[1])
+                        self.assertEqual(bootstrap.ACTIONS_MINUTES_SECTION in sections, enabled)
+                        if enabled:
+                            self.assertEqual(
+                                list(sections)[-2:], [bootstrap.ACTIONS_MINUTES_SECTION, bootstrap.PROJECT_SPECIFICS]
+                            )
+                        self.assertIn(authorization, sections["## Autonomy and escalation"])
+                        self.assertNotIn("### Stop and ask", files["AGENTS.md"])
+                        with contextlib.redirect_stdout(io.StringIO()) as out:
+                            bootstrap.print_dry_run(cfg, files)
+                        self.assertIn(f"Actions minutes rules: {enabled}", out.getvalue())
+
     def test_cloudflare_rules_and_app_dir_are_used_for_nextjs_only(self):
         base = ["bootstrap.py", "--name", "sample", "--org", "octocat", "--non-interactive", "--dry-run"]
         cases = {

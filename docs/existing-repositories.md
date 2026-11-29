@@ -94,6 +94,18 @@ and `--replace-generated-sections` confirms replacing a differing section. To dr
 it from `AGENTS.md`. To drop the narrowing, delete the line and run `--adopt
 --replace-generated-sections`.
 
+For every repository type, `--check` and `--adopt` also keep
+`--actions-minutes-rules` on when the generated part of `AGENTS.md` already
+has a released version of `## Actions minutes`. The report says when this
+happens. To drop the option, delete the generated section and omit the flag.
+
+`--check` warns about exact copies of the shared `### Actions minutes`
+subsection or the up-front authorization paragraph under
+`## Project specifics`. It ignores differences in whitespace and recognizes
+older released wording. The warnings do not affect the exit status.
+`--adopt` adds the generated guidance while preserving these copies.
+Remove any copies you no longer need by editing `## Project specifics`.
+
 A Next.js repository's `test.yml` is its own, so `--check` reports it as
 `differs`, not `stale`, whether the repository edited it or it was generated
 with the other `--postgres`; under that row a line says whether the file and

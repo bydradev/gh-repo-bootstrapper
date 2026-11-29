@@ -7,6 +7,22 @@ adopted at and the current one, then run `--check` and `--adopt` as
 [changelog](../CHANGELOG.md) lists every change; these notes cover what a
 repository has to do or decide.
 
+## Upgrading to 0.28.0
+
+Every repository type gets the up-front operator authorization paragraph in
+the generated *Autonomy and escalation* section of `AGENTS.md`. For an
+existing generated hub, `--check` reports that section as `differs`. Review
+the diff, move any local rules you want to keep under `## Project specifics`,
+then run `--adopt --replace-generated-sections` with the original type and
+options.
+
+Pass `--actions-minutes-rules` at creation or with `--check` and `--adopt`
+to opt in to the shared `## Actions minutes` section. This option works for
+every repository type. Later runs recognize the released section without the
+flag. `--check` warns about exact copies of either piece under
+`## Project specifics`; remove those by hand when the generated guidance
+covers them.
+
 ## Upgrading to 0.26.0
 
 Every repository type gets `.claude/settings.json`, which sets

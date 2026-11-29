@@ -4684,11 +4684,18 @@ def existing_repository_config(args) -> dict:
 
 def _read_agents(repo_dir: Path) -> str:
     """Read a regular AGENTS.md without following a repository symlink."""
+    path = repo_dir / "AGENTS.md"
     try:
-        fd = os.open(repo_dir / "AGENTS.md", os.O_RDONLY | _NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
-        with os.fdopen(fd, "rb") as handle:
-            if stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
-                return handle.read().decode("utf-8", errors="replace")
+        # Platforms without O_NOFOLLOW need an explicit symlink check.
+        if not _NOFOLLOW and (_symlink_in_path(repo_dir, "AGENTS.md") or not path.is_file()):
+            return ""
+        fd = os.open(path, os.O_RDONLY | _NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        try:
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                with os.fdopen(fd, "rb", closefd=False) as handle:
+                    return handle.read().decode("utf-8", errors="replace")
+        finally:
+            os.close(fd)
     except OSError:
         pass
     return ""

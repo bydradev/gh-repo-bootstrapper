@@ -1059,7 +1059,16 @@ class ExistingRepositoryTests(unittest.TestCase):
         (self.repo / "AGENTS.md").unlink()
         self._write("target.md", section + "\n## Project specifics\n")
         (self.repo / "AGENTS.md").symlink_to("target.md")
-        self.assertFalse(bootstrap.existing_repository_config(args)["actions_minutes_rules"])
+        for nofollow in (bootstrap._NOFOLLOW, 0):
+            with self.subTest(nofollow=nofollow), unittest.mock.patch.object(bootstrap, "_NOFOLLOW", nofollow):
+                self.assertFalse(bootstrap.existing_repository_config(args)["actions_minutes_rules"])
+
+    def test_actions_minutes_detection_does_not_read_a_nonregular_hub(self):
+        (self.repo / "AGENTS.md").mkdir()
+        args = bootstrap.build_parser().parse_args(["--check", str(self.repo), "--type", "python"])
+        with unittest.mock.patch.object(bootstrap.os, "fdopen") as fdopen:
+            self.assertFalse(bootstrap.existing_repository_config(args)["actions_minutes_rules"])
+        fdopen.assert_not_called()
 
     def test_existing_repository_config_detects_screenshot_files(self):
         def config(*args):

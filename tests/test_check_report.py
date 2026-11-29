@@ -59,6 +59,41 @@ class CheckReportColumnTests(unittest.TestCase):
                 self.assertEqual(line.index(rel, len(status) + 2), column)
                 self.assertEqual(line[2:column].rstrip(), status)
 
+    def test_exact_copies_warn_per_occurrence_without_causing_drift(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        minutes = "#" + bootstrap._load("AGENTS-actions-minutes.md")
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        minutes = minutes.replace("### Actions minutes", "###  Actions  minutes", 1)
+        rewrapped = " ".join(authorization.split()) + "\n"
+        owned = (
+            "\n### Stop and ask\n\n" + authorization + "\n" + rewrapped + "\n"
+            + minutes + "\n### Other instructions\n\nKeep this.\n"
+        )
+        with (self.repo / "AGENTS.md").open("a") as hub:
+            hub.write(owned)
+        report = bootstrap.compare_repository(self.repo, files)
+        rows = self._report_rows(report)
+        self.assertEqual(report["AGENTS.md"], ("same", None))
+        self.assertEqual(sum("exact copy of the up-front authorization paragraph" in row for row in rows), 2)
+        self.assertEqual(sum("exact copy of ### Actions minutes" in row for row in rows), 1)
+
+    def test_edited_guidance_and_code_examples_do_not_warn(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        minutes = "#" + bootstrap._load("AGENTS-actions-minutes.md")
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        owned = (
+            "\n```markdown\n" + authorization + "\n" + minutes + "```\n\n"
+            + "".join("    " + line for line in authorization.splitlines(keepends=True))
+            + "\n" + authorization.replace("when the checks pass", "after CI", 1) + "\n"
+            + minutes.replace("This narrows", "Our additional rule narrows", 1)
+        )
+        with (self.repo / "AGENTS.md").open("a") as hub:
+            hub.write(owned)
+        rows = self._report_rows(bootstrap.compare_repository(self.repo, files))
+        self.assertFalse(any("exact copy" in row for row in rows))
+
     def test_width_fits_every_file_state(self):
         # Every state the report prints for a file, as the README lists them.
         states = ("same", "stale", "local-modified", "missing", "shadowed", "ignored",

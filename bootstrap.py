@@ -188,9 +188,23 @@ CLOUDFLARE_SECTION_DIGESTS = frozenset({
 })
 
 
-def cloudflare_section_digest(text: str) -> str:
-    """The whitespace-normalised digest that CLOUDFLARE_SECTION_DIGESTS records."""
+# Keep earlier released digests when either fragment changes. Actions minutes
+# uses its full section so configured repositories keep the option. Both
+# tables also recognise copies under Project specifics for --check.
+ACTIONS_MINUTES_SECTION = "## Actions minutes"
+ACTIONS_MINUTES_SECTION_DIGESTS = frozenset({
+    "b7c920774577fb9a2049ffb5ae2968ae56ebe873560e488f318cc7cb49b85323",  # 0.28.0
+})
+UPFRONT_AUTHORIZATION_DIGESTS = frozenset({
+    "efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",  # 0.28.0
+})
+
+
+def agents_guidance_digest(text: str) -> str:
+    """The whitespace-normalised digest of a generated section or paragraph."""
     return hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
+
+
 # --app-dir (nextjs only) narrows the generated App Router line to one folder.
 APP_ROUTER_HEADING = "# This project uses the App Router"
 APP_ROUTER_LINE = "Routes live in `app/` or `src/app/`; don't mix in the Pages Router (`pages/`).\n"
@@ -1061,6 +1075,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cloudflare-rules", action="store_true",
                    help="Add the AGENTS.md stop-and-ask rules for Cloudflare Workers deployments "
                         "(nextjs only; generates no deployment)")
+    p.add_argument("--actions-minutes-rules", action="store_true",
+                   help="Add the AGENTS.md rules for reducing unnecessary Actions workflow runs")
     p.add_argument("--app-dir", choices=sorted(APP_DIR_LINES),
                    help="Narrow the AGENTS.md App Router line to this routes folder (nextjs only)")
     p.add_argument("--scheme",
@@ -1673,6 +1689,7 @@ def gather_config(args) -> dict:
         "screenshots": screenshots,
         "cloudflare_rules": cloudflare_rules,
         "app_dir": app_dir,
+        "actions_minutes_rules": bool(args.actions_minutes_rules),
         "configure_only": configure_only,
         "release_please_client_id": release_please_client_id,
         "release_please_app_key": release_please_app_key,
@@ -1947,6 +1964,9 @@ def generate_files(cfg: dict) -> dict:
     agents = _load("AGENTS.md")
     agents = _compose(agents, "TYPE_PREAMBLE", preamble)
     agents = _compose(agents, "TYPE_SECTIONS", sections)
+    agents = _compose(agents, "UPFRONT_AUTHORIZATION", "\n" + _load("AGENTS-upfront-authorization.md"))
+    actions_minutes = _load("AGENTS-actions-minutes.md") + "\n" if cfg.get("actions_minutes_rules") else ""
+    agents = _compose(agents, "ACTIONS_MINUTES_SECTION", actions_minutes)
     agents = _compose(agents, "TYPE_TOOLING", tooling)
     skill_rows = "".join(_TYPE_SKILL_ROWS.get(repo_type, ()))
     if screenshots:
@@ -3652,12 +3672,7 @@ def _retired_section_text(repo_dir: Path, rows: list) -> dict[str, list[str]]:
     retired = {heading for row_status, heading in rows if row_status == "retired"}
     if not retired:
         return {}
-    try:
-        if _symlink_in_path(repo_dir, "AGENTS.md"):
-            return {}
-        actual = (repo_dir / "AGENTS.md").read_bytes().decode("utf-8", errors="replace")
-    except OSError:
-        return {}
+    actual = _read_agents(repo_dir)
     text = {}
     for heading, body in _agents_sections(actual)[1]:
         if heading in retired:
@@ -3665,10 +3680,37 @@ def _retired_section_text(repo_dir: Path, rows: list) -> dict[str, list[str]]:
     return text
 
 
+def _duplicate_agents_guidance(actual: str) -> list[str]:
+    """Identify released guidance copied into repository-owned Markdown."""
+    _, owned = _split_project_specifics(_mask_nextjs_rules(actual.removeprefix("\ufeff")))
+    if owned is None:
+        return []
+    lines = _markdown_lines(owned)
+    duplicates = []
+    heading = "#" + ACTIONS_MINUTES_SECTION
+    subsections = [(offset, line.strip()) for offset, line, in_fence in lines
+                   if not in_fence and re.match(r"^ {0,3}#{1,3}(?!#)[ \t]+\S", line)]
+    for (start, title), end in zip(subsections, [offset for offset, _ in subsections[1:]] + [len(owned)]):
+        if " ".join(title.split()) == heading:
+            # Compare the local level-3 section as the generated level-2 one.
+            section = owned[start:end].lstrip().removeprefix("#")
+            if agents_guidance_digest(section) in ACTIONS_MINUTES_SECTION_DIGESTS:
+                duplicates.append(heading)
+    paragraph = []
+    for _, line, in_fence in [*lines, (len(owned), "", False)]:
+        if in_fence or not line.strip() or line.startswith(("    ", "\t")) or _ATX_HEADING_RE.match(line):
+            if paragraph and agents_guidance_digest("\n".join(paragraph)) in UPFRONT_AUTHORIZATION_DIGESTS:
+                duplicates.append("the up-front authorization paragraph")
+            paragraph.clear()
+        else:
+            paragraph.append(line)
+    return duplicates
+
+
 def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
     """Print a --check report; return True when the repository is aligned."""
     print(f"\n{repo_dir} — compared with the '{cfg['repo_type']}' template")
-    for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg)):
+    for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
         if notice:
             print(f"  {notice}")
     aligned = True
@@ -3717,6 +3759,8 @@ def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
         pass  # the report above already shows AGENTS.md as unreadable
     if size > AGENTS_SIZE_WARN_BYTES:
         print(f"  warn AGENTS.md total {size} B > {AGENTS_SIZE_WARN_BYTES} B")
+    for duplicate in _duplicate_agents_guidance(_read_agents(repo_dir)):
+        print(f"  warn AGENTS.md has an exact copy of {duplicate} under {PROJECT_SPECIFICS}")
     print("\nAligned." if aligned else "\nDrift found. Review it, then run --adopt to apply what can be applied.")
     return aligned
 
@@ -4605,12 +4649,13 @@ def existing_repository_config(args) -> dict:
         found = [rel for rel in SCREENSHOT_FILES
                  if _template_screenshot_file(repo_dir, rel, args.repo_type)]
         screenshots = bool(found)
+    # Without the flags, keep the options already present in the generated
+    # part of AGENTS.md so a run that omits them does not drop those rules.
+    found_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
+    actions_minutes_found = not args.actions_minutes_rules and found_minutes
     cloudflare_rules, app_dir, rules_found = False, "", []
     if args.repo_type == "nextjs":
         cloudflare_rules, app_dir = bool(args.cloudflare_rules), args.app_dir or ""
-        # Without the flags, keep what the generated part of AGENTS.md already
-        # has, so a run that omits them never drops or rewrites those rules.
-        found_rules, found_dir = _generated_nextjs_options(repo_dir)
         if not cloudflare_rules and found_rules:
             cloudflare_rules = True
             rules_found.append("--cloudflare-rules")
@@ -4632,28 +4677,35 @@ def existing_repository_config(args) -> dict:
         "cloudflare_rules": cloudflare_rules,
         "app_dir": app_dir,
         "nextjs_options_found": rules_found,
+        "actions_minutes_rules": bool(args.actions_minutes_rules or found_minutes),
+        "actions_minutes_found": actions_minutes_found,
     }
 
 
-def _generated_nextjs_options(repo_dir: Path) -> tuple:
-    """(has the Cloudflare section, --app-dir value or "") from AGENTS.md's generated part.
-
-    Only text above `## Project specifics` counts: rules a repository wrote
-    there itself are its own. An AGENTS.md behind a symlink, or one that
-    cannot be read, counts as neither.
-    """
+def _read_agents(repo_dir: Path) -> str:
+    """Read a regular AGENTS.md without following a repository symlink."""
     try:
-        if _symlink_in_path(repo_dir, "AGENTS.md") or not (repo_dir / "AGENTS.md").is_file():
-            return False, ""
-        text = (repo_dir / "AGENTS.md").read_bytes().decode("utf-8", errors="replace")
+        fd = os.open(repo_dir / "AGENTS.md", os.O_RDONLY | _NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+        with os.fdopen(fd, "rb") as handle:
+            if stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+                return handle.read().decode("utf-8", errors="replace")
     except OSError:
-        return False, ""
-    generated, _ = _split_project_specifics(_mask_nextjs_rules(text.removeprefix("\ufeff")))
+        pass
+    return ""
+
+
+def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, str]:
+    """The Actions minutes, Cloudflare and App Router options from AGENTS.md."""
+    text = _read_agents(repo_dir).removeprefix("\ufeff")
+    generated, _ = _split_project_specifics(_mask_nextjs_rules(text))
     sections = _agents_sections(generated)[1]
-    # Only a released text of the template's counts: a section of that name
-    # the repository wrote or edited itself stays `local`, so --adopt never
-    # replaces it.
-    has_rules = any(heading == CLOUDFLARE_SECTION and cloudflare_section_digest(body) in CLOUDFLARE_SECTION_DIGESTS
+    # Only released text above Project specifics counts. A section there
+    # with the same name and local wording stays local if the flag is omitted.
+    has_minutes = any(heading == ACTIONS_MINUTES_SECTION
+                      and agents_guidance_digest(body) in ACTIONS_MINUTES_SECTION_DIGESTS
+                      for heading, body in sections)
+    has_rules = any(heading == CLOUDFLARE_SECTION
+                    and agents_guidance_digest(body) in CLOUDFLARE_SECTION_DIGESTS
                     for heading, body in sections)
     # Only a whole, unindented, unfenced line of the App Router section itself,
     # not an example in a fence or an indented code block.
@@ -4663,7 +4715,18 @@ def _generated_nextjs_options(repo_dir: Path) -> tuple:
         for _, line, in_fence in _markdown_lines(body) if not in_fence
     }
     app_dir = next((value for value, line in APP_DIR_LINES.items() if line.rstrip() in lines), "")
-    return has_rules, app_dir
+    return has_minutes, has_rules, app_dir
+
+
+def actions_minutes_notice(cfg: dict) -> str | None:
+    """Why --check or --adopt kept Actions minutes on without its flag."""
+    if not cfg.get("actions_minutes_found"):
+        return None
+    return (
+        "notice: --actions-minutes-rules kept on, because the generated part of AGENTS.md "
+        "already has that text; pass the option to silence this. To drop the Actions minutes "
+        "section, delete it from AGENTS.md"
+    )
 
 
 def nextjs_options_notice(cfg: dict) -> str | None:
@@ -4743,6 +4806,7 @@ def print_dry_run(cfg: dict, files: dict):
             f"Destination: {cfg.get('destination', 'iphone')}  |  "
             f"XcodeGen: {cfg.get('xcodegen', False)}"
         )
+    print(f"  Actions minutes rules: {bool(cfg.get('actions_minutes_rules'))}")
     if cfg["repo_type"] in SCREENSHOT_TYPES:
         print(f"  Screenshot review: {screenshot_review(cfg)}")
     print(f"{'=' * 60}\n")
@@ -5345,7 +5409,7 @@ def main():
                 aligned = all(status == "same" for status, _ in report.values())
             sys.exit(0 if aligned else 1)
         print(f"\nAdopting {repo_dir} as '{cfg['repo_type']}'")
-        for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg)):
+        for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
             if notice:
                 print(f"  {notice}")
         def confirm(sections):

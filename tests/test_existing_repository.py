@@ -940,7 +940,7 @@ class ExistingRepositoryTests(unittest.TestCase):
         self._write("AGENTS.md", rules.replace(section, earlier, 1))
         self._commit_all()
         self.assertFalse(self._nextjs_config()[0]["cloudflare_rules"])
-        released = bootstrap.CLOUDFLARE_SECTION_DIGESTS | {bootstrap.cloudflare_section_digest(earlier)}
+        released = bootstrap.CLOUDFLARE_SECTION_DIGESTS | {bootstrap.agents_guidance_digest(earlier)}
         with unittest.mock.patch.object(bootstrap, "CLOUDFLARE_SECTION_DIGESTS", released):
             found, out = self._nextjs_config()
             self.assertTrue(found["cloudflare_rules"])
@@ -989,6 +989,77 @@ class ExistingRepositoryTests(unittest.TestCase):
         # Detected from the generated section now, so a run without the flag keeps it.
         cfg, _ = self._nextjs_config()
         self.assertTrue(cfg["cloudflare_rules"])
+
+    def test_earlier_actions_minutes_digest_keeps_the_option_and_allows_upgrade(self):
+        cfg = {"name": "sample", "repo_type": "simple", "postgres": False, "actions_minutes_rules": True}
+        rules = bootstrap.generate_files(cfg)
+        section = bootstrap._load("AGENTS-actions-minutes.md")
+        earlier = section.replace("just adds a run.", "adds another run.", 1)
+        self._write_repo({**rules, "AGENTS.md": rules["AGENTS.md"].replace(section, earlier, 1)})
+        args = ["--type", "simple", "--non-interactive"]
+        code, out = self._main("--check", str(self.repo), *args)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("--actions-minutes-rules kept on", out)
+        self.assertIn("local    ## Actions minutes", out)
+        released = bootstrap.ACTIONS_MINUTES_SECTION_DIGESTS | {bootstrap.agents_guidance_digest(earlier)}
+        with unittest.mock.patch.object(bootstrap, "ACTIONS_MINUTES_SECTION_DIGESTS", released):
+            code, out = self._main("--check", str(self.repo), *args)
+            self.assertEqual(code, 1, out)
+            self.assertIn("--actions-minutes-rules kept on", out)
+            self.assertIn("differs  ## Actions minutes", out)
+            code, out = self._main("--adopt", str(self.repo), *args)
+            self.assertEqual(code, 1, out)
+            self.assertIn("--replace-generated-sections", out)
+            code, out = self._main("--adopt", str(self.repo), *args, "--replace-generated-sections")
+            self.assertEqual(code, 0, out)
+            self.assertIn("--actions-minutes-rules kept on", out)
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), rules["AGENTS.md"])
+
+    def test_adopt_adds_shared_guidance_and_preserves_both_local_copies(self):
+        files = _render("simple")
+        generated, owned = bootstrap._split_project_specifics(files["AGENTS.md"])
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        minutes = "#" + bootstrap._load("AGENTS-actions-minutes.md")
+        local = (owned + "\n### Stop and ask\n\n" + authorization + "\n" + minutes
+                 + "\n### Notes\n\nKeep this.  \n")
+        older = generated.replace(authorization + "\n", "", 1) + local
+        self._write_repo({**files, "AGENTS.md": older})
+        args = ["--type", "simple", "--non-interactive"]
+
+        code, out = self._main("--check", str(self.repo), *args, "--actions-minutes-rules")
+        self.assertEqual(code, 1, out)
+        self.assertIn("differs  ## Autonomy and escalation", out)
+        self.assertIn("missing  ## Actions minutes", out)
+        self.assertEqual((self.repo / "AGENTS.md").read_bytes(), older.encode())
+
+        code, out = self._main("--adopt", str(self.repo), *args, "--actions-minutes-rules",
+                               "--replace-generated-sections")
+        self.assertEqual(code, 0, out)
+        actual = (self.repo / "AGENTS.md").read_bytes()
+        expected, _ = bootstrap._split_project_specifics(
+            bootstrap.generate_files({
+                "name": "sample", "repo_type": "simple", "postgres": False, "actions_minutes_rules": True,
+            })["AGENTS.md"]
+        )
+        self.assertEqual(actual, (expected + local).encode())
+
+        code, out = self._main("--check", str(self.repo), *args)
+        self.assertEqual(code, 0, out)
+        self.assertIn("--actions-minutes-rules kept on", out)
+        self.assertEqual(out.count("has an exact copy"), 2)
+        code, out = self._main("--check", str(self.repo), *args, "--actions-minutes-rules")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("--actions-minutes-rules kept on", out)
+
+    def test_actions_minutes_detection_ignores_symlinks_and_own_subsections(self):
+        args = bootstrap.build_parser().parse_args(["--check", str(self.repo), "--type", "python"])
+        section = bootstrap._load("AGENTS-actions-minutes.md")
+        self._write("AGENTS.md", "## Project specifics\n\n#" + section)
+        self.assertFalse(bootstrap.existing_repository_config(args)["actions_minutes_rules"])
+        (self.repo / "AGENTS.md").unlink()
+        self._write("target.md", section + "\n## Project specifics\n")
+        (self.repo / "AGENTS.md").symlink_to("target.md")
+        self.assertFalse(bootstrap.existing_repository_config(args)["actions_minutes_rules"])
 
     def test_existing_repository_config_detects_screenshot_files(self):
         def config(*args):

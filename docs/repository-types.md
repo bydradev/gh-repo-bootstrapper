@@ -12,7 +12,16 @@ agent skills and reviewer agents ([Generated agent layout](agent-layout.md)),
 `docs/branch-protection-runbook.md`. The per-type lists below highlight the
 additional files and README guidance for that type.
 
-| Type | For | CI | Options |
+Common option:
+
+- `--actions-minutes-rules` adds the shared `## Actions minutes` section to
+  `AGENTS.md` for any repository type or visibility. Use it where workflow
+  runs consume billed Actions usage, such as standard GitHub-hosted runners
+  in private repositories or larger runners in public ones.
+  [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+  (checked 2026-11-29).
+
+| Type | For | CI | Type-specific options |
 |---|---|---|---|
 | [`nextjs`](#nextjs) | Next.js applications | production audit and baselines, lint, format, typecheck, unit tests, build, Playwright e2e | `--postgres`, `--screenshots`, `--cloudflare-rules`, `--app-dir` |
 | [`python`](#python) | Python packages and tools | ruff format check, ruff, mypy, pytest | none |

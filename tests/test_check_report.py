@@ -79,6 +79,29 @@ class CheckReportColumnTests(unittest.TestCase):
         minutes_row, = [row for row in rows if "exact copy of ### Actions minutes" in row]
         self.assertIn("Pass --actions-minutes-rules to add the generated section", minutes_row)
 
+    def test_authorization_warning_respects_list_and_continuation_boundaries(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        hub = self.repo / "AGENTS.md"
+        generated = hub.read_text()
+        authorization = bootstrap._load("AGENTS-upfront-authorization.md")
+        first, rest = authorization.split("\n", 1)
+        cases = {
+            "immediate bullet": (authorization + "- Keep the existing local rule.\n", True),
+            "immediate ordered item": (authorization + "1. Keep the existing local rule.\n", True),
+            "indented continuation": (first + "\n    " + rest, True),
+            "indented local addition": (authorization + "    Follow the project-specific rule too.\n", False),
+            "non-interrupting number": (authorization + "2. Keep the existing local rule.\n", False),
+            "empty item": (authorization + "*\n", False),
+            "list-item continuation": ("- Existing local rule.\n" + authorization, False),
+        }
+        for label, (owned, warns) in cases.items():
+            with self.subTest(label=label):
+                hub.write_text(generated + "\n" + owned)
+                rows = self._report_rows(bootstrap.compare_repository(self.repo, files))
+                count = sum("exact copy of the up-front authorization paragraph" in row for row in rows)
+                self.assertEqual(count, int(warns))
+
     def test_edited_guidance_and_code_examples_do_not_warn(self):
         files = _render("simple")
         bootstrap.adopt_repository(self.repo, files)

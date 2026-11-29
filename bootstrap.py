@@ -2106,18 +2106,23 @@ def _mask_nextjs_rules(text: str) -> str:
     return text.replace(block, _NEXTJS_RULES_PLACEHOLDER, 1) if block else text
 
 
-def _markdown_scan(text: str) -> tuple:
+def _markdown_scan(text: str, *, ignore_comments: bool = False) -> tuple:
     """([(offset, line, in_fence), ...], fence_left_open) for the text.
 
     A fence closes only on a run of the same character at least as long as
     the one that opened it, so a ``` line inside a ```` fence stays fenced.
-    The fence lines themselves count as fenced.
+    The fence lines themselves count as fenced. The duplicate guidance report
+    scans visible text by treating standalone HTML comments as blank lines.
     """
     rows, fence, offset = [], None, 0
+    in_comment = False
     for raw in text.splitlines(keepends=True):
         line = raw.rstrip("\r\n")
         match = _FENCE_RE.match(line)
-        if fence is None:
+        if ignore_comments and fence is None and (in_comment or re.match(r"^ {0,3}<!--", line)):
+            in_comment = "-->" not in line
+            rows.append((offset, "", False))
+        elif fence is None:
             opens = bool(match) and not (match.group(1)[0] == "`" and "`" in match.group(2))
             if opens:
                 fence = (match.group(1)[0], len(match.group(1)))
@@ -3685,15 +3690,15 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
     _, owned = _split_project_specifics(_mask_nextjs_rules(actual.removeprefix("\ufeff")))
     if owned is None:
         return []
-    lines = _markdown_lines(owned)
+    lines, _ = _markdown_scan(owned, ignore_comments=True)
     duplicates = []
     heading = "#" + ACTIONS_MINUTES_SECTION
-    subsections = [(offset, line.strip()) for offset, line, in_fence in lines
-                   if not in_fence and re.match(r"^ {0,3}#{1,3}(?!#)[ \t]+\S", line)]
-    for (start, title), end in zip(subsections, [offset for offset, _ in subsections[1:]] + [len(owned)]):
-        if " ".join(title.split()) == heading:
+    bounds = [i for i, (_, line, in_fence) in enumerate(lines)
+              if not in_fence and re.match(r"^ {0,3}#{1,3}(?!#)[ \t]+\S", line)]
+    for start, end in zip(bounds, bounds[1:] + [len(lines)]):
+        if " ".join(lines[start][1].split()) == heading:
             # Compare the local level-3 section as the generated level-2 one.
-            section = owned[start:end].lstrip().removeprefix("#")
+            section = "\n".join(line for _, line, _ in lines[start:end]).lstrip().removeprefix("#")
             if agents_guidance_digest(section) in ACTIONS_MINUTES_SECTION_DIGESTS:
                 duplicates.append(heading)
     paragraph = []
@@ -3760,7 +3765,10 @@ def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
     if size > AGENTS_SIZE_WARN_BYTES:
         print(f"  warn AGENTS.md total {size} B > {AGENTS_SIZE_WARN_BYTES} B")
     for duplicate in _duplicate_agents_guidance(_read_agents(repo_dir)):
-        print(f"  warn AGENTS.md has an exact copy of {duplicate} under {PROJECT_SPECIFICS}")
+        hint = ""
+        if duplicate == "#" + ACTIONS_MINUTES_SECTION and not cfg.get("actions_minutes_rules"):
+            hint = ". Pass --actions-minutes-rules to add the generated section"
+        print(f"  warn AGENTS.md has an exact copy of {duplicate} under {PROJECT_SPECIFICS}{hint}")
     print("\nAligned." if aligned else "\nDrift found. Review it, then run --adopt to apply what can be applied.")
     return aligned
 

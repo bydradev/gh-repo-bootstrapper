@@ -68,7 +68,7 @@ class CheckReportColumnTests(unittest.TestCase):
         rewrapped = " ".join(authorization.split()) + "\n"
         owned = (
             "\n### Stop and ask\n\n" + authorization + "\n" + rewrapped + "\n"
-            + minutes + "\n### Other instructions\n\nKeep this.\n"
+            + minutes + "\n<!-- work-tracking:start -->\n### Other instructions\n\nKeep this.\n"
         )
         with (self.repo / "AGENTS.md").open("a") as hub:
             hub.write(owned)
@@ -76,7 +76,8 @@ class CheckReportColumnTests(unittest.TestCase):
         rows = self._report_rows(report)
         self.assertEqual(report["AGENTS.md"], ("same", None))
         self.assertEqual(sum("exact copy of the up-front authorization paragraph" in row for row in rows), 2)
-        self.assertEqual(sum("exact copy of ### Actions minutes" in row for row in rows), 1)
+        minutes_row, = [row for row in rows if "exact copy of ### Actions minutes" in row]
+        self.assertIn("Pass --actions-minutes-rules to add the generated section", minutes_row)
 
     def test_edited_guidance_and_code_examples_do_not_warn(self):
         files = _render("simple")
@@ -85,6 +86,7 @@ class CheckReportColumnTests(unittest.TestCase):
         authorization = bootstrap._load("AGENTS-upfront-authorization.md")
         owned = (
             "\n```markdown\n" + authorization + "\n" + minutes + "```\n\n"
+            + "<!--\n\n" + minutes + "\n```\n\n" + authorization + "\n-->\n\n"
             + "".join("    " + line for line in authorization.splitlines(keepends=True))
             + "\n" + authorization.replace("when the checks pass", "after CI", 1) + "\n"
             + minutes.replace("This narrows", "Our additional rule narrows", 1)

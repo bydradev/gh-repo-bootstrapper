@@ -115,10 +115,9 @@ storing those two values with them.
 All prompts can be bypassed by combining `--non-interactive` with the
 relevant flags. The optional features `--postgres`, `--xcodegen` and
 `--screenshots` stay off unless their flag is passed; an interactive run asks
-about each, with No as the default. `--actions-minutes-rules`,
-`--cloudflare-rules` and `--app-dir` are used only when passed during creation
-and have no prompts. The Release Please App's values are read from environment
-variables:
+about each, with No as the default. The CLI never prompts for
+`--actions-minutes-rules`, `--cloudflare-rules` or `--app-dir`. The Release
+Please App's values are read from environment variables:
 
 | Environment variable | Used when |
 |---|---|

@@ -2043,8 +2043,9 @@ _SECTION_HEADING_RE = re.compile(r"^ {0,3}#{1,2}(?!#)[ \t]+\S")
 _SUBHEADING_RE = re.compile(r"^ {0,3}#{3,6}(?!#)[ \t]+\S")
 # Any ATX heading, an empty one included.
 _ATX_HEADING_RE = re.compile(r"^ {0,3}#{1,6}(?=[ \t]|$)")
-# A nonempty bullet or a list starting at 1 can interrupt paragraph text.
-_PARAGRAPH_LIST_ITEM_RE = re.compile(r"^ {0,3}(?:[-+*]|0{0,8}1[.)])[ \t]+\S")
+# Block quotes, nonempty bullets and lists starting at 1 can interrupt a paragraph.
+_PARAGRAPH_CONTAINER_RE = re.compile(r"^ {0,3}(?:>|(?:[-+*]|0{0,8}1[.)])[ \t]+\S)")
+_THEMATIC_BREAK_RE = re.compile(r"^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$")
 # A heading of any level behind blockquote or list markers (`> ## Ours`,
 # `- ## Ours`) is a subsection too, not text inside a generated paragraph.
 # Blockquote markers, and list markers only when followed by whitespace — a
@@ -3707,13 +3708,19 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
                 duplicates.append(heading)
     paragraph = []
     for _, line, in_fence in [*lines, (len(owned), "", False)]:
-        separator = in_fence or not line.strip() or _ATX_HEADING_RE.match(line)
-        if separator or _PARAGRAPH_LIST_ITEM_RE.match(line):
+        # With preceding text, a setext underline takes precedence over a
+        # thematic break. The preceding text is a heading, not a paragraph.
+        if paragraph and not in_fence and _SETEXT_UNDERLINE_RE.fullmatch(line):
+            paragraph.clear()
+            continue
+        separator = (in_fence or not line.strip() or _ATX_HEADING_RE.match(line)
+                     or _THEMATIC_BREAK_RE.fullmatch(line))
+        if separator or _PARAGRAPH_CONTAINER_RE.match(line):
             if paragraph and agents_guidance_digest("\n".join(paragraph)) in UPFRONT_AUTHORIZATION_DIGESTS:
                 duplicates.append("the up-front authorization paragraph")
             paragraph.clear()
-        # Indentation can start code only between paragraphs. Keep list
-        # markers with their text so lazy list continuations stay together.
+        # Indentation can start code only between paragraphs. Keep list and
+        # quote markers with their text so lazy continuations stay together.
         if not separator and (paragraph or not line.expandtabs(4).startswith("    ")):
             paragraph.append(line)
     return duplicates

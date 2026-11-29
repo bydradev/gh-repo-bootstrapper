@@ -79,7 +79,7 @@ class CheckReportColumnTests(unittest.TestCase):
         minutes_row, = [row for row in rows if "exact copy of ### Actions minutes" in row]
         self.assertIn("Pass --actions-minutes-rules to add the generated section", minutes_row)
 
-    def test_authorization_warning_respects_list_and_continuation_boundaries(self):
+    def test_authorization_warning_respects_markdown_paragraph_boundaries(self):
         files = _render("simple")
         bootstrap.adopt_repository(self.repo, files)
         hub = self.repo / "AGENTS.md"
@@ -94,6 +94,16 @@ class CheckReportColumnTests(unittest.TestCase):
             "non-interrupting number": (authorization + "2. Keep the existing local rule.\n", False),
             "empty item": (authorization + "*\n", False),
             "list-item continuation": ("- Existing local rule.\n" + authorization, False),
+            "immediate blockquote": (authorization + "> Existing project note.\n", True),
+            "blockquote continuation": ("> Existing project note.\n" + authorization, False),
+            "immediate asterisk break": (authorization + "***\n", True),
+            "immediate underscore break": (authorization + "___\n", True),
+            "immediate spaced dash break": (authorization + "- - -\n", True),
+            "immediate dash underline": (authorization + "---\n", False),
+            "immediate equals underline": (authorization + "===\n", False),
+            "after a thematic break": ("***\n" + authorization, True),
+            "after a standalone dash break": ("---\n" + authorization, True),
+            "after a setext heading": ("Local title\n---\n" + authorization, True),
         }
         for label, (owned, warns) in cases.items():
             with self.subTest(label=label):

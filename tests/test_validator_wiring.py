@@ -208,7 +208,7 @@ class OwnTemplateCopyTests(unittest.TestCase):
                     errors = self._check({rel: (status, None)})
                     self.assertEqual(len(errors), 1, errors)
                     self.assertIn(
-                        f"{rel} does not match this repository's `--type simple --actions-minutes-rules` render: {status}",
+                        f"{rel} does not match this repository's `--type simple` render: {status}",
                         errors[0],
                     )
 
@@ -220,7 +220,7 @@ class OwnTemplateCopyTests(unittest.TestCase):
         errors = self._check({".agents/skills/x/SKILL.md": ("shadowed", None)})
         self.assertIn("shadowed, an unstamped file at a template skill's path; move any change", errors[0])
         self.assertIn(
-            "then delete it and run `./bootstrap.py --adopt . --type simple --actions-minutes-rules --non-interactive`",
+            "then delete it and run `./bootstrap.py --adopt . --type simple --non-interactive`",
             errors[0],
         )
         detailed = self._check({".agents/skills/x/SKILL.md": ("shadowed", "frontmatter name collides")})

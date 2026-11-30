@@ -61,7 +61,7 @@ Checks performed on each generated file:
     repository types and flags
   - the bootstrapper's own agent files (general skills, their .claude/skills
     links, both reviewer agents, CLAUDE.md, and AGENTS.md above
-    `## Project specifics`) match its `--type simple --actions-minutes-rules`
+    `## Project specifics`) match its `--type simple`
     render
 
 Also runs a handful of self-contained self-tests (see run_self_tests())
@@ -595,7 +595,7 @@ TEMPLATE_RUNBOOK = "templates/docs-branch-protection-runbook.md"
 REPO_RUNBOOK_PATH = Path(__file__).parent / REPO_RUNBOOK
 TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 
-# This repository's own agent files are its `--type simple --actions-minutes-rules`
+# This repository's own agent files are its `--type simple`
 # render: the general skills and their .claude/skills links, both reviewer agents,
 # CLAUDE.md, and AGENTS.md above `## Project specifics`.
 # check_own_template_copies compares them, so an edit to a copy here, such as
@@ -603,11 +603,9 @@ TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 # that reads only the templates.
 OWN_COPY_CONFIG = {
     "name": "gh-repo-bootstrapper", "repo_type": "simple", "postgres": False, "scheme": "", "screenshots": False,
-    "actions_minutes_rules": True,
+    "actions_minutes_rules": bootstrap.ACTIONS_MINUTES_DEFAULT,
 }
-OWN_COPY_OPTIONS = f"--type {OWN_COPY_CONFIG['repo_type']}" + (
-    " --actions-minutes-rules" if OWN_COPY_CONFIG.get("actions_minutes_rules") else ""
-)
+OWN_COPY_OPTIONS = f"--type {OWN_COPY_CONFIG['repo_type']}"
 OWN_COPY_FILES = ("AGENTS.md", "CLAUDE.md", bootstrap.CLAUDE_SETTINGS)
 OWN_COPY_DIRS = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".opencode/agents/")
 
@@ -662,8 +660,8 @@ RUNBOOK_INCIDENT_ARCHIVE = "docs/archive/branch-protection-incident.md"
 def configurations():
     """Yield (label, cfg) for every supported bootstrap.py configuration."""
     for label, cfg in _type_configurations():
-        yield label, {**cfg, "actions_minutes_rules": False}
-        yield f"{label} actions-minutes-rules", {**cfg, "actions_minutes_rules": True}
+        yield label, {**cfg, "actions_minutes_rules": bootstrap.ACTIONS_MINUTES_DEFAULT}
+        yield f"{label} no-actions-minutes-rules", {**cfg, "actions_minutes_rules": False}
 
 
 def _type_configurations():
@@ -872,7 +870,7 @@ def check_actions_minutes(label: str, cfg: dict, files: dict) -> list:
                           "and keep the earlier ones")
 
     heading = bootstrap.ACTIONS_MINUTES_SECTION
-    if cfg.get("actions_minutes_rules"):
+    if cfg.get("actions_minutes_rules", bootstrap.ACTIONS_MINUTES_DEFAULT):
         if [title for title, _ in ordered][-2:] != [heading, bootstrap.PROJECT_SPECIFICS]:
             errors.append(f"[{label}] AGENTS.md needs {heading!r} immediately above {bootstrap.PROJECT_SPECIFICS!r}")
         flat = " ".join(sections.get(heading, "").split())
@@ -881,7 +879,7 @@ def check_actions_minutes(label: str, cfg: dict, files: dict) -> list:
             for phrase in ACTIONS_MINUTES_PHRASES if phrase not in flat
         ]
     elif heading in sections:
-        errors.append(f"[{label}] AGENTS.md has {heading!r} without --actions-minutes-rules")
+        errors.append(f"[{label}] AGENTS.md has {heading!r} with --no-actions-minutes-rules")
 
     autonomy = sections.get("## Autonomy and escalation", "")
     if "\n\n" + UPFRONT_AUTHORIZATION + "\n" not in autonomy or agents.count(UPFRONT_AUTHORIZATION) != 1:
@@ -3558,7 +3556,7 @@ def check_runbook_copy_matches_template(
 def check_own_template_copies(label: str, repo_dir: Path) -> list:
     """This repository's own copies of the template's agent files match its render.
 
-    Compared as `./bootstrap.py --check . --type simple --actions-minutes-rules`
+    Compared as `./bootstrap.py --check . --type simple`
     compares them: a template-owned copy must equal the current render,
     AGENTS.md only above `## Project specifics`, CLAUDE.md exactly, and each
     .claude/skills link must point at its skill. A missing copy, a stamped skill
@@ -5872,19 +5870,19 @@ def _structure_self_tests() -> list:
            check_nextjs_agents_options("self-test:nextjs", {**rules_cfg, "app_dir": "app"}, rules),
            "lacks the App Router line")
 
-    # Every hub has the verbatim authorization paragraph; Actions minutes is opt-in.
-    minutes_cfg = {**nextjs_base, "actions_minutes_rules": True}
-    minutes = bootstrap.generate_files(minutes_cfg)
-    expect("Actions minutes and authorization in an opt-in render",
-           check_actions_minutes("self-test:nextjs", minutes_cfg, minutes), None)
-    expect("authorization in a default render",
+    # Every hub has the authorization paragraph. Actions minutes has an opt-out.
+    no_minutes_cfg = {**nextjs_base, "actions_minutes_rules": False}
+    no_minutes = bootstrap.generate_files(no_minutes_cfg)
+    expect("Actions minutes and authorization in a default render",
            check_actions_minutes("self-test:nextjs", nextjs_base, plain), None)
-    expect("Actions minutes without the flag",
-           check_actions_minutes("self-test:nextjs", nextjs_base, minutes), "without --actions-minutes-rules")
-    expect("Actions minutes missing with the flag",
-           check_actions_minutes("self-test:nextjs", minutes_cfg, plain), "immediately above")
+    expect("authorization in an opt-out render",
+           check_actions_minutes("self-test:nextjs", no_minutes_cfg, no_minutes), None)
+    expect("Actions minutes with the opt-out",
+           check_actions_minutes("self-test:nextjs", no_minutes_cfg, plain), "with --no-actions-minutes-rules")
+    expect("Actions minutes missing from the default render",
+           check_actions_minutes("self-test:nextjs", nextjs_base, no_minutes), "immediately above")
     expect("Actions minutes missing the condition",
-           check_actions_minutes("self-test:nextjs", minutes_cfg, {**minutes, HUB: minutes[HUB].replace(
+           check_actions_minutes("self-test:nextjs", nextjs_base, {**plain, HUB: plain[HUB].replace(
                "protection does not require branches", "protection requires branches", 1)}), "no longer says")
     expect("authorization missing from the default render",
            check_actions_minutes("self-test:nextjs", nextjs_base, {**plain, HUB: plain[HUB].replace(
@@ -5894,7 +5892,7 @@ def _structure_self_tests() -> list:
         setattr(bootstrap, table, frozenset())
         try:
             expect(f"missing recorded digest from {table}",
-                   check_actions_minutes("self-test:nextjs", minutes_cfg, minutes), f"to {table}")
+                   check_actions_minutes("self-test:nextjs", nextjs_base, plain), f"to {table}")
         finally:
             setattr(bootstrap, table, recorded)
 

@@ -94,16 +94,18 @@ and `--replace-generated-sections` confirms replacing a differing section. To dr
 it from `AGENTS.md`. To drop the narrowing, delete the line and run `--adopt
 --replace-generated-sections`.
 
-For every repository type, `--check` and `--adopt` also keep
-`--actions-minutes-rules` on when the generated part of `AGENTS.md` already
-has a released version of `## Actions minutes`. The report says when this
-happens. To drop the option, delete the generated section and omit the flag.
+For every repository type, `--check` and `--adopt` expect the shared
+`## Actions minutes` section by default. Pass `--no-actions-minutes-rules`
+to accept a hub without it. If the generated part of `AGENTS.md` already
+has a released copy, both commands still expect it and the report explains
+why. To opt out in that case, remove the generated section by hand before
+passing `--no-actions-minutes-rules`.
 
 `--check` warns about exact copies of the shared `### Actions minutes`
 subsection or the up-front authorization paragraph under
 `## Project specifics`. It ignores differences in whitespace and recognizes
 older released wording. The warnings do not affect the exit status.
-`--adopt` adds the generated guidance while preserving these copies.
+`--adopt` adds any missing guidance the template expects and preserves these copies.
 Remove any copies you no longer need by editing `## Project specifics`.
 
 A Next.js repository's `test.yml` is its own, so `--check` reports it as

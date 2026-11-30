@@ -14,7 +14,7 @@ import bootstrap
 def _render(repo_type):
     return bootstrap.generate_files(
         {"name": "sample", "repo_type": repo_type, "postgres": False, "scheme": "App",
-         "screenshots": False}
+         "screenshots": False, "actions_minutes_rules": False}
     )
 
 
@@ -34,11 +34,12 @@ class CheckReportColumnTests(unittest.TestCase):
 
     def _report_rows(self, report):
         output = io.StringIO()
+        cfg = {"repo_type": "simple", "actions_minutes_rules": False}
         with contextlib.redirect_stdout(output):
-            bootstrap.print_repository_report(self.repo, {"repo_type": "simple"}, report)
-        # File rows are indented two spaces; detail lines six or more.
+            bootstrap.print_repository_report(self.repo, cfg, report)
+        # File rows and warnings are indented two spaces. Omit the notices.
         return [line for line in output.getvalue().splitlines()
-                if line.startswith("  ") and not line.startswith("   ")]
+                if line.startswith("  ") and not line.startswith(("   ", "  notice:"))]
 
     def test_every_path_starts_in_the_same_column(self):
         # A nextjs repository checked as simple prints other-type rows, and an
@@ -77,7 +78,7 @@ class CheckReportColumnTests(unittest.TestCase):
         self.assertEqual(report["AGENTS.md"], ("same", None))
         self.assertEqual(sum("exact copy of the up-front authorization paragraph" in row for row in rows), 2)
         minutes_row, = [row for row in rows if "exact copy of ### Actions minutes" in row]
-        self.assertIn("Pass --actions-minutes-rules to add the generated section", minutes_row)
+        self.assertIn("Omit --no-actions-minutes-rules to add the generated section", minutes_row)
 
     def test_authorization_warning_respects_markdown_paragraph_boundaries(self):
         files = _render("simple")

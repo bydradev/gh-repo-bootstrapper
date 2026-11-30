@@ -175,12 +175,12 @@ tags, the validator prints a notice and skips them.
   `.claude/skills` links, both reviewer agents, `CLAUDE.md`,
   `.claude/settings.json` on its `attribution.sessionUrl` key, and `AGENTS.md`
   above `## Project specifics`), which must match its
-  `--type simple --actions-minutes-rules` render. The validator's repair
-  commands use `./bootstrap.py --adopt . --type simple --actions-minutes-rules`.
+  `--type simple` render. The validator's repair
+  commands use `./bootstrap.py --adopt . --type simple`.
   That run also stamps `pr-title-check.yml` and refuses `release-please.yml`,
   which is this repository's own and stays as it is, so commit only the agent
-  files it changes. For the same reason `./bootstrap.py --check . --type simple
-  --actions-minutes-rules` reports `pr-title-check.yml` as `stale`. This
+  files it changes. For the same reason `./bootstrap.py --check . --type simple`
+  reports `pr-title-check.yml` as `stale`. This
   repository's copy is the unstamped template, byte-identical to
   `templates/pr-title-check.yml`, and is expected to stay that way
 - the bootstrapper's own bug-report form, whose repository types and flags must

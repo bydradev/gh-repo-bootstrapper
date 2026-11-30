@@ -7,6 +7,18 @@ adopted at and the current one, then run `--check` and `--adopt` as
 [changelog](../CHANGELOG.md) lists every change; these notes cover what a
 repository has to do or decide.
 
+## Upgrading to the next release
+
+Every repository type now includes the shared `## Actions minutes` section
+by default. For an existing generated `AGENTS.md` without the section,
+`--check` reports `missing  ## Actions minutes` and exits 1. Run `--adopt`
+with the same type and options to add it where the hub can be rebuilt safely.
+
+To keep the section out, pass `--no-actions-minutes-rules` on each
+`--check` and `--adopt` run. If a released copy already appears in the
+generated part of `AGENTS.md`, remove it by hand first. The original
+`--actions-minutes-rules` flag is still accepted.
+
 ## Upgrading to 0.28.0
 
 Every repository type gets the up-front operator authorization paragraph in
@@ -16,12 +28,12 @@ the diff, move any local rules you want to keep under `## Project specifics`,
 then run `--adopt --replace-generated-sections` with the original type and
 options.
 
-Pass `--actions-minutes-rules` at creation or with `--check` and `--adopt`
-to opt in to the shared `## Actions minutes` section. This option works for
-every repository type. Later runs recognize the released section without the
-flag. `--check` warns about exact copies of either piece under
-`## Project specifics`; remove those by hand when the generated guidance
-covers them.
+In 0.28.0, `--actions-minutes-rules` opted in to the new shared
+`## Actions minutes` section at creation or with `--check` and `--adopt`.
+The option worked for every repository type. Later runs recognized a
+released section without the flag. `--check` warns about exact copies of
+either piece under `## Project specifics`. Remove those by hand when the
+generated guidance covers them.
 
 ## Upgrading to 0.26.0
 

@@ -50,6 +50,8 @@ Checks performed on each generated file:
     and its credentials and App token steps the names, that
     scripts/review-baselines.mjs reads to tell a skipped release from one that
     ran
+  - shared action pins: the bootstrapper's workflows and the raw YAML
+    templates agree on the commit SHA for each action they both use
   - runbook presence: every generated repo carries
     docs/branch-protection-runbook.md with the load-bearing operational facts,
     and without the incident run IDs, SHAs and timestamps kept in docs/archive/
@@ -2226,6 +2228,18 @@ def check_workflow_permissions(label: str, repo_type: str, files: dict) -> list:
     return errors
 
 
+def _workflow_action_uses(workflow: dict):
+    for job_id, job in (workflow.get("jobs", {}) or {}).items():
+        if not isinstance(job, dict):
+            continue
+        job_uses = job.get("uses")
+        if isinstance(job_uses, str):
+            yield job_id, "job", job_uses
+        for step in job.get("steps") or []:
+            if isinstance(step, dict) and isinstance(step.get("uses"), str):
+                yield job_id, "step", step["uses"]
+
+
 def check_sha_pinned_actions(label: str, files: dict) -> list:
     """Every external `uses:` must pin a full 40-character commit SHA.
 
@@ -2240,32 +2254,75 @@ def check_sha_pinned_actions(label: str, files: dict) -> list:
     errors = []
     for path in _workflow_paths(files):
         workflow = yaml.safe_load(files[path]) or {}
-        for job_id, job in (workflow.get("jobs", {}) or {}).items():
-            if not isinstance(job, dict):
+        for job_id, kind, uses in _workflow_action_uses(workflow):
+            if uses.startswith("./"):
                 continue
-            refs = []
-            job_uses = job.get("uses")
-            if isinstance(job_uses, str):
-                refs.append(("job", job_uses))
-            for step in job.get("steps") or []:
-                if isinstance(step, dict) and isinstance(step.get("uses"), str):
-                    refs.append(("step", step["uses"]))
+            if "@" not in uses:
+                errors.append(
+                    f"[{label}] {path} job '{job_id}' {kind} `uses: {uses}` "
+                    f"has no @ref to pin"
+                )
+                continue
+            ref = uses.rsplit("@", 1)[1]
+            if not COMMIT_SHA_RE.match(ref):
+                errors.append(
+                    f"[{label}] {path} job '{job_id}' {kind} `uses: {uses}` "
+                    f"is not pinned to a full 40-character commit SHA"
+                )
+    return errors
 
-            for kind, uses in refs:
-                if uses.startswith("./"):
-                    continue
-                if "@" not in uses:
-                    errors.append(
-                        f"[{label}] {path} job '{job_id}' {kind} `uses: {uses}` "
-                        f"has no @ref to pin"
-                    )
-                    continue
-                ref = uses.rsplit("@", 1)[1]
-                if not COMMIT_SHA_RE.match(ref):
-                    errors.append(
-                        f"[{label}] {path} job '{job_id}' {kind} `uses: {uses}` "
-                        f"is not pinned to a full 40-character commit SHA"
-                    )
+
+# (action, template path, template SHA, workflow SHA) -> reason for keeping
+# that exact difference. A later bump on either side still needs review.
+SHARED_ACTION_PIN_EXEMPTIONS: dict[tuple[str, str, str, str], str] = {}
+
+
+def _shared_action_pins(files: dict[str, str], errors: list[str]):
+    for path, text in sorted(files.items()):
+        try:
+            workflow = yaml.safe_load(text)
+        except yaml.YAMLError:
+            errors.append(f"{path}: invalid YAML while checking shared action pins")
+            continue
+        if not isinstance(workflow, dict) or not isinstance(workflow.get("jobs"), dict):
+            continue
+        pins = set()
+        for _, _, uses in _workflow_action_uses(workflow):
+            if uses.startswith(("./", "docker://")):
+                continue
+            action, _, sha = uses.rpartition("@")
+            if COMMIT_SHA_RE.fullmatch(sha):
+                pins.add((action, sha))
+        for action, sha in sorted(pins):
+            yield action, sha, path
+
+
+def check_shared_action_pins(
+    workflows: dict[str, str] | None = None, templates: dict[str, str] | None = None
+) -> list[str]:
+    """Report template pin differences when an action also runs in this repo."""
+    if workflows is None:
+        workflows = _own_workflow_files(include_kit=True)
+    if templates is None:
+        templates = {
+            f"templates/{path.name}": path.read_text()
+            for path in bootstrap.TEMPLATES_DIR.glob("*.yml")
+        }
+
+    errors = []
+    workflow_pins = {}
+    for action, sha, path in _shared_action_pins(workflows, errors):
+        workflow_pins.setdefault(action, {}).setdefault(sha, []).append(path)
+
+    for action, sha, path in _shared_action_pins(templates, errors):
+        for workflow_sha, locations in workflow_pins.get(action, {}).items():
+            if sha == workflow_sha or (action, path, sha, workflow_sha) in SHARED_ACTION_PIN_EXEMPTIONS:
+                continue
+            errors.append(
+                f"{path}: shared action {action}@{sha} differs from "
+                f"{action}@{workflow_sha} in {', '.join(locations)}. "
+                "Update the shared workflow and template pins in the same change."
+            )
     return errors
 
 
@@ -5989,6 +6046,7 @@ def main() -> int:
     form = _read_file_or_none(BUG_FORM_PATH)
     all_errors += check_bug_form("bootstrapper self", None if form is None else form.decode())
     all_errors += check_sha_pinned_actions("bootstrapper own workflows", _own_workflow_files(include_kit=True))
+    all_errors += check_shared_action_pins()
     all_errors += check_workflow_gates("bootstrapper own workflows", "simple", _own_workflow_files())
     all_errors += check_secrets_word("bootstrapper own workflows", _own_workflow_files())
     all_errors += check_user_visible_step("bootstrapper own workflows", _own_workflow_files())

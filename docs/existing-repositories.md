@@ -424,6 +424,24 @@ it. A template change that needs a newer action version must keep working on
 the older one, or its release notes must say to merge the Dependabot bump
 before adopting.
 
+In the bootstrapper itself, the `validate` workflow on a Dependabot pull
+request runs the shared action pin check. When a workflow-only bump leaves
+a different pin under `templates/`, the check fails and lists the template
+paths to update in the same change.
+
+- For the title-check bump in [#313](https://github.com/bydradev/gh-repo-bootstrapper/pull/313),
+  update `.github/workflows/pr-title-check.yml` and `templates/pr-title-check.yml`
+  so they remain byte-identical. Verify with
+  `cmp .github/workflows/pr-title-check.yml templates/pr-title-check.yml`.
+- For the Release Please App token bump in [#314](https://github.com/bydradev/gh-repo-bootstrapper/pull/314),
+  update `.github/workflows/release-please.yml` and all three
+  `templates/release-please-*.yml` copies.
+
+Run `python validate_templates.py` to verify that the shared SHAs agree. Record any
+intentional difference with the template path, both SHAs and a reason in
+`SHARED_ACTION_PIN_EXEMPTIONS` in
+[`validate_templates.py`](../validate_templates.py).
+
 ### Narrowing a template skill
 
 To narrow a template skill for one repository, don't edit the stamped file.

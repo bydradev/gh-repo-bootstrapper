@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.28.0...v0.28.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* detect drift in shared workflow action pins ([#320](https://github.com/bydradev/gh-repo-bootstrapper/issues/320)) ([99cc21f](https://github.com/bydradev/gh-repo-bootstrapper/commit/99cc21faf2afd75fb366db7cc0f24f70a931c208))
+* synchronize shared action pins in workflow templates ([#318](https://github.com/bydradev/gh-repo-bootstrapper/issues/318)) ([140e2bc](https://github.com/bydradev/gh-repo-bootstrapper/commit/140e2bc4fe6925bbc490e5c83a2cc22f952a1fc0))
+
 ## [0.28.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.27.1...v0.28.0) (2026-11-29)
 
 

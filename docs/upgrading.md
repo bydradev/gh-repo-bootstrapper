@@ -19,6 +19,14 @@ To keep the section out, pass `--no-actions-minutes-rules` on each
 generated part of `AGENTS.md`, remove it by hand first. The original
 `--actions-minutes-rules` flag is still accepted.
 
+The billing wording now covers standard GitHub-hosted runners in private
+repositories and larger runners in any repository. A hub with the older
+released section reports `differs  ## Actions minutes  → matches an older release`,
+including when `--no-actions-minutes-rules` is passed. To update the wording, review the
+diff and run `--adopt --replace-generated-sections` with the same type and
+options. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+(checked 2026-11-30).
+
 ## Upgrading to 0.28.0
 
 Every repository type gets the up-front operator authorization paragraph in

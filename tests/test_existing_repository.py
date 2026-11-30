@@ -998,30 +998,50 @@ class ExistingRepositoryTests(unittest.TestCase):
         cfg, _ = self._nextjs_config()
         self.assertTrue(cfg["cloudflare_rules"])
 
-    def test_opt_out_preserves_an_earlier_released_actions_minutes_section(self):
-        cfg = {"name": "sample", "repo_type": "simple", "postgres": False, "actions_minutes_rules": True}
-        rules = bootstrap.generate_files(cfg)
+    def test_released_actions_minutes_is_labelled_and_preserved_under_opt_out(self):
+        files = _render("simple")
         section = bootstrap._load("AGENTS-actions-minutes.md")
-        earlier = section.replace("just adds a run.", "adds another run.", 1)
-        self._write_repo({**rules, "AGENTS.md": rules["AGENTS.md"].replace(section, earlier, 1)})
-        args = ["--type", "simple", "--non-interactive", "--no-actions-minutes-rules"]
+        heading, _, rules = section.split("\n\n", 2)
+        released_intro = (
+            "This narrows *Autonomy and escalation*. Each push to a pull request, and each\n"
+            "edit of its title or body, starts billed workflow runs."
+        )
+        previous_section = "\n\n".join((heading, released_intro, rules))
+        previous_hub = files["AGENTS.md"].replace(section, previous_section, 1)
+        self._write_repo({**files, "AGENTS.md": previous_hub})
+        hub = self.repo / "AGENTS.md"
+        args = ["--type", "simple", "--non-interactive"]
+        opt_out = "--no-actions-minutes-rules"
+
+        for flags in ([], [opt_out]):
+            with self.subTest(flags=flags):
+                code, out = self._main("--check", str(self.repo), *args, *flags)
+                self.assertEqual(code, 1, out)
+                self.assertIn("differs  ## Actions minutes  → matches an older release", out)
+                self.assertEqual(hub.read_bytes(), previous_hub.encode())
+                if flags:
+                    self.assertIn("keeping the released ## Actions minutes", out)
+
+        code, out = self._main("--adopt", str(self.repo), *args, opt_out)
+        self.assertEqual(code, 1, out)
+        self.assertIn("--replace-generated-sections", out)
+        code, out = self._main("--adopt", str(self.repo), *args, opt_out, "--replace-generated-sections")
+        self.assertEqual(code, 0, out)
+        self.assertIn("keeping the released ## Actions minutes", out)
+        self.assertEqual(hub.read_bytes(), files["AGENTS.md"].encode())
+
+        hub.write_text(files["AGENTS.md"].replace("edits can\nstart", "edits can start", 1))
         code, out = self._main("--check", str(self.repo), *args)
         self.assertEqual(code, 1, out)
+        self.assertIn("differs  ## Actions minutes", out)
+        self.assertNotIn("matches an older release", out)
+
+        hub.write_text(previous_hub.replace("just adds a run.", "adds another run.", 1))
+        code, out = self._main("--check", str(self.repo), *args, opt_out)
+        self.assertEqual(code, 1, out)
         self.assertNotIn("keeping the released ## Actions minutes", out)
+        self.assertNotIn("matches an older release", out)
         self.assertIn("local    ## Actions minutes", out)
-        released = bootstrap.ACTIONS_MINUTES_SECTION_DIGESTS | {bootstrap.agents_guidance_digest(earlier)}
-        with unittest.mock.patch.object(bootstrap, "ACTIONS_MINUTES_SECTION_DIGESTS", released):
-            code, out = self._main("--check", str(self.repo), *args)
-            self.assertEqual(code, 1, out)
-            self.assertIn("keeping the released ## Actions minutes", out)
-            self.assertIn("differs  ## Actions minutes", out)
-            code, out = self._main("--adopt", str(self.repo), *args)
-            self.assertEqual(code, 1, out)
-            self.assertIn("--replace-generated-sections", out)
-            code, out = self._main("--adopt", str(self.repo), *args, "--replace-generated-sections")
-            self.assertEqual(code, 0, out)
-            self.assertIn("keeping the released ## Actions minutes", out)
-        self.assertEqual((self.repo / "AGENTS.md").read_text(), rules["AGENTS.md"])
 
     def test_own_copy_repair_command_restores_missing_actions_minutes(self):
         source = Path(bootstrap.__file__).resolve().parent

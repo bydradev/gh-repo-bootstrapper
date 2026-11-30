@@ -195,6 +195,7 @@ ACTIONS_MINUTES_SECTION = "## Actions minutes"
 ACTIONS_MINUTES_DEFAULT = True
 ACTIONS_MINUTES_SECTION_DIGESTS = frozenset({
     "b7c920774577fb9a2049ffb5ae2968ae56ebe873560e488f318cc7cb49b85323",  # 0.28.0
+    "bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",  # current wording
 })
 UPFRONT_AUTHORIZATION_DIGESTS = frozenset({
     "efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",  # 0.28.0
@@ -3755,6 +3756,11 @@ def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
                                 "or rename the repository's own section")
                     elif heading == BYTE_ORDER_MARK:
                         hint = ""
+                    elif (
+                        row_status == "differs" and heading == ACTIONS_MINUTES_SECTION
+                        and cfg.get("actions_minutes_older_release")
+                    ):
+                        hint = "  → matches an older release"
                     print(f"      {row_status:<8} {heading}{hint}")
                 if row_status == "retired" and retired_text.get(heading):
                     lines = retired_text[heading]
@@ -4681,7 +4687,7 @@ def existing_repository_config(args) -> dict:
         screenshots = bool(found)
     # Preserve released guidance already present in the generated part of
     # AGENTS.md, including Actions minutes when a run opts out of adding it.
-    found_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
+    found_minutes, older_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
     actions_minutes_found = not args.actions_minutes_rules and found_minutes
     cloudflare_rules, app_dir, rules_found = False, "", []
     if args.repo_type == "nextjs":
@@ -4709,6 +4715,7 @@ def existing_repository_config(args) -> dict:
         "nextjs_options_found": rules_found,
         "actions_minutes_rules": bool(args.actions_minutes_rules or found_minutes),
         "actions_minutes_found": actions_minutes_found,
+        "actions_minutes_older_release": older_minutes,
     }
 
 
@@ -4731,16 +4738,20 @@ def _read_agents(repo_dir: Path) -> str:
     return ""
 
 
-def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, str]:
-    """The Actions minutes, Cloudflare and App Router options from AGENTS.md."""
+def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, bool, str]:
+    """Find the Actions minutes section, its age, and the Next.js options."""
     text = _read_agents(repo_dir).removeprefix("\ufeff")
     generated, _ = _split_project_specifics(_mask_nextjs_rules(text))
     sections = _agents_sections(generated)[1]
     # Only released text above Project specifics counts. A section there
     # with the same name and local wording stays local if its option is off.
-    has_minutes = any(heading == ACTIONS_MINUTES_SECTION
-                      and agents_guidance_digest(body) in ACTIONS_MINUTES_SECTION_DIGESTS
-                      for heading, body in sections)
+    minutes_digests = [agents_guidance_digest(body) for heading, body in sections
+                       if heading == ACTIONS_MINUTES_SECTION]
+    has_minutes = any(digest in ACTIONS_MINUTES_SECTION_DIGESTS for digest in minutes_digests)
+    older_minutes = (
+        has_minutes and len(minutes_digests) == 1
+        and minutes_digests[0] != agents_guidance_digest(_load("AGENTS-actions-minutes.md"))
+    )
     has_rules = any(heading == CLOUDFLARE_SECTION
                     and agents_guidance_digest(body) in CLOUDFLARE_SECTION_DIGESTS
                     for heading, body in sections)
@@ -4752,7 +4763,7 @@ def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, str]:
         for _, line, in_fence in _markdown_lines(body) if not in_fence
     }
     app_dir = next((value for value, line in APP_DIR_LINES.items() if line.rstrip() in lines), "")
-    return has_minutes, has_rules, app_dir
+    return has_minutes, older_minutes, has_rules, app_dir
 
 
 def actions_minutes_notice(cfg: dict) -> str:

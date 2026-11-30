@@ -838,7 +838,8 @@ CLOUDFLARE_RULE_PHRASES = (
 
 ACTIONS_MINUTES_PHRASES = (
     "This narrows *Autonomy and escalation*.",
-    "Each push to a pull request, and each edit of its title or body, starts billed workflow runs.",
+    "PR pushes and title or body edits can start billable runs on standard GitHub-hosted runners "
+    "in private repositories or on larger runners in any repository.",
     "Merge `main` into a pull request branch only to resolve a conflict GitHub reports or to pick up a change the pull request needs.",
     "Where branch protection does not require branches to be up to date, a merge that only keeps the branch current just adds a run.",
     "Run the local checks before pushing, and push a batch of fixes together",
@@ -855,7 +856,7 @@ stop and ask.
 
 
 def check_actions_minutes(label: str, cfg: dict, files: dict) -> list:
-    """Check the opt-in Actions guidance and the shared authorization paragraph."""
+    """Check Actions guidance for both settings and the shared authorization paragraph."""
     agents = files.get(HUB, "")
     ordered = bootstrap._agents_sections(agents)[1]
     sections = dict(ordered)

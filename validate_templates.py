@@ -61,7 +61,8 @@ Checks performed on each generated file:
     repository types and flags
   - the bootstrapper's own agent files (general skills, their .claude/skills
     links, both reviewer agents, CLAUDE.md, and AGENTS.md above
-    `## Project specifics`) match its `--type simple` render
+    `## Project specifics`) match its `--type simple --actions-minutes-rules`
+    render
 
 Also runs a handful of self-contained self-tests (see run_self_tests())
 against synthetic workflow fixtures to prove the missing/unexpected-context
@@ -594,11 +595,12 @@ TEMPLATE_RUNBOOK = "templates/docs-branch-protection-runbook.md"
 REPO_RUNBOOK_PATH = Path(__file__).parent / REPO_RUNBOOK
 TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 
-# This repository's own agent files are its `--type simple` render: the general
-# skills and their .claude/skills links, both reviewer agents, CLAUDE.md, and
-# AGENTS.md above `## Project specifics`. check_own_template_copies compares
-# them, so an edit to a copy here, such as `bash: allow` in the OpenCode
-# reviewer, fails instead of passing every check that reads only the templates.
+# This repository's own agent files are its `--type simple --actions-minutes-rules`
+# render: the general skills and their .claude/skills links, both reviewer agents,
+# CLAUDE.md, and AGENTS.md above `## Project specifics`.
+# check_own_template_copies compares them, so an edit to a copy here, such as
+# `bash: allow` in the OpenCode reviewer, fails instead of passing every check
+# that reads only the templates.
 OWN_COPY_CONFIG = {
     "name": "gh-repo-bootstrapper", "repo_type": "simple", "postgres": False, "scheme": "", "screenshots": False,
     "actions_minutes_rules": True,

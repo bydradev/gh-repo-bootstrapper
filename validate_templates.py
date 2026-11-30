@@ -601,6 +601,7 @@ TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 # reviewer, fails instead of passing every check that reads only the templates.
 OWN_COPY_CONFIG = {
     "name": "gh-repo-bootstrapper", "repo_type": "simple", "postgres": False, "scheme": "", "screenshots": False,
+    "actions_minutes_rules": True,
 }
 OWN_COPY_FILES = ("AGENTS.md", "CLAUDE.md", bootstrap.CLAUDE_SETTINGS)
 OWN_COPY_DIRS = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".opencode/agents/")

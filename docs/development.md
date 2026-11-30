@@ -83,6 +83,10 @@ the private details that [`AGENTS.md`](../AGENTS.md) *Public repository
 content* rules out, including session links and IDs, local paths and private
 email addresses. The check skips its own script and tests, which contain the
 patterns. Findings report the location and kind without printing matched text.
+The checker accepts full option names with space-separated or equals-form
+values, and text files must be valid UTF-8. See
+[the compatibility notes](public-content-compatibility.md) for the pinned
+comparison and the Python and JavaScript differences.
 
 ## Validator options
 

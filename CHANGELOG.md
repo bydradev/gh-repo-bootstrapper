@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.29.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.28.1...v0.29.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* Without `--no-actions-minutes-rules`, `--check` now reports drift and exits 1 for a previously aligned hub without the shared Actions minutes section. Run `--adopt` to add it, or pass `--no-actions-minutes-rules` to both commands to keep it absent. If the released v0.28.0 section is already installed, review the wording diff and run `--adopt --replace-generated-sections` to update it.
+
+### Features
+
+* include Actions minutes rules by default ([d2a42cb](https://github.com/bydradev/gh-repo-bootstrapper/commit/d2a42cb466a5ceffeac5b53be7a015ee9caade32)), closes [#323](https://github.com/bydradev/gh-repo-bootstrapper/issues/323)
+
 ## [0.28.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.28.0...v0.28.1) (2026-11-30)
 
 

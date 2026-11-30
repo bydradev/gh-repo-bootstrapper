@@ -1,8 +1,8 @@
 {
   "source": "github.com/bydradev/gh-agent-kit",
-  "ref": "c10ca4ad441c1af09950154fb09fbb3083b6e55a",
+  "ref": "7f7fc9f14247c12d0c4e827136cd8e3f9803ea8e",
   "dirty": false,
-  "installed": "2026-11-29T05:29:22Z",
+  "installed": "2026-11-30T09:15:00Z",
   "issue_forms": "own",
   "seeds": [".github/security-review-instructions.md"],
   "paths": [

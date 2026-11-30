@@ -5,10 +5,10 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
-## gh-agent-kit (2026-11-29)
+## gh-agent-kit (2026-11-30)
 
-[gh-agent-kit v0.9.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.9.0)
-is installed at `c10ca4ad441c1af09950154fb09fbb3083b6e55a`, as recorded in
+[gh-agent-kit v0.9.1](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.9.1)
+is installed at `7f7fc9f14247c12d0c4e827136cd8e3f9803ea8e`, as recorded in
 [the lock](../.github/gh-agent-kit.lock). The install keeps this repository's
 own issue forms (`--issue-forms=own`).
 

@@ -207,7 +207,10 @@ class OwnTemplateCopyTests(unittest.TestCase):
                 with self.subTest(rel=rel, status=status):
                     errors = self._check({rel: (status, None)})
                     self.assertEqual(len(errors), 1, errors)
-                    self.assertIn(f"{rel} does not match this repository's `--type simple` render: {status}", errors[0])
+                    self.assertIn(
+                        f"{rel} does not match this repository's `--type simple --actions-minutes-rules` render: {status}",
+                        errors[0],
+                    )
 
     def test_files_outside_the_agent_files_are_not_checked(self):
         for rel in ("README.md", ".github/workflows/pr-title-check.yml", "docs/current-work.md", "(--type)"):
@@ -216,7 +219,10 @@ class OwnTemplateCopyTests(unittest.TestCase):
     def test_a_bare_shadowed_skill_says_how_to_restore_it(self):
         errors = self._check({".agents/skills/x/SKILL.md": ("shadowed", None)})
         self.assertIn("shadowed, an unstamped file at a template skill's path; move any change", errors[0])
-        self.assertIn("then delete it and run `./bootstrap.py --adopt . --type simple --non-interactive`", errors[0])
+        self.assertIn(
+            "then delete it and run `./bootstrap.py --adopt . --type simple --actions-minutes-rules --non-interactive`",
+            errors[0],
+        )
         detailed = self._check({".agents/skills/x/SKILL.md": ("shadowed", "frontmatter name collides")})
         self.assertTrue(detailed[0].endswith("shadowed, frontmatter name collides"), detailed)
 

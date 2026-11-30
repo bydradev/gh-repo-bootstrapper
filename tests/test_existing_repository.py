@@ -9,6 +9,7 @@ import zlib
 import io
 import itertools
 import re
+import shlex
 import subprocess
 import sys
 import shutil
@@ -1014,6 +1015,24 @@ class ExistingRepositoryTests(unittest.TestCase):
             self.assertEqual(code, 0, out)
             self.assertIn("--actions-minutes-rules kept on", out)
         self.assertEqual((self.repo / "AGENTS.md").read_text(), rules["AGENTS.md"])
+
+    def test_own_copy_repair_command_restores_missing_actions_minutes(self):
+        source = Path(bootstrap.__file__).resolve().parent
+        original = (source / "AGENTS.md").read_bytes()
+        section = (source / "templates/AGENTS-actions-minutes.md").read_bytes() + b"\n"
+        self.assertIn(section, original)
+        self._write_repo({"AGENTS.md": original.replace(section, b"", 1).decode("utf-8")})
+        (self.repo / "bootstrap.py").symlink_to(source / "bootstrap.py")
+        (self.repo / "templates").symlink_to(source / "templates", target_is_directory=True)
+
+        errors = validate_templates.check_own_template_copies("bootstrapper self", self.repo)
+        hub_error = next(error for error in errors if "] AGENTS.md " in error)
+        self.assertIn("## Actions minutes missing", hub_error)
+        command = re.search(r"`(\./bootstrap\.py --adopt [^`]+)`", hub_error)
+        self.assertIsNotNone(command, hub_error)
+        result = subprocess.run(shlex.split(command.group(1)), cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.repo / "AGENTS.md").read_bytes(), original)
 
     def test_adopt_adds_shared_guidance_and_preserves_both_local_copies(self):
         files = _render("simple")

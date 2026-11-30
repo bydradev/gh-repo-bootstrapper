@@ -189,11 +189,13 @@ CLOUDFLARE_SECTION_DIGESTS = frozenset({
 
 
 # Keep earlier released digests when either fragment changes. Actions minutes
-# uses its full section so configured repositories keep the option. Both
+# uses its full section to recognise an installed copy under the opt-out. Both
 # tables also recognise copies under Project specifics for --check.
 ACTIONS_MINUTES_SECTION = "## Actions minutes"
+ACTIONS_MINUTES_DEFAULT = True
 ACTIONS_MINUTES_SECTION_DIGESTS = frozenset({
     "b7c920774577fb9a2049ffb5ae2968ae56ebe873560e488f318cc7cb49b85323",  # 0.28.0
+    "bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",  # current wording
 })
 UPFRONT_AUTHORIZATION_DIGESTS = frozenset({
     "efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",  # 0.28.0
@@ -1075,8 +1077,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cloudflare-rules", action="store_true",
                    help="Add the AGENTS.md stop-and-ask rules for Cloudflare Workers deployments "
                         "(nextjs only; generates no deployment)")
-    p.add_argument("--actions-minutes-rules", action="store_true",
-                   help="Add the AGENTS.md rules for reducing unnecessary Actions workflow runs")
+    p.add_argument("--actions-minutes-rules", action="store_true", default=ACTIONS_MINUTES_DEFAULT,
+                   help="Include the AGENTS.md rules for reducing unnecessary Actions workflow runs (default)")
+    p.add_argument("--no-actions-minutes-rules", dest="actions_minutes_rules", action="store_false",
+                   help="Omit the Actions minutes rules from AGENTS.md. "
+                        "--check and --adopt keep expecting a released section already present")
     p.add_argument("--app-dir", choices=sorted(APP_DIR_LINES),
                    help="Narrow the AGENTS.md App Router line to this routes folder (nextjs only)")
     p.add_argument("--scheme",
@@ -1965,7 +1970,9 @@ def generate_files(cfg: dict) -> dict:
     agents = _compose(agents, "TYPE_PREAMBLE", preamble)
     agents = _compose(agents, "TYPE_SECTIONS", sections)
     agents = _compose(agents, "UPFRONT_AUTHORIZATION", "\n" + _load("AGENTS-upfront-authorization.md"))
-    actions_minutes = _load("AGENTS-actions-minutes.md") + "\n" if cfg.get("actions_minutes_rules") else ""
+    actions_minutes = ""
+    if cfg.get("actions_minutes_rules", ACTIONS_MINUTES_DEFAULT):
+        actions_minutes = _load("AGENTS-actions-minutes.md") + "\n"
     agents = _compose(agents, "ACTIONS_MINUTES_SECTION", actions_minutes)
     agents = _compose(agents, "TYPE_TOOLING", tooling)
     skill_rows = "".join(_TYPE_SKILL_ROWS.get(repo_type, ()))
@@ -3749,6 +3756,11 @@ def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
                                 "or rename the repository's own section")
                     elif heading == BYTE_ORDER_MARK:
                         hint = ""
+                    elif (
+                        row_status == "differs" and heading == ACTIONS_MINUTES_SECTION
+                        and cfg.get("actions_minutes_older_release")
+                    ):
+                        hint = "  → matches an older release"
                     print(f"      {row_status:<8} {heading}{hint}")
                 if row_status == "retired" and retired_text.get(heading):
                     lines = retired_text[heading]
@@ -3780,8 +3792,10 @@ def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
         print(f"  warn AGENTS.md total {size} B > {AGENTS_SIZE_WARN_BYTES} B")
     for duplicate in _duplicate_agents_guidance(_read_agents(repo_dir)):
         hint = ""
-        if duplicate == "#" + ACTIONS_MINUTES_SECTION and not cfg.get("actions_minutes_rules"):
-            hint = ". Pass --actions-minutes-rules to add the generated section"
+        if duplicate == "#" + ACTIONS_MINUTES_SECTION and not cfg.get(
+            "actions_minutes_rules", ACTIONS_MINUTES_DEFAULT
+        ):
+            hint = ". Omit --no-actions-minutes-rules to add the generated section"
         print(f"  warn AGENTS.md has an exact copy of {duplicate} under {PROJECT_SPECIFICS}{hint}")
     print("\nAligned." if aligned else "\nDrift found. Review it, then run --adopt to apply what can be applied.")
     return aligned
@@ -4671,9 +4685,9 @@ def existing_repository_config(args) -> dict:
         found = [rel for rel in SCREENSHOT_FILES
                  if _template_screenshot_file(repo_dir, rel, args.repo_type)]
         screenshots = bool(found)
-    # Without the flags, keep the options already present in the generated
-    # part of AGENTS.md so a run that omits them does not drop those rules.
-    found_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
+    # Preserve released guidance already present in the generated part of
+    # AGENTS.md, including Actions minutes when a run opts out of adding it.
+    found_minutes, older_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
     actions_minutes_found = not args.actions_minutes_rules and found_minutes
     cloudflare_rules, app_dir, rules_found = False, "", []
     if args.repo_type == "nextjs":
@@ -4701,6 +4715,7 @@ def existing_repository_config(args) -> dict:
         "nextjs_options_found": rules_found,
         "actions_minutes_rules": bool(args.actions_minutes_rules or found_minutes),
         "actions_minutes_found": actions_minutes_found,
+        "actions_minutes_older_release": older_minutes,
     }
 
 
@@ -4723,16 +4738,20 @@ def _read_agents(repo_dir: Path) -> str:
     return ""
 
 
-def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, str]:
-    """The Actions minutes, Cloudflare and App Router options from AGENTS.md."""
+def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, bool, str]:
+    """Find the Actions minutes section, its age, and the Next.js options."""
     text = _read_agents(repo_dir).removeprefix("\ufeff")
     generated, _ = _split_project_specifics(_mask_nextjs_rules(text))
     sections = _agents_sections(generated)[1]
     # Only released text above Project specifics counts. A section there
-    # with the same name and local wording stays local if the flag is omitted.
-    has_minutes = any(heading == ACTIONS_MINUTES_SECTION
-                      and agents_guidance_digest(body) in ACTIONS_MINUTES_SECTION_DIGESTS
-                      for heading, body in sections)
+    # with the same name and local wording stays local if its option is off.
+    minutes_digests = [agents_guidance_digest(body) for heading, body in sections
+                       if heading == ACTIONS_MINUTES_SECTION]
+    has_minutes = any(digest in ACTIONS_MINUTES_SECTION_DIGESTS for digest in minutes_digests)
+    older_minutes = (
+        has_minutes and len(minutes_digests) == 1
+        and minutes_digests[0] != agents_guidance_digest(_load("AGENTS-actions-minutes.md"))
+    )
     has_rules = any(heading == CLOUDFLARE_SECTION
                     and agents_guidance_digest(body) in CLOUDFLARE_SECTION_DIGESTS
                     for heading, body in sections)
@@ -4744,18 +4763,22 @@ def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, str]:
         for _, line, in_fence in _markdown_lines(body) if not in_fence
     }
     app_dir = next((value for value, line in APP_DIR_LINES.items() if line.rstrip() in lines), "")
-    return has_minutes, has_rules, app_dir
+    return has_minutes, older_minutes, has_rules, app_dir
 
 
-def actions_minutes_notice(cfg: dict) -> str | None:
-    """Why --check or --adopt kept Actions minutes on without its flag."""
-    if not cfg.get("actions_minutes_found"):
-        return None
-    return (
-        "notice: --actions-minutes-rules kept on, because the generated part of AGENTS.md "
-        "already has that text; pass the option to silence this. To drop the Actions minutes "
-        "section, delete it from AGENTS.md"
-    )
+def actions_minutes_notice(cfg: dict) -> str:
+    """Explain the Actions minutes expectation in --check and --adopt."""
+    if cfg.get("actions_minutes_found"):
+        return (
+            "notice: keeping the released ## Actions minutes section with --no-actions-minutes-rules. "
+            "To opt out, remove the generated section by hand and pass --no-actions-minutes-rules again."
+        )
+    if cfg.get("actions_minutes_rules", ACTIONS_MINUTES_DEFAULT):
+        return (
+            "notice: ## Actions minutes is expected by default. "
+            "Pass --no-actions-minutes-rules to leave it out where it is absent."
+        )
+    return "notice: --no-actions-minutes-rules leaves ## Actions minutes out of the expected template."
 
 
 def nextjs_options_notice(cfg: dict) -> str | None:
@@ -4835,7 +4858,7 @@ def print_dry_run(cfg: dict, files: dict):
             f"Destination: {cfg.get('destination', 'iphone')}  |  "
             f"XcodeGen: {cfg.get('xcodegen', False)}"
         )
-    print(f"  Actions minutes rules: {bool(cfg.get('actions_minutes_rules'))}")
+    print(f"  Actions minutes rules: {bool(cfg.get('actions_minutes_rules', ACTIONS_MINUTES_DEFAULT))}")
     if cfg["repo_type"] in SCREENSHOT_TYPES:
         print(f"  Screenshot review: {screenshot_review(cfg)}")
     print(f"{'=' * 60}\n")

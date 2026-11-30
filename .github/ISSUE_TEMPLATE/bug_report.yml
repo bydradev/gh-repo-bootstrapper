@@ -83,6 +83,7 @@ body:
         - label: "--postgres"
         - label: "--cloudflare-rules"
         - label: "--actions-minutes-rules"
+        - label: "--no-actions-minutes-rules"
         - label: "--app-dir"
         - label: "--scheme"
         - label: "--destination"

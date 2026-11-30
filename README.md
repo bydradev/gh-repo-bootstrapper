@@ -53,7 +53,8 @@ storing those two values with them.
 | `--private` / `--public` | Visibility (default: private) |
 | `--postgres` | Add PostgreSQL 16 service to test workflow (nextjs only) |
 | `--cloudflare-rules` | Add the `AGENTS.md` stop-and-ask rules for Cloudflare Workers deployments; generates no deployment (nextjs only) |
-| `--actions-minutes-rules` | Add a shared `## Actions minutes` section to `AGENTS.md` (any type or visibility) |
+| `--no-actions-minutes-rules` | Omit the shared `## Actions minutes` section from new hubs (any type or visibility) |
+| `--actions-minutes-rules` | Include the shared section (default, retained for compatibility) |
 | `--app-dir src/app\|app` | Narrow the `AGENTS.md` App Router line to that routes folder (nextjs only) |
 | `--scheme TEXT` | Xcode scheme name for `xcodebuild test` (swift only) |
 | `--destination iphone\|ipad\|macos` | Target destination for `xcodebuild test` (swift only, default: iphone) |
@@ -116,7 +117,7 @@ All prompts can be bypassed by combining `--non-interactive` with the
 relevant flags. The optional features `--postgres`, `--xcodegen` and
 `--screenshots` stay off unless their flag is passed; an interactive run asks
 about each, with No as the default. The CLI never prompts for
-`--actions-minutes-rules`, `--cloudflare-rules` or `--app-dir`. The Release
+Actions minutes rules, `--cloudflare-rules` or `--app-dir`. The Release
 Please App's values are read from environment variables:
 
 | Environment variable | Used when |
@@ -139,8 +140,8 @@ export RELEASE_PLEASE_CLIENT_ID="..."
 
 ## Repository types
 
-Every type accepts `--actions-minutes-rules`. The table lists type-specific
-options.
+Every type includes the Actions minutes rules by default. Pass
+`--no-actions-minutes-rules` to opt out. The table lists type-specific options.
 
 | Type | For | CI | Options |
 |---|---|---|---|

@@ -12,14 +12,13 @@ agent skills and reviewer agents ([Generated agent layout](agent-layout.md)),
 `docs/branch-protection-runbook.md`. The per-type lists below highlight the
 additional files and README guidance for that type.
 
-Common option:
-
-- `--actions-minutes-rules` adds the shared `## Actions minutes` section to
-  `AGENTS.md` for any repository type or visibility. Use it where workflow
-  runs consume billed Actions usage, such as standard GitHub-hosted runners
-  in private repositories or larger runners in public ones.
-  [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
-  (checked 2026-11-29).
+Every type and visibility includes the shared `## Actions minutes` section
+in `AGENTS.md`. Pass `--no-actions-minutes-rules` to omit it from a new hub.
+`--actions-minutes-rules` still explicitly enables it. The rules address billed
+workflow runs, such as standard GitHub-hosted runners in private repositories
+or larger runners in public ones.
+[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+(checked 2026-11-30).
 
 | Type | For | CI | Type-specific options |
 |---|---|---|---|

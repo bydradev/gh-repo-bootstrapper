@@ -253,18 +253,18 @@ class ConfigureRepoTests(unittest.TestCase):
                 ignored = "--screenshots is only used with --type nextjs, swift, or android; ignoring"
                 self.assertEqual(ignored in out.getvalue(), repo_type not in ("nextjs", "swift", "android"))
 
-    def test_actions_minutes_is_opt_in_on_every_type_and_visibility(self):
+    def test_actions_minutes_is_default_on_every_type_and_visibility(self):
         base = ["--name", "sample", "--org", "octocat", "--non-interactive", "--dry-run"]
         authorization = bootstrap._load("AGENTS-upfront-authorization.md")
         for repo_type in ("nextjs", "python", "android", "swift", "rust", "simple"):
             for visibility in ("--public", "--private"):
-                for enabled in (False, True):
-                    with self.subTest(repo_type=repo_type, visibility=visibility, enabled=enabled):
-                        argv = [*base, "--type", repo_type, visibility]
+                for flags, enabled in (
+                    ([], True), (["--no-actions-minutes-rules"], False), (["--actions-minutes-rules"], True),
+                ):
+                    with self.subTest(repo_type=repo_type, visibility=visibility, flags=flags):
+                        argv = [*base, "--type", repo_type, visibility, *flags]
                         if repo_type == "swift":
                             argv.extend(["--scheme", "SampleApp"])
-                        if enabled:
-                            argv.append("--actions-minutes-rules")
                         cfg = bootstrap.gather_config(bootstrap.build_parser().parse_args(argv))
                         self.assertIs(cfg["actions_minutes_rules"], enabled)
                         files = bootstrap.generate_files(cfg)

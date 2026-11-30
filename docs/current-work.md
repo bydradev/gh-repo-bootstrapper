@@ -45,6 +45,13 @@ reopen. Once triage posts a current plan, the operator can apply
 The kit added this path for [gh-agent-kit #80](https://github.com/bydradev/gh-agent-kit/issues/80),
 which closed on 2026-11-25.
 
+## Actions minutes default (2026-11-30)
+
+[#323](https://github.com/bydradev/gh-repo-bootstrapper/issues/323) makes the
+shared Actions minutes rules the default for every repository type.
+[Upgrading](upgrading.md) records how to adopt
+the section or leave it out with `--no-actions-minutes-rules`.
+
 ## Releases and adoption (2026-11-22)
 
 [v0.25.1](https://github.com/bydradev/gh-repo-bootstrapper/releases/tag/v0.25.1)

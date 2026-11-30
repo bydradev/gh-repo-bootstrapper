@@ -165,6 +165,10 @@ tags, the validator prints a notice and skips them.
   it joins that list
 - no generated file describing the retired provider-deploy or production e2e
   lanes
+- shared action pins across `.github/workflows/*.yml` and `templates/*.yml`,
+  reporting the affected template paths when a Dependabot bump leaves a
+  different commit SHA. See [Action pins](existing-repositories.md#action-pins)
+  for the title-check and Release Please examples
 - the bootstrapper's own runbook copy, and its legacy-digest and
   seed-script digest tables against the git release tags
 - the bootstrapper's own agent files (the general skills and their

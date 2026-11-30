@@ -36,6 +36,7 @@ CHECKS = (
     "check_workflow_job_consistency",
     "check_workflow_permissions",
     "check_sha_pinned_actions",
+    "check_shared_action_pins",
     "check_workflow_gates",
     "check_secrets_word",
     "check_release_step_names",
@@ -61,7 +62,7 @@ CHECKS = (
 RUN_ONCE = {
     "run_self_tests", "check_npm_script_assumptions",
     "check_runbook_copy_matches_template", "check_own_template_copies", "check_legacy_digests",
-    "check_seed_digests", "check_bug_form",
+    "check_seed_digests", "check_bug_form", "check_shared_action_pins",
 }
 OWN_WORKFLOWS = "bootstrapper own workflows"
 ALSO_ON_OWN_WORKFLOWS = {

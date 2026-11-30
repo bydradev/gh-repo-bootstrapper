@@ -52,6 +52,14 @@ shared Actions minutes rules the default for every repository type.
 [Upgrading](upgrading.md) records how to adopt
 the section or leave it out with `--no-actions-minutes-rules`.
 
+## Public-content compatibility (2026-11-30)
+
+[#317](https://github.com/bydradev/gh-repo-bootstrapper/issues/317) compares
+the pinned Python and JavaScript checkers and records their shared rules and
+intentional differences in [the compatibility notes](public-content-compatibility.md).
+[gh-agent-kit #124](https://github.com/bydradev/gh-agent-kit/issues/124)
+tracks the JavaScript follow-up.
+
 ## Releases and adoption (2026-11-22)
 
 [v0.25.1](https://github.com/bydradev/gh-repo-bootstrapper/releases/tag/v0.25.1)

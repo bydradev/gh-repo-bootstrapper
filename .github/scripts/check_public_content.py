@@ -24,8 +24,8 @@ commit. It checks the path of each file a commit adds or changes and the
 lines it adds (for a merge, the lines that are in none of its parents), but
 not this script or its tests, which hold every pattern and example it finds.
 
-Options combine. Exits 1 when anything is found, 2 on a usage error. Uses
-only the standard library.
+Options combine. Exits 1 when anything is found, 2 on a usage or text-input
+error. Uses only the standard library.
 """
 
 import argparse
@@ -33,6 +33,7 @@ import itertools
 import re
 import subprocess
 import sys
+from functools import partial
 
 # Any claude.ai link with a path is found, so a new link format is too; only
 # the generic footer link `https://claude.ai/code`, the Claude Code installer
@@ -48,12 +49,14 @@ PATTERNS = (
     )),
     ("a Claude-Session trailer", re.compile(r"Claude-Session:[ \t]*[^\s`]", re.I)),
     ("a project attribution marker", re.compile(r"claude-projects-attribution\s*:", re.I)),
-    ("a session or thread ID", re.compile(r"\b(?:session|cse|cmsg|chan)_[A-Za-z0-9]{16,}")),
+    ("a session or thread ID", re.compile(r"\b(?:session|cse|cmsg|chan)_[A-Za-z0-9]{16,}", re.ASCII)),
+    # The JavaScript checker uses ASCII word boundaries. Keep Python's
+    # Unicode path characters and placeholder checks at the component end.
     ("a local or project-storage path", re.compile(
-        r"(?<![\w.-])(?:/mnt/|/workspace/|/root/|/home/(?!(?:runner|linuxbrew|you)\b)|/Users/(?!you\b)"
+        r"(?<!(?a:[\w.-]))(?:/mnt/|/workspace/|/root/|/home/(?!(?:runner|linuxbrew|you)\b)|/Users/(?!you\b)"
         r"|/Volumes/|(?:/private)?/var/folders/)[\w.-]"
-        r"|(?<![\w.-])(?:/tmp/claude|~/[\w.-]+/)"
-        r"|\b[A-Za-z]:\\Users\\(?!you\b)[\w.-]"
+        r"|(?<!(?a:[\w.-]))(?:/tmp/claude|~/[\w.-]+/)"
+        r"|(?a:\b)[A-Za-z]:\\Users\\(?!you\b)[\w.-]"
     )),
 )
 # An address is found unless it is a noreply one, at an example domain, or
@@ -169,7 +172,7 @@ def escape_starts(line):
 # A URL's user information (scheme://user@host or scheme://user:password@host),
 # as tests of code that refuses credentials in URLs hold, is not an address:
 # a match whose text before it ends as
-# r"[A-Za-z][A-Za-z0-9+.-]*://(?:[^\s/?#@:]*:)?$" matches is skipped.
+# r"[A-Za-z][A-Za-z0-9+.-]*://(?:[^\s\ufeff/?#@:]*:)?$" matches is skipped.
 # mailto: has no //, so an address after it is still found.
 # userinfo_ends finds those positions of a line in one pass: testing the
 # text before each match instead takes quadratic time on a line of many.
@@ -179,7 +182,9 @@ def escape_starts(line):
 # run can hold a `://`, so each character is read a bounded number of
 # times.
 SCHEME_CHAR = re.compile(r"[A-Za-z0-9+.-]")
-USER_CHAR = re.compile(r"[^\s/?#@:]")
+# The kit also treats a BOM as whitespace. Keep Python's whitespace
+# separators too, so the exception only covers user information in both.
+USER_CHAR = re.compile(r"[^\s\ufeff/?#@:]")
 
 
 def userinfo_ends(line):
@@ -224,7 +229,7 @@ SIGNOFF_KIND = "a Signed-off-by line other than the public footer"
 EXEMPT_FILES = frozenset({".github/scripts/check_public_content.py", "tests/test_public_content.py"})
 # A changed file's path is printed only when it has no finding and only these
 # characters, so it cannot repeat private details or start a workflow command.
-PRINTABLE_PATH = re.compile(r"[\w./+@-]+")
+PRINTABLE_PATH = re.compile(r"[\w./+@-]+", re.ASCII)
 
 # The two lines a Claude project thread must put at the top of a pull request
 # body. AGENTS.md lets them stay there and keeps them out of squash commits,
@@ -235,6 +240,13 @@ ATTRIBUTION = (
         r"_Requested by \*\*[^*\n]+\*\* · \[project thread\]"
         r"\(https://claude\.ai/code/project/chan_[A-Za-z0-9]+\?thread=cmsg_[A-Za-z0-9]+\)_"
     ),
+)
+# Strip padding that both references treat as whitespace. A character that
+# only one of them strips must not make the attribution exception broader.
+ATTRIBUTION_PADDING = (
+    " \t\r\n\v\f\u00a0\u1680"
+    "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000"
 )
 
 
@@ -266,7 +278,7 @@ def scan(text, *, allow_attribution=False):
     lines = re.split(r"\r?\n", text)
     skip = 0
     if allow_attribution and len(lines) >= 2 and all(
-        pattern.fullmatch(line.strip()) for pattern, line in zip(ATTRIBUTION, lines)
+        pattern.fullmatch(line.strip(ATTRIBUTION_PADDING)) for pattern, line in zip(ATTRIBUTION, lines)
     ):
         skip = 2
     found = []
@@ -315,7 +327,12 @@ def file_range(value):
     base, dots, head = value.partition("..")
     if (dots and base and head and not head.startswith(".")) or (value.endswith("^!") and len(value) > 2):
         return value
-    raise argparse.ArgumentTypeError(f"expected BASE..HEAD or REV^!, got {value!r}")
+    raise argparse.ArgumentTypeError("expected BASE..HEAD or REV^!")
+
+
+def read_option(option, value):
+    """Keep the option attached to its value in argparse's ordered list."""
+    return option, file_range(value) if option == "files" else value
 
 
 def changed_files(revision_range):
@@ -355,29 +372,54 @@ def changed_files(revision_range):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--range", dest="ranges", action="append", default=[], help="commits BASE..HEAD")
-    parser.add_argument(
-        "--files", action="append", default=[], type=file_range, help="lines BASE..HEAD or REV^! adds to files"
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0], allow_abbrev=False, exit_on_error=False
     )
-    parser.add_argument("--title", action="append", default=[], help="a pull request title")
-    parser.add_argument("--pr-body", action="append", default=[], help="a file holding a pull request body")
-    parser.add_argument("--text", action="append", default=[], help="a file holding other text")
-    args = parser.parse_args(argv)
-    if not (args.ranges or args.files or args.title or args.pr_body or args.text):
+    for option, metavar, help_text in (
+        ("range", "RANGE", "commits BASE..HEAD"),
+        ("files", "RANGE", "lines BASE..HEAD or REV^! adds to files"),
+        ("title", "TITLE", "a pull request title"),
+        ("pr-body", "FILE", "a file holding a pull request body"),
+        ("text", "FILE", "a file holding other text"),
+    ):
+        parser.add_argument(
+            f"--{option}", dest="checks", action="append", default=[],
+            type=partial(read_option, option), metavar=metavar, help=help_text,
+        )
+    # argparse's errors can include arguments supplied for inspection.
+    try:
+        args, unknown = parser.parse_known_args(argv)
+    except argparse.ArgumentError:
+        parser.error("give valid values for --range, --files, --title, --pr-body or --text")
+    if unknown:
+        parser.error("unknown argument; use --help for options")
+    if not args.checks:
         parser.error("give at least one of --range, --files, --title, --pr-body or --text")
 
-    sources = [("title", title, False) for title in args.title]
-    sources += [("body", open(path, encoding="utf-8", newline="").read(), True) for path in args.pr_body]
-    sources += [(f"text {path}", open(path, encoding="utf-8", newline="").read(), False) for path in args.text]
-    for revision_range in args.ranges:
-        sources += [(f"commit {sha[:7]}", message, False) for sha, message in commits(revision_range)]
+    sources = []
+    for option, value in args.checks:
+        if option == "title":
+            sources.append(("title", value, False))
+        elif option == "range":
+            sources.extend((f"commit {sha[:7]}", message, False) for sha, message in commits(value))
+        elif option in ("pr-body", "text"):
+            try:
+                with open(value, encoding="utf-8", newline="") as stream:
+                    content = stream.read()
+            except (OSError, UnicodeError):
+                print(f"error: --{option} requires a readable UTF-8 file", file=sys.stderr)
+                return 2
+            allow_attribution = option == "pr-body"
+            source = "body" if allow_attribution else f"text {value}"
+            sources.append((source, content, allow_attribution))
 
     findings = []
     for source, text, allow in sources:
         findings += [f"{source}, line {number}: {kind}" for number, kind in scan(text, allow_attribution=allow)]
     files = 0
-    for revision_range in args.files:
+    for option, revision_range in args.checks:
+        if option != "files":
+            continue
         for commit, place, path, added in changed_files(revision_range):
             if path in EXEMPT_FILES:
                 continue

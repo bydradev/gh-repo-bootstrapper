@@ -35,9 +35,13 @@ below. Findings omit matched text.
 | Squash-merging | `--text "$squash_message_file"` (title, body and trailers together) |
 
 Only a PR body may open with the harness’s two-line attribution block
-(`claude-projects-attribution` and “Requested by”). For the squash, save the title and body without
-that block, append applicable commit trailers, then check and use that exact message.
+(`claude-projects-attribution` and “Requested by”). Use ordinary spaces or
+tabs if the block needs padding. For the squash, save the title and body
+without that block, append applicable commit trailers, then check and use
+that exact message.
 
-Reword a finding and rerun the check. Hosted `public-content` runs after publication
-on PRs and pushes to `main`. Keep checker changes in sync with gh-agent-kit’s
-`public-content.mjs`.
+Reword a finding and rerun the check. Use full option names and valid UTF-8
+input files. Hosted `public-content` runs after publication on PRs and pushes
+to `main`. Keep shared rules in sync with gh-agent-kit's `public-content.mjs`.
+Check [the compatibility notes](../../../docs/public-content-compatibility.md)
+for the intentional differences.

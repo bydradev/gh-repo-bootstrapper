@@ -33,6 +33,31 @@ def kinds(text, allow_attribution=False):
 
 
 class ScanTests(unittest.TestCase):
+    def test_unicode_detection_and_ascii_boundaries(self):
+        cases = (
+            ("李@mailbox.test", "an email address other than a noreply one"),
+            ("https://claude.ai/猫", "a claude.ai link"),
+            ("https://claude.ai/code猫", "a claude.ai link"),
+            ("/Users/猫/report", "a local or project-storage path"),
+            ("/Users/you猫/report", "a local or project-storage path"),
+            ("稿/Users/sam/report", "a local or project-storage path"),
+            (r"稿C:\Users\sam\report", "a local or project-storage path"),
+            ("稿session_0123456789abcdef", "a session or thread ID"),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(kinds(text), [expected])
+        for text in ("_session_0123456789abcdef", "x/Users/sam/report", r"xC:\Users\sam\report"):
+            with self.subTest(text=text):
+                self.assertEqual(kinds(text), [])
+
+    def test_unicode_whitespace_ends_url_user_information(self):
+        email = "an email address other than a noreply one"
+        self.assertEqual(kinds("https://user:sam@mailbox.test"), [])
+        for separator in (" ", "\x85", "\ufeff"):
+            with self.subTest(separator=separator):
+                self.assertEqual(kinds(f"https://user{separator}:sam@mailbox.test"), [email])
+
     def test_finds_each_kind(self):
         cases = {
             "See https://claude.ai/code/session_01ABCDEFGHIJKLMNOPQRSTUV": "a claude.ai link",
@@ -137,8 +162,8 @@ class ScanTests(unittest.TestCase):
         # pattern it replaces, tested on the text before each.
         import re
 
-        pattern = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://(?:[^\s/?#@:]*:)?$")
-        alphabet = ["a", "Z", "1", "+", ".", "-", ":", "/", "@", "?", "#", " ", "\t", "_", "é"]
+        pattern = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://(?:[^\s\ufeff/?#@:]*:)?$")
+        alphabet = ["a", "Z", "1", "+", ".", "-", ":", "/", "@", "?", "#", " ", "\t", "_", "é", "\x85", "\ufeff"]
         seed = 97
 
         def random():
@@ -284,6 +309,15 @@ class ScanTests(unittest.TestCase):
             kinds(ATTRIBUTION + "\nClaude-Session: x\n", allow_attribution=True), ["a Claude-Session trailer"]
         )
 
+    def test_attribution_allows_only_shared_padding(self):
+        marker, link = ATTRIBUTION.splitlines()
+        self.assertEqual(kinds(f"\u00a0{marker}\t\r\n {link}\u2003\r\n", allow_attribution=True), [])
+        expected = ["a project attribution marker", "a claude.ai link", "a session or thread ID"]
+        for padding in ("\x85", "\ufeff", "\x85\ufeff"):
+            with self.subTest(padding=padding):
+                self.assertEqual(kinds(f"{padding}{marker}\n{link}\n", allow_attribution=True), expected)
+                self.assertEqual(kinds(f"{marker}\n{link}{padding}\n", allow_attribution=True), expected)
+
 
 def _git(directory, *args):
     return subprocess.run(
@@ -379,8 +413,42 @@ class CommandLineTests(unittest.TestCase):
                 self.assertNotIn("PRIVATE_REPO_NAMES", out)
 
     def test_needs_something_to_check(self):
-        code, _ = self._run()
+        code, out = self._run()
         self.assertEqual(code, 2)
+        self.assertIn("give at least one of", out)
+
+    def test_full_option_names_accept_both_value_forms_and_preserve_text_order(self):
+        (self.dir / "draft.txt").write_text("Claude-Session: sample\n", encoding="utf-8")
+        code, out = self._run("--text", "draft.txt", "--title=Claude-Session: sample", "--pr-body=draft.txt")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(
+            [line.split("::")[-1] for line in out.splitlines() if line.startswith("::error")],
+            [
+                "text draft.txt, line 1: a Claude-Session trailer",
+                "title, line 1: a Claude-Session trailer",
+                "body, line 1: a Claude-Session trailer",
+            ],
+        )
+        code, out = self._run("--help")
+        self.assertEqual(code, 0, out)
+        self.assertIn("--pr-body FILE", out)
+
+    def test_usage_errors_do_not_echo_argument_values(self):
+        for args in (("--ti=synthetic",), ("--unknown=synthetic",), ("--files=synthetic",), ("--title",)):
+            with self.subTest(args=args):
+                code, out = self._run(*args)
+                self.assertEqual(code, 2, out)
+                self.assertIn("usage:", out)
+                self.assertNotIn("synthetic", out)
+
+    def test_malformed_utf8_file_input_fails_closed_without_a_traceback(self):
+        for option in ("--text", "--pr-body"):
+            for data in (b"\xff\n", b"\xff\nClaude-Session: sample\n"):
+                with self.subTest(option=option, data=data):
+                    (self.dir / "synthetic.txt").write_bytes(data)
+                    code, out = self._run(f"{option}=synthetic.txt")
+                    self.assertEqual(code, 2, out)
+                    self.assertEqual(out, f"error: {option} requires a readable UTF-8 file\n")
 
     def test_checks_each_commit_in_a_range(self):
         self._git("init", "-q", "-b", "main")
@@ -441,6 +509,14 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(out.count("::error"), 4, out)
         self.assertNotIn("mailbox.test", out)
         self.assertNotIn("sam", out.lower())
+
+    def test_diagnostic_redacts_a_non_ascii_changed_filename(self):
+        self._git("init", "-q", "-b", "main")
+        self._commit("chore: example", {"café.md": "Claude-Session: sample\n"})
+        code, out = self._run("--files=HEAD^!")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"commit [0-9a-f]{7}, changed file 1 \(name not shown\), line 1: a Claude-Session trailer")
+        self.assertNotIn("café.md", out)
 
     def test_files_are_read_commit_by_commit(self):
         self._git("init", "-q", "-b", "main")

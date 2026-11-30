@@ -61,7 +61,8 @@ Checks performed on each generated file:
     repository types and flags
   - the bootstrapper's own agent files (general skills, their .claude/skills
     links, both reviewer agents, CLAUDE.md, and AGENTS.md above
-    `## Project specifics`) match its `--type simple` render
+    `## Project specifics`) match its `--type simple --actions-minutes-rules`
+    render
 
 Also runs a handful of self-contained self-tests (see run_self_tests())
 against synthetic workflow fixtures to prove the missing/unexpected-context
@@ -594,14 +595,19 @@ TEMPLATE_RUNBOOK = "templates/docs-branch-protection-runbook.md"
 REPO_RUNBOOK_PATH = Path(__file__).parent / REPO_RUNBOOK
 TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 
-# This repository's own agent files are its `--type simple` render: the general
-# skills and their .claude/skills links, both reviewer agents, CLAUDE.md, and
-# AGENTS.md above `## Project specifics`. check_own_template_copies compares
-# them, so an edit to a copy here, such as `bash: allow` in the OpenCode
-# reviewer, fails instead of passing every check that reads only the templates.
+# This repository's own agent files are its `--type simple --actions-minutes-rules`
+# render: the general skills and their .claude/skills links, both reviewer agents,
+# CLAUDE.md, and AGENTS.md above `## Project specifics`.
+# check_own_template_copies compares them, so an edit to a copy here, such as
+# `bash: allow` in the OpenCode reviewer, fails instead of passing every check
+# that reads only the templates.
 OWN_COPY_CONFIG = {
     "name": "gh-repo-bootstrapper", "repo_type": "simple", "postgres": False, "scheme": "", "screenshots": False,
+    "actions_minutes_rules": True,
 }
+OWN_COPY_OPTIONS = f"--type {OWN_COPY_CONFIG['repo_type']}" + (
+    " --actions-minutes-rules" if OWN_COPY_CONFIG.get("actions_minutes_rules") else ""
+)
 OWN_COPY_FILES = ("AGENTS.md", "CLAUDE.md", bootstrap.CLAUDE_SETTINGS)
 OWN_COPY_DIRS = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".opencode/agents/")
 
@@ -3552,11 +3558,11 @@ def check_runbook_copy_matches_template(
 def check_own_template_copies(label: str, repo_dir: Path) -> list:
     """This repository's own copies of the template's agent files match its render.
 
-    Compared as `./bootstrap.py --check . --type simple` compares them: a
-    template-owned copy must equal the current render, AGENTS.md only above
-    `## Project specifics`, CLAUDE.md exactly, and each .claude/skills link
-    must point at its skill. A missing copy, a stamped skill or agent the
-    render no longer has, and a dangling link fail too.
+    Compared as `./bootstrap.py --check . --type simple --actions-minutes-rules`
+    compares them: a template-owned copy must equal the current render,
+    AGENTS.md only above `## Project specifics`, CLAUDE.md exactly, and each
+    .claude/skills link must point at its skill. A missing copy, a stamped skill
+    or agent the render no longer has, and a dangling link fail too.
     """
     report = bootstrap.compare_repository(repo_dir, bootstrap.generate_files(dict(OWN_COPY_CONFIG)))
     errors = []
@@ -3565,7 +3571,7 @@ def check_own_template_copies(label: str, repo_dir: Path) -> list:
             continue
         # The adopt run also refuses this repository's own release-please.yml
         # and stamps its pr-title-check.yml; neither change belongs in the fix.
-        adopt = "`./bootstrap.py --adopt . --type simple --non-interactive{}`"
+        adopt = f"`./bootstrap.py --adopt . {OWN_COPY_OPTIONS} --non-interactive{{}}`"
         commit = ", committing only the agent files it changes"
         if status == "shadowed" and (not detail or detail == bootstrap.SHADOWED_UNSTAMPED_SKILL):
             # A template skill's path holding an unstamped file, such as the
@@ -3597,7 +3603,7 @@ def check_own_template_copies(label: str, repo_dir: Path) -> list:
             fix = ("move the change into the template under templates/, then delete the copy and run "
                    + adopt.format("") + commit)
         errors.append(
-            f"[{label}] {rel} does not match this repository's `--type simple` render: {status}"
+            f"[{label}] {rel} does not match this repository's `{OWN_COPY_OPTIONS}` render: {status}"
             + (f", {detail}" if isinstance(detail, str) and detail else "")
             + (f"; {fix}" if fix else "")
         )
@@ -5969,7 +5975,9 @@ def _structure_self_tests() -> list:
                 if target is not None:
                     (root / rel).parent.mkdir(parents=True, exist_ok=True)
                     os.symlink(target, root / rel)
-            needle = failure and f"{failure[0]} does not match this repository's `--type simple` render: {failure[1]}"
+            needle = failure and (
+                f"{failure[0]} does not match this repository's `{OWN_COPY_OPTIONS}` render: {failure[1]}"
+            )
             expect(name, check_own_template_copies("self-test:own", root), needle)
     return errors
 

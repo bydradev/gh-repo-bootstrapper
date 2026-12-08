@@ -69,8 +69,8 @@ macOS ships.
   - 1 Unreachable: no input reaches the mutated part.
   - 13 Not a rule: only a message's wording changes.
   - 4 Not a rule: only which of two errors is reported changes; both fail.
-- **Pyproject reader, 40 rules:** 36 are caught by a test and 2 by a time
-  limit (the suite never ends). The 2 left are Equivalent.
+- **Pyproject reader, 40 rules:** 37 are caught by a test and 2 by a time
+  limit (the suite never ends). The 1 left is Equivalent.
 
 ## Keeping it current
 

@@ -533,6 +533,15 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertFails("feat: x", "Prose.\n\nfix!: y\n  BREAKING CHANGE:\n\nUser-visible: yes",
                          "reads this change as breaking only while")
 
+    def test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured(self):
+        # The fences=false reading wraps a long line that opens a fence; the
+        # fences=true reading must not open one when it is not honouring them.
+        self.assertFails("docs: x", "``` " + "x" * 70 + " feat: y\n\nUser-visible: no",
+                         "the body has a feat entry")
+
+    def test_an_empty_title_is_named_as_missing(self):
+        self.assertFails("", "docs: x\n\nUser-visible: yes", "neither the title nor the body")
+
 
 class OwnTitleCheckTests(unittest.TestCase):
     def test_this_repository_runs_the_template_title_check(self):

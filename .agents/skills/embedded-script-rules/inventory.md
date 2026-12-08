@@ -11,7 +11,7 @@
 | 83 | and operand 3 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
 | 83 | and operand 4 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
 | 85 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 85 | and operand 1 -> True | Equivalent: `fence` is set while `fences` is false, and every later read of `fence` is guarded by `fences`. |
+| 85 | and operand 1 -> True | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
 | 85 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 87 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
 | 87 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
@@ -22,7 +22,7 @@
 | 94 | ifexp condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
 | 98 | continue -> pass | Caught by `test_a_wrapped_line_is_not_also_read_as_written` |
 | 101 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 118 | if condition -> True | Unreachable: the source always starts with the title line, and `SPLIT` only splits before a type, so no part is empty. |
+| 118 | if condition -> True | Caught by `test_an_empty_title_is_named_as_missing` (added) |
 | 121 | ifexp condition -> True | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
 | 123 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 136 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
@@ -153,22 +153,22 @@
 | 447 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 447 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 447 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 477 | ifexp condition -> True | Not a rule: a message's wording (the dropped entry is named as its type or as breaking). |
+| 477 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 479 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 479 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 479 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 485 | ifexp condition -> True | Not a rule: a message's wording (whether the title hint is offered). |
+| 485 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
 | 488 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 498 | ifexp condition -> True | Not a rule: a message's wording (the wrapped entry is named as its type or as breaking). |
-| 499 | ifexp condition -> True | Not a rule: a message's wording (`listed` singular versus plural). |
-| 507 | ifexp condition -> True | Not a rule: a message's wording (entry singular versus plural). |
+| 499 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 507 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 510 | ifexp condition -> True | Not a rule: a message's wording (`it drops` versus `they drop`). |
-| 511 | ifexp condition -> True | Not a rule: a message's wording (the feat-bump sentence). |
-| 517 | if condition -> True | Not a rule: a message's wording (which of two errors explains the dropped entries). |
+| 511 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
+| 517 | if condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 520 | ifexp condition -> True | Not a rule: a message's wording (article, entry singular versus plural). |
 | 520 | ifexp condition -> True | Not a rule: a message's wording (article, entry singular versus plural). |
-| 525 | ifexp condition -> True | Not a rule: a message's wording (entry singular versus plural). |
-| 529 | ifexp condition -> True | Not a rule: a message's wording (the rewrap sentence). |
+| 525 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 529 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 533 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 533 | and operand 1 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
 | 533 | and operand 2 -> True | Caught by `test_an_unparsable_title_passes_when_the_body_releases` |

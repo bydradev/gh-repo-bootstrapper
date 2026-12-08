@@ -42,9 +42,11 @@ records the first test that fails. A kill is a failing suite; a suite that
 never ends counts as a time limit, like the reference inventory of
 gh-agent-kit (its `docs/reports/2026-11-26-rule-inventory.md`).
 
-The 13 tests added for previously surviving title-check rules are in
+The 16 tests added for previously surviving title-check rules are in
 `tests/test_user_visible_line.py`; each fails on its rule's mutant and
-passes on the template.
+passes on the template. A row marked `(added)` is caught by one of them, and
+one marked `(companion file)` by an existing test in
+`tests/test_squash_co_author_block.py`.
 
 A rule that only changes a message is *not a rule* when the mutation changes
 only words in an error message (an article, a plural, an alternative tail)
@@ -57,17 +59,18 @@ listed at all (#99).
 The title check ran as `pytest tests/test_user_visible_line.py::UserVisibleLineTests`;
 the structural tests of the same file were excluded, since they compare the
 template with `.github/workflows/pr-title-check.yml` and would fail for every
-mutation. The pyproject reader ran as `pytest tests/test_configure_repo.py
+mutation. The companion `tests/test_squash_co_author_block.py` was run
+separately (its structural test deselected) against the rules it catches.
+The pyproject reader ran as `pytest tests/test_configure_repo.py
 -k PythonToolInstall` under bash 5 (in a `python:3.13-slim` container), because
 `test_installs_the_dependency_set_the_project_declares` skips on the bash 3.2
 macOS ships.
 
 ## In short
 
-- **Title check, 177 rules:** 153 are caught by a test. The 24 left:
-  - 6 Equivalent: switching the rule off changes nothing the code can do.
-  - 1 Unreachable: no input reaches the mutated part.
-  - 13 Not a rule: only a message's wording changes.
+- **Title check, 177 rules:** 163 are caught by a test. The 14 left:
+  - 5 Equivalent: switching the rule off changes nothing the code can do.
+  - 5 Not a rule: only a message's wording changes.
   - 4 Not a rule: only which of two errors is reported changes; both fail.
 - **Pyproject reader, 40 rules:** 37 are caught by a test and 2 by a time
   limit (the suite never ends). The 1 left is Equivalent.

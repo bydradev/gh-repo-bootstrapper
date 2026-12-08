@@ -82,7 +82,7 @@
 | 220 | and operand 2 -> True | Caught by `test_a_subjectless_bang_footer_is_breaking_only_after_the_block` (added) |
 | 220 | and operand 3 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
 | 220 | and operand 4 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 221 | return -> pass | Not a rule: a message's wording (both readings still fail; only the reported cause differs). |
+| 221 | return -> pass | Caught by `test_a_breaking_subject_that_ends_the_body_is_breaking_only_after_the_block` (added) |
 | 222 | return -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
 | 235 | ifexp condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
 | 236 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |

@@ -529,6 +529,10 @@ class UserVisibleLineTests(unittest.TestCase):
     def test_a_subjectless_bang_footer_is_breaking_only_after_the_block(self):
         self.assertPasses("feat: x", "docs!:\n\nUser-visible: yes")
 
+    def test_a_breaking_subject_that_ends_the_body_is_breaking_only_after_the_block(self):
+        self.assertFails("feat: x", "Prose.\n\nfix!: y\n  BREAKING CHANGE:\n\nUser-visible: yes",
+                         "reads this change as breaking only while")
+
 
 class OwnTitleCheckTests(unittest.TestCase):
     def test_this_repository_runs_the_template_title_check(self):

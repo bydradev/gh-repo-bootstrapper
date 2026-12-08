@@ -542,6 +542,10 @@ class UserVisibleLineTests(unittest.TestCase):
     def test_an_empty_title_is_named_as_missing(self):
         self.assertFails("", "docs: x\n\nUser-visible: yes", "neither the title nor the body")
 
+    def test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking(self):
+        self.assertFails("feat!: x", "Prose.\n\n" + "w " * 35 + "Chore!: z\n\nUser-visible: yes",
+                         "starts a line of the body with a breaking entry")
+
 
 class OwnTitleCheckTests(unittest.TestCase):
     def test_this_repository_runs_the_template_title_check(self):

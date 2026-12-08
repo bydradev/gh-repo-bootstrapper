@@ -159,7 +159,7 @@
 | 479 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
 | 485 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
 | 488 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 498 | ifexp condition -> True | Not a rule: a message's wording (the wrapped entry is named as its type or as breaking). |
+| 498 | ifexp condition -> True | Caught by `test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking` (added) |
 | 499 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 507 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 510 | ifexp condition -> True | Not a rule: a message's wording (`it drops` versus `they drop`). |

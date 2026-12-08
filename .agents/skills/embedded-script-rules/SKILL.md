@@ -42,7 +42,7 @@ records the first test that fails. A kill is a failing suite; a suite that
 never ends counts as a time limit, like the reference inventory of
 gh-agent-kit (its `docs/reports/2026-11-26-rule-inventory.md`).
 
-The 16 tests added for previously surviving title-check rules are in
+The 17 tests added for previously surviving title-check rules are in
 `tests/test_user_visible_line.py`; each fails on its rule's mutant and
 passes on the template. A row marked `(added)` is caught by one of them, and
 one marked `(companion file)` by an existing test in
@@ -68,9 +68,9 @@ macOS ships.
 
 ## In short
 
-- **Title check, 177 rules:** 163 are caught by a test. The 14 left:
+- **Title check, 177 rules:** 164 are caught by a test. The 13 left:
   - 5 Equivalent: switching the rule off changes nothing the code can do.
-  - 5 Not a rule: only a message's wording changes.
+  - 4 Not a rule: only a message's wording changes.
   - 4 Not a rule: only which of two errors is reported changes; both fail.
 - **Pyproject reader, 40 rules:** 37 are caught by a test and 2 by a time
   limit (the suite never ends). The 1 left is Equivalent.
@@ -80,4 +80,5 @@ macOS ships.
 Re-run the inventory when either embedded program changes: extract it
 again, mutate each rule, and update `inventory.md` and the counts above.
 The harness is deliberately not committed; it is a few hundred lines of
-standard-library `ast` around the two test commands named here.
+`ast` and `yaml` (PyYAML, already a development dependency) around the two
+test commands named here.

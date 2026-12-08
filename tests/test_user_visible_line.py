@@ -526,6 +526,9 @@ class UserVisibleLineTests(unittest.TestCase):
     def test_a_lost_entry_of_a_released_type_is_listed(self):
         self.assertFails("fix: x", "Prose.\n\nFix: z\n\nUser-visible: no", "as an extra changelog entry")
 
+    def test_a_subjectless_bang_footer_is_breaking_only_after_the_block(self):
+        self.assertPasses("feat: x", "docs!:\n\nUser-visible: yes")
+
 
 class OwnTitleCheckTests(unittest.TestCase):
     def test_this_repository_runs_the_template_title_check(self):

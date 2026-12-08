@@ -1488,6 +1488,10 @@ class PythonToolInstallTests(unittest.TestCase):
                                        "pip install ruff==0.17.1"]),
             "a dev extra": ({"pyproject.toml": project + extra}, ["pip install -e .[dev]", "pip install ruff==0.17.1"]),
             "no dev dependencies": ({"pyproject.toml": project}, ["pip install -e .", "pip install ruff==0.17.1"]),
+            "a base dependency marked for the dev extra": (
+                {"pyproject.toml": "[project]\nname = \"sample\"\nversion = \"0.1.0\"\n"
+                                   "dependencies = [\"idna>=3\", \"foo; extra == 'dev'\"]\n"},
+                ["pip install idna>=3", "pip install ruff==0.17.1"]),
             "a dev group in a scripts repository": ({"pyproject.toml": group},
                                                     ["pip install pytest", "pip install ruff==0.17.1"]),
             "a build backend without [project]": ({"pyproject.toml": build},

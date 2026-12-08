@@ -42,7 +42,7 @@ records the first test that fails. A kill is a failing suite; a suite that
 never ends counts as a time limit, like the reference inventory of
 gh-agent-kit (its `docs/reports/2026-11-26-rule-inventory.md`).
 
-The 15 tests added for previously surviving title-check rules are in
+The 12 tests added for previously surviving title-check rules are in
 `tests/test_user_visible_line.py`; each fails on its rule's mutant and
 passes on the template.
 
@@ -64,16 +64,13 @@ macOS ships.
 
 ## In short
 
-- **Title check, 177 rules:** 151 are caught by a test. The 26 left:
-  - 9 Equivalent: switching the rule off changes nothing the code can do.
-  - 13 Not a rule: only a message's wording changes.
+- **Title check, 177 rules:** 152 are caught by a test. The 25 left:
+  - 6 Equivalent: switching the rule off changes nothing the code can do.
+  - 1 Unreachable: no input reaches the mutated part.
+  - 14 Not a rule: only a message's wording changes.
   - 4 Not a rule: only which of two errors is reported changes; both fail.
 - **Pyproject reader, 40 rules:** 36 are caught by a test and 2 by a time
   limit (the suite never ends). The 2 left are Equivalent.
-
-The 11 tests added for previously surviving title-check rules are in
-`tests/test_user_visible_line.py`; each fails on its rule's mutant and
-passes on the template.
 
 ## Keeping it current
 

@@ -5,6 +5,15 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
+## Rule inventory of the embedded scripts (2026-12-08)
+
+Issue #307: the templates' two embedded Python programs (the title check's
+user-visible line and the pyproject reader) are mutation-checked rule by rule.
+The inventory, the method and the reasons for the rules no test catches are in
+[the `embedded-script-rules` skill](../.agents/skills/embedded-script-rules/SKILL.md);
+15 tests were added to `tests/test_user_visible_line.py` for the title check's
+rules that no test caught.
+
 ## gh-agent-kit (2026-11-30)
 
 [gh-agent-kit v0.9.1](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.9.1)

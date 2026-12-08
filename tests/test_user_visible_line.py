@@ -463,6 +463,69 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertNotEqual(code, 0, out)
         self.assertNotIn("injected", out)
 
+    def test_a_fence_closes_only_on_its_own_marker(self):
+        # A long indented line is left alone inside a fence and wrapped
+        # outside it, so only a matching closer may end the fence.
+        long = "    " + "x" * 70 + " fix: y"
+        for opened, inner in (("```", "~~~"), ("````", "```"), ("```", "```py")):
+            with self.subTest(opened=opened, inner=inner):
+                self.assertDoesNotRelease("docs: x", f"{opened}\n{inner}\n{long}")
+
+    def test_a_wrapped_line_is_not_also_read_as_written(self):
+        # The wrapped parts are the body line; appending the line as written
+        # too hides the trailing footer the last part makes.
+        for answer in ("yes", "no"):
+            with self.subTest(answer=answer):
+                self.assertFails("docs: x", "Prose.\n\n" + "x" * 70 + f" fix: y\n\nUser-visible: {answer}",
+                                 "because the body has a fix entry, which it reads as a footer only while it "
+                                 "ends the squash commit")
+
+    def test_a_bang_with_no_subject_is_not_a_breaking_change(self):
+        # The preset makes "!" a note only when the subject is not empty.
+        self.assertFails("feat!:", "User-visible: no", "because the title type is feat")
+
+    def test_a_title_bang_with_a_body_breaking_marker_is_breaking(self):
+        # "BREAKING-CHANGE:" anywhere in the body gives a hyphen note.
+        self.assertFails("feat!:", "Prose BREAKING-CHANGE: gone\n\nUser-visible: no",
+                         "the title marks a breaking change")
+
+    def test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block(self):
+        for answer in ("yes", "no"):
+            with self.subTest(answer=answer):
+                self.assertFails("fix!: x", f"BREAKING CHANGE:\n\nUser-visible: {answer}",
+                                 "reads this change as breaking only once")
+
+    def test_an_unparsable_title_passes_when_the_body_releases(self):
+        self.assertPasses("feat(): x", "fix: y\n\nUser-visible: yes")
+
+    def test_a_lost_entry_that_is_named_omits_the_title_hint(self):
+        code, out = self._run("chore: x", "Prose.\n\nfix: y\n\nDocs!: z\n\nUser-visible: no")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("it marks that entry), or put the whole commit message", out)
+
+    def test_a_footer_that_only_looks_like_a_version_is_no_release(self):
+        # A footer's own text is searched for a version, not any footer's.
+        self.assertPasses("chore: x", "Prose.\n\nRefs: 1.2.3\n\nUser-visible: no")
+
+    def test_a_details_tag_between_markers_is_kept_text(self):
+        self.assertFails("fix: x", "BREAKING CHANGE: <details>\nBREAKING-CHANGE: b\n\nMore prose.\n\n"
+                         "User-visible: no", "could not read back its release pull request")
+
+    def test_a_details_tag_in_a_subject_with_an_empty_note_fails(self):
+        body = ("BEGIN_COMMIT_OVERRIDE\nfix!: <details>\n\nProse BREAKING-CHANGE: gone\n\nBREAKING CHANGE:\n"
+                "END_COMMIT_OVERRIDE")
+        self.assertFails("fix: x", body + "\n\nUser-visible: no",
+                         "because the commit override has a commit marked breaking")
+
+    def test_a_release_as_footer_names_a_details_tag_in_a_subject(self):
+        body = ("BEGIN_COMMIT_OVERRIDE\nre-ref!: <details>\n\nBREAKING CHANGE:\n\nRelease-As: 1.0.0\n"
+                "END_COMMIT_OVERRIDE")
+        self.assertFails("docs: x", body + "\n\nUser-visible: no",
+                         "because the commit override has a Release-As footer")
+
+    def test_a_lost_entry_of_a_released_type_is_listed(self):
+        self.assertFails("fix: x", "Prose.\n\nFix: z\n\nUser-visible: no", "as an extra changelog entry")
+
 
 class OwnTitleCheckTests(unittest.TestCase):
     def test_this_repository_runs_the_template_title_check(self):

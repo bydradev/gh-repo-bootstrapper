@@ -41,6 +41,10 @@ uv run --with-requirements requirements-dev.txt .github/scripts/pre-push.sh
 The script stops on the first failure. If the outgoing-content scan cannot
 resolve `origin/main`, fetch the base branch and retry.
 
+The rule inventory of the Python the templates embed, with the test that
+catches each rule, is in
+[the `embedded-script-rules` skill](../.agents/skills/embedded-script-rules/SKILL.md).
+
 ## What CI runs
 
 `.github/workflows/validate.yml` runs on every pull request and on pushes to

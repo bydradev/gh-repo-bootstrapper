@@ -42,7 +42,7 @@ from functools import partial
 # something follows the folder: under /mnt/, /workspace/, /root/, a home or
 # user folder other than the runner's, Homebrew's or the placeholder `you`, a
 # macOS volume or temporary folder, a Claude scratch folder, or a folder under
-# `~/`.
+# `~/`, however many slashes follow the `~`.
 PATTERNS = (
     ("a claude.ai link", re.compile(
         r"(?<!downloads\.)claude\.ai/(?!code(?![\w/-])|install\.(?:sh|ps1|cmd)(?![\w/-]))[\w-]", re.I
@@ -55,7 +55,7 @@ PATTERNS = (
     ("a local or project-storage path", re.compile(
         r"(?<!(?a:[\w.-]))(?:/mnt/|/workspace/|/root/|/home/(?!(?:runner|linuxbrew|you)\b)|/Users/(?!you\b)"
         r"|/Volumes/|(?:/private)?/var/folders/)[\w.-]"
-        r"|(?<!(?a:[\w.-]))(?:/tmp/claude|~/[\w.-]+/)"
+        r"|(?<!(?a:[\w.-]))(?:/tmp/claude|~/+[\w.-]+/)"
         r"|(?a:\b)[A-Za-z]:\\Users\\(?!you\b)[\w.-]"
     )),
 )

@@ -80,6 +80,7 @@ class ScanTests(unittest.TestCase):
             "/var/folders/xy/T/tmp.1234": "a local or project-storage path",
             "on /Volumes/Work/GitHub": "a local or project-storage path",
             "Plan: `~/GitHub/.omo/plans/x.md`": "a local or project-storage path",
+            "Plan: `~//GitHub/.omo/plans/x.md`": "a local or project-storage path",
             "Signed-off-by: Sam <sam@mailbox.test>": "an email address other than a noreply one",
             # A sign-off that is not the exact public footer, whatever its address.
             "Signed-off-by: Dra <207542236+bydradev@users.noreply.github.com>": "a Signed-off-by line other than the public footer",

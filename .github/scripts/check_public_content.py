@@ -33,6 +33,7 @@ import itertools
 import re
 import subprocess
 import sys
+import unicodedata
 from functools import partial
 
 # Any claude.ai link with a path is found, so a new link format is too; only
@@ -275,6 +276,11 @@ def after_escape_candidates(line):
 
 def scan(text, *, allow_attribution=False):
     """Return (line number, kind) for each finding in text, in order."""
+    # Compose accents first, then drop any mark still left on its own, so a
+    # letter written as a base and a combining mark ("o" + U+0308) can't end a
+    # name or path component early. Precomposed text is unchanged, and line
+    # numbers stay the same. public-content.mjs does the same.
+    text = "".join(c for c in unicodedata.normalize("NFC", text) if not unicodedata.category(c).startswith("M"))
     lines = re.split(r"\r?\n", text)
     skip = 0
     if allow_attribution and len(lines) >= 2 and all(

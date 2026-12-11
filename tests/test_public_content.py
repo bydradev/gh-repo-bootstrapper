@@ -295,6 +295,24 @@ class ScanTests(unittest.TestCase):
             self.assertEqual(kinds(forbidden + "\n" + footer), kinds(forbidden))
             self.assertTrue(kinds(footer + " " + forbidden))
 
+    def test_finds_a_path_or_address_written_with_combining_marks(self):
+        # "o" + U+0308 composes to "ö"; "q" + U+0308 has no precomposed form.
+        for text in ("~/Do\u0308kuments/notes/x", "~/q\u0308x/notes/y", "see ~/Proje\u0301ts/private/x"):
+            with self.subTest(text=text):
+                self.assertEqual(kinds(text), ["a local or project-storage path"])
+        # The same address as "\u00e9@mailbox.test", which is found.
+        self.assertEqual(kinds("e\u0301@mailbox.test"), ["an email address other than a noreply one"])
+        self.assertEqual(kinds("q\u0308@mailbox.test"), ["an email address other than a noreply one"])
+        self.assertEqual(kinds("Cafe\u0301 au lait, nai\u0308ve, Z\u0302\u0323"), [])
+        # Findings in the line as written still count: a mark before a path
+        # prefix is a boundary there, and the footer exception needs the exact footer.
+        self.assertEqual(kinds("x\u0301/home/sam/x"), ["a local or project-storage path"])
+        self.assertEqual(
+            kinds("Signed-off-by: dependabot[bot] <support@github.com>\u034f"),
+            ["a Signed-off-by line other than the public footer", "an email address other than a noreply one"],
+        )
+        self.assertEqual(check.scan("o\u0308\u0308\n\nClaude-Session: x\n"), [(3, "a Claude-Session trailer")])
+
     def test_reports_line_numbers(self):
         found = check.scan("ok\n\nClaude-Session: x\n")
         self.assertEqual(found, [(3, "a Claude-Session trailer")])

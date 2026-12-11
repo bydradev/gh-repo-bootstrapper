@@ -302,7 +302,15 @@ class ScanTests(unittest.TestCase):
                 self.assertEqual(kinds(text), ["a local or project-storage path"])
         # The same address as "\u00e9@mailbox.test", which is found.
         self.assertEqual(kinds("e\u0301@mailbox.test"), ["an email address other than a noreply one"])
+        self.assertEqual(kinds("q\u0308@mailbox.test"), ["an email address other than a noreply one"])
         self.assertEqual(kinds("Cafe\u0301 au lait, nai\u0308ve, Z\u0302\u0323"), [])
+        # Findings in the line as written still count: a mark before a path
+        # prefix is a boundary there, and the footer exception needs the exact footer.
+        self.assertEqual(kinds("x\u0301/home/sam/x"), ["a local or project-storage path"])
+        self.assertEqual(
+            kinds("Signed-off-by: dependabot[bot] <support@github.com>\u034f"),
+            ["a Signed-off-by line other than the public footer", "an email address other than a noreply one"],
+        )
         self.assertEqual(check.scan("o\u0308\u0308\n\nClaude-Session: x\n"), [(3, "a Claude-Session trailer")])
 
     def test_reports_line_numbers(self):

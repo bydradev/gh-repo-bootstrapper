@@ -274,46 +274,59 @@ def after_escape_candidates(line):
             yield m, len(after) == 2 and after[0] == "-" and after[1].isascii() and after[1].isalnum()
 
 
+def line_kinds(line):
+    """Return the kinds of finding in one line, in order."""
+    kinds = [kind for kind, pattern in PATTERNS if pattern.search(line)]
+    if line != DEPENDABOT_FOOTER and SIGNOFF.search(line):
+        kinds.append(SIGNOFF_KIND)
+    ends = None
+
+    def after_userinfo(at):
+        nonlocal ends
+        if ends is None:
+            ends = userinfo_ends(line)
+        return at in ends
+
+    candidates = itertools.chain(
+        ((m, False) for m in EMAIL.finditer(line)),
+        ((m, False) for m in EMAIL_WHOLE.finditer(line)),
+        after_escape_candidates(line),
+    )
+    if line != DEPENDABOT_FOOTER and any(
+        (match.group(1).lower() not in NOREPLY_LOCAL_PARTS if continued else private_address(*match.groups()))
+        and not after_userinfo(match.start())
+        for match, continued in candidates
+    ):
+        kinds.append("an email address other than a noreply one")
+    return kinds
+
+
 def scan(text, *, allow_attribution=False):
     """Return (line number, kind) for each finding in text, in order."""
-    # Compose accents first, then drop any mark still left on its own, so a
-    # letter written as a base and a combining mark ("o" + U+0308) can't end a
-    # name or path component early. Precomposed text is unchanged, and line
-    # numbers stay the same. public-content.mjs does the same.
-    text = "".join(c for c in unicodedata.normalize("NFC", text) if not unicodedata.category(c).startswith("M"))
     lines = re.split(r"\r?\n", text)
+    # Each line is also checked with its accents composed (NFC) and any mark
+    # still left on its own dropped, so a letter written as a base and a
+    # combining mark ("o" + U+0308) can't end a name or path component early.
+    # That copy only adds findings: the line as written is checked as before,
+    # and exact-match exceptions (the footer) never see the changed copy.
+    # public-content.mjs does the same.
+    composed = re.split(
+        r"\r?\n",
+        "".join(c for c in unicodedata.normalize("NFC", text) if not unicodedata.category(c).startswith("M")),
+    )
     skip = 0
     if allow_attribution and len(lines) >= 2 and all(
         pattern.fullmatch(line.strip(ATTRIBUTION_PADDING)) for pattern, line in zip(ATTRIBUTION, lines)
     ):
         skip = 2
     found = []
-    for number, line in enumerate(lines, 1):
+    for number, (written, other) in enumerate(zip(lines, composed), 1):
         if number <= skip:
             continue
-        kinds = [kind for kind, pattern in PATTERNS if pattern.search(line)]
-        if line != DEPENDABOT_FOOTER and SIGNOFF.search(line):
-            kinds.append(SIGNOFF_KIND)
-        ends = None
-
-        def after_userinfo(at):
-            nonlocal ends
-            if ends is None:
-                ends = userinfo_ends(line)
-            return at in ends
-
-        candidates = itertools.chain(
-            ((m, False) for m in EMAIL.finditer(line)),
-            ((m, False) for m in EMAIL_WHOLE.finditer(line)),
-            after_escape_candidates(line),
-        )
-        if line != DEPENDABOT_FOOTER and any(
-            (match.group(1).lower() not in NOREPLY_LOCAL_PARTS if continued else private_address(*match.groups()))
-            and not after_userinfo(match.start())
-            for match, continued in candidates
-        ):
-            kinds.append("an email address other than a noreply one")
-        found += [(number, kind) for kind in kinds]
+        kinds = line_kinds(written)
+        if other != written:
+            kinds += line_kinds(other)
+        found += [(number, kind) for kind in dict.fromkeys(kinds)]
     return found
 
 

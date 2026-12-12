@@ -16,8 +16,8 @@ rules that no test caught.
 
 ## gh-agent-kit (2026-12-12)
 
-[gh-agent-kit v0.12.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.12.0)
-is installed at `684fc3398f1d37331dadd1d83b26d3ba564e9324`, as recorded in
+[gh-agent-kit v0.12.1](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.12.1)
+is installed at `f10caa60c27ef818de06b524777f96f692498d7c`, as recorded in
 [the lock](../.github/gh-agent-kit.lock). The install keeps this repository's
 own issue forms (`--issue-forms=own`).
 
@@ -53,13 +53,14 @@ sets the review turn limit to 120. The `OPENCODE_API_KEY` and
 and [triage](https://github.com/bydradev/gh-repo-bootstrapper/actions/runs/46234993031)
 runs on 2026-11-29 confirm the provider, model and CLI.
 
-For an issue opened by `github-actions[bot]`, such as an out-of-scope review
-finding, the operator adds `needs-triage` to vouch for its current text.
+The automated reviewer has no standing permission to file unrelated
+findings here. For an issue already opened by `github-actions[bot]`,
+the operator adds `needs-triage` to vouch for its current text.
 The [triage workflow](../.github/workflows/issue-triage.yml) checks that the
 label was added by someone with write access after any edit, retitle or
 reopen. Once triage posts a current plan, the operator can apply
 `agent:approved` under the usual
-[`github-issue-e2e` checks](../.agents/skills/github-issue-e2e/SKILL.md#1-preconditions).
+[`github-issue-e2e` checks](../.agents/skills/github-issue-e2e/SKILL.md#1-check-approval).
 The kit added this path for [gh-agent-kit #80](https://github.com/bydradev/gh-agent-kit/issues/80),
 which closed on 2026-11-25.
 
@@ -81,8 +82,8 @@ tracks the JavaScript follow-up.
 ## Releases and adoption (2026-11-22)
 
 [v0.25.1](https://github.com/bydradev/gh-repo-bootstrapper/releases/tag/v0.25.1)
-is the latest release. It fixes a partial-adoption case in which a hub could
-refer to a commit skill that was not installed; its templates match v0.25.0.
+fixed a partial-adoption case in which a hub could refer to a commit skill
+that was not installed. Its templates match v0.25.0.
 [v0.25.0](https://github.com/bydradev/gh-repo-bootstrapper/releases/tag/v0.25.0)
 shortened the generated agent hub and review guidance. See
 [Upgrading](upgrading.md) and the [changelog](../CHANGELOG.md) for the

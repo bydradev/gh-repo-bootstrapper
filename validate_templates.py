@@ -390,16 +390,14 @@ AGENTS_COMMON_REQUIREMENTS = (
     # The implementer verifies findings, the reviewer verifies fixes, and both
     # stop at the same round, so neither agent loops on the other.
     ("Reproduce or trace each finding on the current code before changing anything.", _skill_path("fresh-eyes-review")),
-    ("a P0 or P1 is the operator's to accept or defer", _skill_path("fresh-eyes-review")),
+    ("Only the operator can accept or defer a P0 or P1.", _skill_path("fresh-eyes-review")),
     ("After three review rounds with blocking findings still open", _skill_path("fresh-eyes-review")),
     ("`review-guidelines`", _skill_path("fresh-eyes-review")),
-    # The cross-family recipe hands the reviewer the base branch's rules, so a
-    # change cannot rewrite the rules it is reviewed by.
-    (
-        "Save the base branch's `review-guidelines` there too, or the head copy when the base branch has none",
-        _skill_path("fresh-eyes-review"),
-    ),
-    ("telling the reviewer to follow that saved copy instead of the worktree's", _skill_path("fresh-eyes-review")),
+    ("Only confirmed absence permits the head copy. Stop on read errors.", _skill_path("fresh-eyes-review")),
+    ("telling the reviewer to follow the saved rules instead of the worktree's", _skill_path("fresh-eyes-review")),
+    ("Incomplete coverage never clears the gate.", _skill_path("fresh-eyes-review")),
+    ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
+    ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),
     ("Verify each open finding on the new head yourself.", REVIEW_SKILL),
     ('A commit message or reply saying "fixed" is a claim.', REVIEW_SKILL),

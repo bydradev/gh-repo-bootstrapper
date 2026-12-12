@@ -76,7 +76,7 @@ the consequences are understood.
   user-facing changes in the rendered or running product.
 # <<SCREENSHOT_REVIEW_REF>>
 - Get independent review of substantial work before completion or readiness
-  for review. Resolve valid blocking findings.
+  for review. Load `fresh-eyes-review` to assess risk and handle findings.
 - Unless directed otherwise, finish code changes with a non-draft PR.
   Mandatory validation must run and pass. Satisfy required checks (all
   checks if none are required). Resolve every known blocker. A skipped
@@ -94,7 +94,7 @@ the consequences are understood.
 | --- | --- |
 | commit, or open, edit or merge a PR | `pull-requests` |
 | create a worktree or temporary files | `worktrees-and-scratch` |
-| call substantial work done or ready for review | `fresh-eyes-review` |
+| assess review needs or handle findings | `fresh-eyes-review` |
 | review a change | `review-guidelines` |
 | rely on an external claim or add, update, or follow a third-party skill | `verify-external-claims` |
 | fan out to subagents | `delegation` |

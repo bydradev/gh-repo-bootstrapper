@@ -12,6 +12,7 @@ acting, including by path when the harness has no skill support.
 | An operator names a conditional action | Wait while pending. Ask on failure or missing proof. Act once every condition holds. | *Autonomy and escalation* |
 | A narrower local rule applies | Follow it. Ask if rules conflict or a wider exception is needed. | *When instructions and reality disagree* |
 | Opening a standard PR or leaving draft | Finish local validation and required independent review first. | `pull-requests` |
+| A bot opened the PR | Dependabot requires independent review. Only routine Release Please PRs limited to generated release metadata qualify for the release exception. | `fresh-eyes-review` |
 | A check was skipped | Distinguish a satisfied status from evidence that a mandatory suite ran. Investigate and report advisory failures. | *Definition of done* and the branch protection runbook |
 | Review covered only part of the change | Request the missing coverage. A partial review cannot clear the gate. | `review-guidelines` and `fresh-eyes-review` |
 | A PR is ready | Stop there unless the operator authorized the merge. Recheck live gates before acting. | *GitHub operations* |

@@ -390,6 +390,13 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Remove task-created worktrees, verification copies and scratch output", HUB),
     ("## Project specifics", HUB),
     ("dated status in `docs/current-work.md`", HUB),
+    ("For bot PRs, apply `fresh-eyes-review` before merging.", PULL_REQUESTS_SKILL),
+    ("Dependabot PRs always require independent review.", _skill_path("fresh-eyes-review")),
+    ("verify the bot author and full diff. Check the proposed version, changelog, scope and "
+     "release consequences yourself.", _skill_path("fresh-eyes-review")),
+    ("Only routine Release Please PRs containing exclusively generated release metadata are exempt "
+     "from independent review. Require review if unsure.", _skill_path("fresh-eyes-review")),
+    ("All other checks and authorization requirements still apply.", _skill_path("fresh-eyes-review")),
     # The implementer verifies findings, the reviewer verifies fixes, and both
     # stop at the same round, so neither agent loops on the other.
     ("Reproduce or trace each finding on the current code before changing anything.", _skill_path("fresh-eyes-review")),

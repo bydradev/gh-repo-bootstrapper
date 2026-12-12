@@ -54,9 +54,16 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.HUB, "Mandatory validation must run and pass."),
             (v.HUB, "all checks if none are required"),
             (v.PULL_REQUESTS_SKILL, "finish independent review"),
+            (v.PULL_REQUESTS_SKILL, "For bot PRs, apply `fresh-eyes-review`"),
             (v.PULL_REQUESTS_SKILL, "squash SHA on the remote"),
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
             (v._skill_path("fresh-eyes-review"), "Only confirmed absence permits the head copy."),
+            (v._skill_path("fresh-eyes-review"), "Dependabot PRs always require independent review."),
+            (v._skill_path("fresh-eyes-review"), "verify the bot author and full diff"),
+            (v._skill_path("fresh-eyes-review"), "proposed version, changelog, scope and release consequences"),
+            (v._skill_path("fresh-eyes-review"), "exclusively generated release metadata"),
+            (v._skill_path("fresh-eyes-review"), "Require review if unsure."),
+            (v._skill_path("fresh-eyes-review"), "All other checks and authorization requirements still apply."),
         ):
             with self.subTest(decision=decision):
                 text = " ".join(files[path].split())

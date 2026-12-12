@@ -6,17 +6,15 @@ description: >-
 
 # Orchestration and delegation
 
-When delegation capabilities are available and substantial work would benefit
-from independent execution, specialization, parallelism, or context
-management, delegate bounded subtasks. Handle small or tightly coupled changes
-directly instead of creating unnecessary fan-out.
+Delegate bounded subtasks when available and substantial work benefits
+from independent execution, specialization, parallelism or context
+management. Keep small or tightly coupled work together.
 
-The primary agent remains responsible for architecture, decomposition,
-coordination, difficult decisions, integration, review of delegated work, and
-final verification. Treat delegated output as unverified until it has been
-integrated, reviewed as appropriate, and validated against this repository's
+Give each agent its outcome, scope, constraints and checks. Isolate parallel
+edits in separate workspaces or worktrees. Otherwise sequence them with one
+owner per mutable area.
+
+The primary agent owns architecture, decomposition, coordination, difficult
+decisions, integration, review and final verification. Treat delegated output
+as unverified until integrated, reviewed and validated against repository
 requirements.
-
-For parallel tasks that may modify files, use isolated workspaces or worktrees
-when supported; otherwise sequence the changes so one agent owns each mutable
-area.

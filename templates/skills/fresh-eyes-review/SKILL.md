@@ -62,7 +62,7 @@ Stop on read errors. Set `base` and `head` to the reviewed commits and
   set -e
   rules=.agents/skills/review-guidelines/SKILL.md
   git diff "$base...$head" > "$scratch/review.diff"
-  entry=$(git ls-tree "$base" -- "$rules")
+  entry=$(git ls-tree --full-tree "$base" -- "$rules")
   revision=$base
   if [ -z "$entry" ]; then revision=$head; fi
   git show "$revision:$rules" > "$scratch/review-guidelines.md"

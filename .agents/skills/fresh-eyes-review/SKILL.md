@@ -2,7 +2,7 @@
 name: fresh-eyes-review
 description: Use before completing substantial work, readying a branch or PR for review, or handling review findings.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=2192d44786438f23cfc012b91fc1f76008fb1a63289fd41aea8f1ccbfe2deba1 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=9ae04a325e32440887a91866ecfc17b53720810ef7117efb725d03b1ad963185 -->
 
 # Independent fresh-eyes review
 
@@ -63,7 +63,7 @@ Stop on read errors. Set `base` and `head` to the reviewed commits and
   set -e
   rules=.agents/skills/review-guidelines/SKILL.md
   git diff "$base...$head" > "$scratch/review.diff"
-  entry=$(git ls-tree "$base" -- "$rules")
+  entry=$(git ls-tree --full-tree "$base" -- "$rules")
   revision=$base
   if [ -z "$entry" ]; then revision=$head; fi
   git show "$revision:$rules" > "$scratch/review-guidelines.md"

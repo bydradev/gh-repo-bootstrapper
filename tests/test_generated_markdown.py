@@ -1,5 +1,7 @@
 """Tests for the generated-Markdown checks in validate_templates.py."""
 
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,22 +97,52 @@ class ReviewGuidelinesTest(unittest.TestCase):
     def test_cross_family_recipe_saves_the_base_copy(self):
         files = validate_templates.bootstrap.generate_files(next(
             cfg for _, cfg in validate_templates.configurations() if cfg["repo_type"] == "simple"))
-        # Only a successful, empty tree listing permits the head copy. A
-        # failed lookup or unreadable blob must stop the handoff instead.
-        recipe = files[validate_templates._skill_path("fresh-eyes-review")]
-        self.assertIn(
-            """(
-  set -e
-  rules=.agents/skills/review-guidelines/SKILL.md
-  git diff "$base...$head" > "$scratch/review.diff"
-  entry=$(git ls-tree "$base" -- "$rules")
-  revision=$base
-  if [ -z "$entry" ]; then revision=$head; fi
-  git show "$revision:$rules" > "$scratch/review-guidelines.md"
-  test -s "$scratch/review-guidelines.md"
-)""",
-            recipe,
-        )
+        # Exercise the shipped handoff from a subdirectory. A relative
+        # ls-tree lookup would falsely identify an existing rule as absent.
+        skill = files[validate_templates._skill_path("fresh-eyes-review")]
+        recipe = skill.split("```sh\n", 1)[1].split("\n```", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            nested = repo / "src"
+            nested.mkdir(parents=True)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
+                    cwd=repo, text=True,
+                ).strip()
+
+            git("init", "-q")
+            git("commit", "--allow-empty", "-qm", "first")
+            first = git("rev-parse", "HEAD")
+            rules = repo / validate_templates.REVIEW_SKILL
+            rules.parent.mkdir(parents=True)
+            for revision in ("base", "head"):
+                rules.write_text(revision)
+                git("add", ".")
+                git("commit", "-qm", revision)
+            rules.write_text("uncommitted")
+            head = git("rev-parse", "HEAD")
+            for case, base, expected in (
+                ("existing", git("rev-parse", "HEAD^"), "base"),
+                ("first", first, "head"),
+                ("unavailable", "unknown-revision", None),
+            ):
+                with self.subTest(case=case):
+                    scratch = root / case
+                    scratch.mkdir()
+                    result = subprocess.run(
+                        ["sh", "-c", recipe], cwd=nested, capture_output=True, text=True,
+                        env={**os.environ, "scratch": str(scratch), "base": base, "head": head},
+                    )
+                    saved = scratch / "review-guidelines.md"
+                    if expected is None:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertFalse(saved.exists())
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(saved.read_text(), expected)
 
 
 class RunbookTest(unittest.TestCase):

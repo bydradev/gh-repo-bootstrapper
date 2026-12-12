@@ -2,8 +2,8 @@
 
 ## Development workflow
 
-Check git status, relevant README, docs, config, CI and more-local `AGENTS.md`
-before editing. Keep changes focused. Include affected tests, fixtures,
+Check status and read the relevant README, docs, config, CI and more-local
+`AGENTS.md` before editing. Keep changes focused. Include affected tests, fixtures,
 docs and rollout or migration notes.
 
 ## Autonomy and escalation
@@ -75,12 +75,10 @@ the consequences are understood.
 
 - Run relevant checks and targeted tests including failure cases. Verify
   user-facing changes in the rendered or running product.
-- Treat screenshot generation and visual approval as separate gates. For
-  changes to tracked screenshots or captured views, follow the repository's
-  documented screenshot-review process when present. A successful
-  screenshot-generation workflow means only that artifacts were produced; it is
-  not visual approval. Never capture live or private data, and do not commit
-  regenerated assets until the required visual and privacy review has passed.
+- Screenshot generation never counts as visual approval.
+  Never capture live or private data. Commit regenerated assets only after
+  visual and privacy review passes. For changes to tracked screenshots or
+  captured views, follow the repository's documented screenshot-review process when present.
 - Get independent review of substantial work before completion or readiness
   for review. Load `fresh-eyes-review` to assess risk and handle findings.
 - Unless directed otherwise, finish code changes with a non-draft PR.
@@ -112,33 +110,24 @@ This narrows *Autonomy and escalation*. PR pushes and title or body edits can
 start billable runs on standard GitHub-hosted runners in private repositories
 or on larger runners in any repository.
 
-- Merge `main` into a pull request branch only to resolve a conflict GitHub
-  reports or to pick up a change the pull request needs. Where branch
-  protection does not require branches to be up to date, a merge that only
-  keeps the branch current just adds a run.
-- Run the local checks before pushing, and push a batch of fixes together, not
-  one push per fix. Don't push while the pull request's CI is still running
-  unless the push fixes that run.
-- Write the pull request's title and body in full before opening it, and don't
-  edit them afterwards, except to fix something wrong, such as a review
-  finding.
+- Merge the base only for a GitHub-reported conflict or a needed change.
+  Skip routine updates unless protection requires them.
+- Run local checks before pushing. Batch fixes. Wait for running PR CI
+  unless fixing that run.
+- Finish the title and body before opening. Edit only to correct errors.
 
-This never overrides a required check or a review finding: when an update must
-land, push it.
+Always push updates needed for required checks or review findings.
 
 ## Project specifics
 
 ### Public repository content
 
-This public repository narrows *Commits* and *Pull requests*. Keep private
-personal details (including names and email addresses), local paths and session
-identifiers out of files and public text.
-
-Use [public-content-check](.agents/skills/public-content-check/SKILL.md) for
-publication and review, including its exact public footer exception. Run the
-checker before committing, pushing, posting or editing GitHub text, and merging.
-Check the PR title and body before posting and the exact squash message before
-merging. Never bypass or weaken the check.
+This narrows *Commits* and *Pull requests*. Follow
+[public-content-check](.agents/skills/public-content-check/SKILL.md) for
+publication and review. Keep private details, machine paths and session
+identifiers out of files and public text. Check every draft before committing,
+pushing, posting or editing GitHub text, and the exact squash message before
+merging. Never bypass or weaken the checker.
 
 ### Maintainer workflow guidance
 

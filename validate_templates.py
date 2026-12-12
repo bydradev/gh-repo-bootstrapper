@@ -253,10 +253,9 @@ SCREENSHOT_SKILL_OWNER = "<screenshot-review skill, when generated>"
 # Pinned to the hub only where no skill is generated; the skill words it its own way.
 HUB_WITHOUT_SCREENSHOT_SKILL = "<the hub, when no screenshot-review skill is generated>"
 SCREENSHOT_GATES = (
-    "Treat screenshot generation and visual approval as separate gates.",
-    "A successful screenshot-generation workflow means only that artifacts were produced; it is not visual approval.",
-    "Never capture live or private data, and do not commit regenerated assets "
-    "until the required visual and privacy review has passed.",
+    "Screenshot generation never counts as visual approval.",
+    "Never capture live or private data.",
+    "Commit regenerated assets only after visual and privacy review passes.",
 )
 # Hub sentence (nextjs, swift) that sends agents to the skill for the process.
 HUB_SCREENSHOT_POINTER = "Load `screenshot-review` for the full process."
@@ -825,6 +824,7 @@ def check_nextjs_provider_free(label: str, repo_type: str, files: dict, cloudfla
 # (issue #252, operator decisions of 2026-11-23).
 CLOUDFLARE_RULE_PHRASES = (
     "These rules are stop-and-ask items.",
+    "Before merging a Release Please PR, check the live deployment path.",
     "Never merge one without explicit operator authorization for that release.",
     "`CLOUDFLARE_DEPLOY_ENABLED`",
     "(or any npm script that runs it)",
@@ -854,12 +854,12 @@ ACTIONS_MINUTES_PHRASES = (
     "This narrows *Autonomy and escalation*.",
     "PR pushes and title or body edits can start billable runs on standard GitHub-hosted runners "
     "in private repositories or on larger runners in any repository.",
-    "Merge `main` into a pull request branch only to resolve a conflict GitHub reports or to pick up a change the pull request needs.",
-    "Where branch protection does not require branches to be up to date, a merge that only keeps the branch current just adds a run.",
-    "Run the local checks before pushing, and push a batch of fixes together",
-    "Don't push while the pull request's CI is still running unless the push fixes that run.",
-    "Write the pull request's title and body in full before opening it",
-    "This never overrides a required check or a review finding: when an update must land, push it.",
+    "Merge the base only for a GitHub-reported conflict or a needed change.",
+    "Skip routine updates unless protection requires them.",
+    "Run local checks before pushing. Batch fixes.",
+    "Wait for running PR CI unless fixing that run.",
+    "Finish the title and body before opening. Edit only to correct errors.",
+    "Always push updates needed for required checks or review findings.",
 )
 UPFRONT_AUTHORIZATION = """The operator can answer any approval or stop-and-ask rule up front. Act only
 on named actions, once every condition holds. Wait for pending conditions.
@@ -5899,7 +5899,7 @@ def _structure_self_tests() -> list:
            check_actions_minutes("self-test:nextjs", nextjs_base, no_minutes), "immediately above")
     expect("Actions minutes missing the condition",
            check_actions_minutes("self-test:nextjs", nextjs_base, {**plain, HUB: plain[HUB].replace(
-               "protection does not require branches", "protection requires branches", 1)}), "no longer says")
+               "unless protection requires them", "always", 1)}), "no longer says")
     expect("authorization missing from the default render",
            check_actions_minutes("self-test:nextjs", nextjs_base, {**plain, HUB: plain[HUB].replace(
                UPFRONT_AUTHORIZATION, "", 1)}), "verbatim")

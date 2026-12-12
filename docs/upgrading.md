@@ -9,6 +9,25 @@ repository has to do or decide.
 
 ## Upgrading to the next release
 
+All types get revised authorization, readiness and review rules. A merge
+requires explicit authority even when the issue and PR are approved.
+A skipped check cannot prove mandatory validation ran. Partial reviews
+need follow-up. See [Which rule applies](agent-layout.md#which-rule-applies).
+
+Run `--check` with the original type and options. Review differing generated
+sections, move local rules to `## Project specifics` and confirm replacements
+before using `--adopt --replace-generated-sections`. Inspect refusals and
+the complete diff, then repeat `--check`. Keep any installed kit block
+intact. Update kit-owned skills separately. While versions differ, respect
+stricter local rules and ask about conflicts, including any older prohibition
+on merging. The bootstrapper never updates the kit.
+
+Python's formatting check now uses `--check`. For Next.js, follow the
+local validation skill when the framework guides are absent. Existing
+Cloudflare sections and Actions minutes text remain recognizable.
+
+## Upgrading to 0.29.0
+
 Every repository type now includes the shared `## Actions minutes` section
 by default. For an existing generated `AGENTS.md` without the section,
 `--check` reports `missing  ## Actions minutes` and exits 1. Run `--adopt`

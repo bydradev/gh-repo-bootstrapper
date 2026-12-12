@@ -183,6 +183,7 @@ CLOUDFLARE_SECTION = "## Cloudflare deployment"
 # to templates/AGENTS-nextjs-cloudflare.md adds its new digest here and keeps
 # the old ones (validate_templates.check_nextjs_agents_options enforces it).
 CLOUDFLARE_SECTION_DIGESTS = frozenset({
+    "9eeebc8a8e2566459f6e185f563184ff6d4db5d4897c558112d76a7df1bb988d",  # current wording
     "7ec0e45def94ad5961e203ccba7e2f6ebd785d70536e944877545c2ea93d0e8b",  # 0.26.0
     "01804ef23f1001476cddca55e1242629a3c4913b7264351e17333204f9a17344",  # 0.28.0
 })
@@ -194,8 +195,9 @@ CLOUDFLARE_SECTION_DIGESTS = frozenset({
 ACTIONS_MINUTES_SECTION = "## Actions minutes"
 ACTIONS_MINUTES_DEFAULT = True
 ACTIONS_MINUTES_SECTION_DIGESTS = frozenset({
+    "92082742713ddc34b34aebc4d516259d51ac81cb1cba0ec21e144e488f9a2a0e",  # current wording
     "b7c920774577fb9a2049ffb5ae2968ae56ebe873560e488f318cc7cb49b85323",  # 0.28.0
-    "bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",  # current wording
+    "bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",  # 0.29.0
 })
 UPFRONT_AUTHORIZATION_DIGESTS = frozenset({
     "9635705dd49eb71605323b249cf08d856bc070ec016dd65436b2bda89ae317d2",  # pending conditions

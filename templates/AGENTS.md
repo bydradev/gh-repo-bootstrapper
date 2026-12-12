@@ -3,8 +3,8 @@
 
 ## Development workflow
 
-Check git status, relevant README, docs, config, CI and more-local `AGENTS.md`
-before editing. Keep changes focused. Include affected tests, fixtures,
+Check status and read the relevant README, docs, config, CI and more-local
+`AGENTS.md` before editing. Keep changes focused. Include affected tests, fixtures,
 docs and rollout or migration notes.
 
 ## Autonomy and escalation

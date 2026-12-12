@@ -33,6 +33,36 @@ class InstructionOwnershipTest(unittest.TestCase):
                 errors = validate_templates.check_agents_guidance(label, files)
                 self.assertTrue(any(rule in error for error in errors), errors)
 
+    def test_previous_guidance_remains_recognizable_on_upgrade(self):
+        # Last released normalized digests. These must survive a wording edit.
+        b = validate_templates.bootstrap
+        self.assertIn("bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",
+                      b.ACTIONS_MINUTES_SECTION_DIGESTS)
+        self.assertIn("efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",
+                      b.UPFRONT_AUTHORIZATION_DIGESTS)
+        self.assertIn("01804ef23f1001476cddca55e1242629a3c4913b7264351e17333204f9a17344",
+                      b.CLOUDFLARE_SECTION_DIGESTS)
+
+    def test_removing_a_decision_from_its_owner_fails_validation(self):
+        v = validate_templates
+        files = v.bootstrap.generate_files(next(cfg for name, cfg in v.configurations() if name == "simple"))
+        for path, decision in (
+            (v.HUB, "Neither issue nor PR approval authorizes merging."),
+            (v.HUB, "even as admin"),
+            (v.HUB, "Mandatory validation must run and pass."),
+            (v.HUB, "all checks if none are required"),
+            (v.PULL_REQUESTS_SKILL, "finish independent review"),
+            (v.PULL_REQUESTS_SKILL, "squash SHA on the remote"),
+            (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
+            (v._skill_path("fresh-eyes-review"), "Only confirmed absence permits the head copy."),
+        ):
+            with self.subTest(decision=decision):
+                text = " ".join(files[path].split())
+                self.assertIn(decision, text)
+                changed = {**files, path: text.replace(decision, "", 1)}
+                errors = v.check_agents_guidance("missing decision", changed)
+                self.assertTrue(any(path in e and decision in e for e in errors), errors)
+
 
 class ReviewGuidelinesTest(unittest.TestCase):
     def test_each_configuration_carries_only_its_own_stack_section(self):

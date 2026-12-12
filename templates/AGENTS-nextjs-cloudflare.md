@@ -2,11 +2,11 @@
 
 These rules are stop-and-ask items.
 
-- Merging a Release Please PR ships to production: `release-deploy.yml`
-  deploys the published release while the repository variable
-  `CLOUDFLARE_DEPLOY_ENABLED` is `true` (record its last known value in
-  `docs/current-work.md`). Never merge one without explicit operator
-  authorization for that release.
+- Before merging a Release Please PR, check the live deployment path.
+  If `release-deploy.yml` deploys on release and `CLOUDFLARE_DEPLOY_ENABLED`
+  is `true`, the merge ships to production. Record the variable's last
+  known value in `docs/current-work.md`. Ask if the effect is unknown.
+  Never merge one without explicit operator authorization for that release.
 - Never run `wrangler deploy` (or any npm script that runs it),
   `wrangler delete`, `wrangler versions upload`, `wrangler versions deploy`,
   `wrangler rollback`, `wrangler secret put`, `wrangler secret delete`,

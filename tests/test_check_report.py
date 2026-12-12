@@ -124,7 +124,7 @@ class CheckReportColumnTests(unittest.TestCase):
             + "".join("    " + line for line in authorization.splitlines(keepends=True))
             + "\n" + authorization.replace("every condition holds", "CI passes", 1) + "\n"
             + minutes.replace("This narrows", "Our additional rule narrows", 1) + "\n"
-            + minutes.replace("\n- Merge `main`", "\n<!-- project-owned update -->\n\n- Merge `main`", 1)
+            + minutes.replace("\n- Merge the base", "\n<!-- project-owned update -->\n\n- Merge the base", 1)
         )
         with (self.repo / "AGENTS.md").open("a") as hub:
             hub.write(owned)

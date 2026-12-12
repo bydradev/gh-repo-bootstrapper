@@ -15,6 +15,8 @@ docs and rollout or migration notes.
   For authorized PR work, proceed with branches, worktrees, lockfile installs,
   checks, pushes, PR creation and updates. Fix failures. Fix or refute
   findings with evidence.
+- The readiness checks required here are those in *Definition of done*.
+  Exceptions for reporting readiness never change merge requirements.
 - Ask when ambiguity changes the work. Ask before widening scope,
   irreversible actions, production changes, other external effects outside
   the request, accepting risk or deferring a blocking finding. Give the

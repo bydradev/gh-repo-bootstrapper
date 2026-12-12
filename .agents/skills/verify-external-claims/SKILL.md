@@ -2,7 +2,7 @@
 name: verify-external-claims
 description: Use before making platform, API, dependency, tool or version claims, contradicting the user or repository, using external docs or services, or adding, refreshing or following a third-party skill.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=36b43fe5807ce90c6068d3c4f831f8ea75616ad51e43fba8fcfb4f5b82dbe7ba -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=f3594d67fdfe31953b3b8595c84dd4a98f310706bae97f20e3b9f25a2f643784 -->
 
 # Verifying external claims
 
@@ -35,8 +35,9 @@ vendored skills.
 
 1. **Install or refresh only on request.** Include the diff, upstream
    source and commit or release in a PR. A remote fetch during restore
-   counts as an update. Use a versioned command. Pin the reviewed commit
-   when supported (e.g. `owner/repo#<full sha>` with `skills` 1.7.4).
+   counts as an update. Name the install tool's version in the command.
+   Pin the reviewed commit in the lockfile when supported
+   (e.g. `owner/repo#<full sha>` with `skills` 1.7.4).
    For a content-only lockfile hash look up the revision upstream and
    disclose if unavailable.
 2. **Keep the pin intact.** Do not hand-edit vendored files. Put a dated,
@@ -50,8 +51,8 @@ vendored skills.
    Mark it shared and flag it in the PR. Notify the operator when added or
    removed so they can coordinate other repositories. Keep configuration
    and project decisions local.
-4. **Block self-updates.** When adding or refreshing a skill that tells
-   agents to update it, add a stop-and-ask line naming that command under
+4. **Block unrequested updates.** When adding or refreshing a skill that
+   tells agents to update any skill, add a stop-and-ask line naming that command under
    `## Project specifics` in the same PR unless a generated section already
    covers it. Report an existing omission to the operator without changing
    unrelated work.

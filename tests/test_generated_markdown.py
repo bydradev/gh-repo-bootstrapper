@@ -22,6 +22,18 @@ class MarkdownBlankLinesTest(unittest.TestCase):
         )
 
 
+class InstructionOwnershipTest(unittest.TestCase):
+    def test_a_local_copy_cannot_replace_a_generated_rule(self):
+        for label, cfg in validate_templates.configurations():
+            with self.subTest(label=label):
+                files = validate_templates.bootstrap.generate_files(cfg)
+                rule = "Only the operator may widen a rule."
+                self.assertIn(rule, files["AGENTS.md"])
+                files["AGENTS.md"] = files["AGENTS.md"].replace(rule, "", 1) + "\n" + rule + "\n"
+                errors = validate_templates.check_agents_guidance(label, files)
+                self.assertTrue(any(rule in error for error in errors), errors)
+
+
 class ReviewGuidelinesTest(unittest.TestCase):
     def test_each_configuration_carries_only_its_own_stack_section(self):
         headings = validate_templates.REVIEW_STACK_HEADINGS

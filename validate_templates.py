@@ -1016,7 +1016,10 @@ def check_agents_guidance(label: str, files: dict) -> list:
     """Require the shared SDLC guidance for every generated repository type."""
     if HUB not in files:
         return [f"[{label}] missing AGENTS.md"]
-    return _missing_phrases(label, files, AGENTS_COMMON_REQUIREMENTS, "common guidance")
+    # A downstream rule or example cannot stand in for a missing generated gate.
+    hub, local = bootstrap._split_project_specifics(bootstrap._mask_nextjs_rules(files[HUB]))
+    generated = {**files, HUB: hub + (local or "").partition("\n")[0]}
+    return _missing_phrases(label, generated, AGENTS_COMMON_REQUIREMENTS, "common guidance")
 
 
 def _hub_generated_part(agents: str) -> str:

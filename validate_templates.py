@@ -312,6 +312,12 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Before committing, load `pull-requests`", HUB),
     ("| commit, or open, edit or merge a PR | `pull-requests` |", HUB),
     ("Use before committing", PULL_REQUESTS_SKILL),
+    ("**Standard PR or draft to ready.** Complete the change, pass affected local checks and "
+     "finish independent review where required by `AGENTS.md`.", PULL_REQUESTS_SKILL),
+    ("Preserve extra entries, breaking notes and `Release-As:` exactly.", PULL_REQUESTS_SKILL),
+    ("Use GitHub's default squash title and body with no custom message or added co-author trailer.",
+     PULL_REQUESTS_SKILL),
+    ("Verify the resulting message at the merged PR's squash SHA on the remote.", PULL_REQUESTS_SKILL),
     ("Co-Authored-By: <Tool> (<model>) <address>", PULL_REQUESTS_SKILL),
     ("Prepared with the assistance of <Tool> (<model>).", PULL_REQUESTS_SKILL),
     ("Merging a change you did not write, such as a Dependabot PR, adds no trailer.", PULL_REQUESTS_SKILL),

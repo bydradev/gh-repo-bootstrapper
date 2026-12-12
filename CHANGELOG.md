@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.2](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.1...v0.29.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* exempt routine Release Please metadata from independent review ([6940ea2](https://github.com/bydradev/gh-repo-bootstrapper/commit/6940ea24b8f4cd55b2c3158fb7bd5778b8fa139f))
+
 ## [0.29.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.0...v0.29.1) (2026-12-12)
 
 

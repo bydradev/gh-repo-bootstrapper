@@ -83,15 +83,14 @@ required, prepare the handoff and handle findings. Reviewers use
 `review-guidelines`. Only the stack section varies. Add repository rules
 under `### Code review rules` in `## Project specifics`.
 
-The reviewer runs as a separate agent,
-`.claude/agents/fresh-eyes-reviewer.md` and
-`.opencode/agents/fresh-eyes-reviewer.md`, and both load the
-`review-guidelines` skill, or its base branch copy when the change under
-review edits it (the head copy on a first adoption, when there is none).
-If the base copy cannot be read or its absence confirmed, stop and request
-it. Neither gets a built-in edit tool. The implementer
-starts it for a fresh-eyes review, or a person starts it on a branch or pull
-request.
+Another person or agent reviews the work. A separate agent can use the
+same harness and model as the implementer. Cross-family review is optional.
+
+The supplied reviewers, `.claude/agents/fresh-eyes-reviewer.md` and
+`.opencode/agents/fresh-eyes-reviewer.md`, have no built-in edit tool.
+Both load `review-guidelines` from the base branch when the change edits
+it. Use the head copy only on confirmed absence. Stop on read errors.
+The implementer or a person can request a review of a branch or PR.
 
 ### The OpenCode reviewer
 

@@ -2,7 +2,7 @@
 name: pull-requests
 description: Use before committing or preparing, opening, editing, readying, unblocking or merging a PR. Covers attribution and Release Please.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=5e00076b074395487f7d70519b907567fcfdffffb9c46197c3507758ccc1addc -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=0c259358c1a4d6f3a175077781ede4134ee6b73dc7f27838ad8a1247960681e4 -->
 
 # Commits and pull requests
 
@@ -73,9 +73,10 @@ Tool addresses are Codex `noreply@openai.com`, Antigravity CLI
 
 ## Squash merges
 
-First apply *GitHub operations* in `AGENTS.md`. Check the current head,
-required checks, reviews, conversations and any operator conditions. Stop
-if the head changed until you verify the new revision.
+First apply *GitHub operations* in `AGENTS.md`. For bot PRs, apply
+`fresh-eyes-review` before merging. Check the current head, required checks,
+reviews, conversations and any operator conditions. Stop if the head
+changed until you verify the new revision.
 
 - **Standard.** Supply the PR title as subject and a nonempty message.
   Include PR prose, extra entries at column zero separated by blank lines,

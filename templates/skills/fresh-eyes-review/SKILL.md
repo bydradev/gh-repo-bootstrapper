@@ -8,10 +8,17 @@ description: Use before completing substantial work, readying a branch or PR for
 ## When review is required
 
 Treat behaviour, interfaces, data, migrations, dependencies, permissions,
-CI, release, generated output and agent rules as substantial. Include
-cross-cutting edits and any change with uncertain impact. Only isolated,
-low-risk edits such as typo fixes can skip independent review, and only
-where repository rules allow it.
+CI, releases, generated output and agent rules as substantial. Include
+cross-cutting edits and any change with uncertain impact.
+
+- Dependabot PRs always require independent review.
+- For Release Please, verify the bot author and full diff. Check the
+  proposed version, changelog, scope and release consequences yourself.
+  Only routine Release Please PRs containing exclusively generated release
+  metadata are exempt from independent review. Require review if unsure.
+  All other checks and authorization requirements still apply.
+- For other work, only isolated, low-risk edits such as typo fixes can
+  skip independent review, and only where repository rules allow it.
 
 Use another agent or person. Review each substantial phase and the whole
 change before completion or PR readiness. One review covers both for the

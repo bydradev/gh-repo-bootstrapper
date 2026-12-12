@@ -72,9 +72,10 @@ Tool addresses are Codex `noreply@openai.com`, Antigravity CLI
 
 ## Squash merges
 
-First apply *GitHub operations* in `AGENTS.md`. Check the current head,
-required checks, reviews, conversations and any operator conditions. Stop
-if the head changed until you verify the new revision.
+First apply *GitHub operations* in `AGENTS.md`. For bot PRs, apply
+`fresh-eyes-review` before merging. Check the current head, required checks,
+reviews, conversations and any operator conditions. Stop if the head
+changed until you verify the new revision.
 
 - **Standard.** Supply the PR title as subject and a nonempty message.
   Include PR prose, extra entries at column zero separated by blank lines,

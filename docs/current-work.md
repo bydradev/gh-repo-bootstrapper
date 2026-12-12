@@ -16,10 +16,9 @@ rules that no test caught.
 
 ## gh-agent-kit (2026-12-12)
 
-[gh-agent-kit v0.12.1](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.12.1)
-is installed at `f10caa60c27ef818de06b524777f96f692498d7c`, as recorded in
-[the lock](../.github/gh-agent-kit.lock). The install keeps this repository's
-own issue forms (`--issue-forms=own`).
+The `ref` field in [the lock file](../.github/gh-agent-kit.lock) identifies
+the installed [gh-agent-kit](https://github.com/bydradev/gh-agent-kit) commit.
+This repository keeps its own issue forms (`--issue-forms=own`).
 
 [The settings file](../.github/gh-agent-kit.yml) enables `pr-review` in `push`
 mode, `security-scan` in `open` mode, `issue-triage` and the weekly

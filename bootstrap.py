@@ -198,6 +198,7 @@ ACTIONS_MINUTES_SECTION_DIGESTS = frozenset({
     "bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",  # current wording
 })
 UPFRONT_AUTHORIZATION_DIGESTS = frozenset({
+    "9635705dd49eb71605323b249cf08d856bc070ec016dd65436b2bda89ae317d2",  # pending conditions
     "efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",  # 0.28.0
 })
 

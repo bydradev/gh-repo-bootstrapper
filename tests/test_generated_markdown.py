@@ -1,5 +1,7 @@
 """Tests for the generated-Markdown checks in validate_templates.py."""
 
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +22,48 @@ class MarkdownBlankLinesTest(unittest.TestCase):
             validate_templates.check_markdown_blank_lines("x", files),
             ["[x] AGENTS.md:4: multiple consecutive blank lines"],
         )
+
+
+class InstructionOwnershipTest(unittest.TestCase):
+    def test_a_local_copy_cannot_replace_a_generated_rule(self):
+        for label, cfg in validate_templates.configurations():
+            with self.subTest(label=label):
+                files = validate_templates.bootstrap.generate_files(cfg)
+                rule = "Only the operator may widen a rule."
+                self.assertIn(rule, files["AGENTS.md"])
+                files["AGENTS.md"] = files["AGENTS.md"].replace(rule, "", 1) + "\n" + rule + "\n"
+                errors = validate_templates.check_agents_guidance(label, files)
+                self.assertTrue(any(rule in error for error in errors), errors)
+
+    def test_previous_guidance_remains_recognizable_on_upgrade(self):
+        # Last released normalized digests. These must survive a wording edit.
+        b = validate_templates.bootstrap
+        self.assertIn("bb0dffb1424a71cd53afa0992f361efddb2f7b6c85b443e24d072b27de4d5790",
+                      b.ACTIONS_MINUTES_SECTION_DIGESTS)
+        self.assertIn("efab96a00f1e2bb5eeb092609ee51ce10ace92c1f21d2e9764c70f3d82df4560",
+                      b.UPFRONT_AUTHORIZATION_DIGESTS)
+        self.assertIn("01804ef23f1001476cddca55e1242629a3c4913b7264351e17333204f9a17344",
+                      b.CLOUDFLARE_SECTION_DIGESTS)
+
+    def test_removing_a_decision_from_its_owner_fails_validation(self):
+        v = validate_templates
+        files = v.bootstrap.generate_files(next(cfg for name, cfg in v.configurations() if name == "simple"))
+        for path, decision in (
+            (v.HUB, "Neither issue nor PR approval authorizes merging."),
+            (v.HUB, "even as admin"),
+            (v.HUB, "Mandatory validation must run and pass."),
+            (v.HUB, "all checks if none are required"),
+            (v.PULL_REQUESTS_SKILL, "finish independent review"),
+            (v.PULL_REQUESTS_SKILL, "squash SHA on the remote"),
+            (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
+            (v._skill_path("fresh-eyes-review"), "Only confirmed absence permits the head copy."),
+        ):
+            with self.subTest(decision=decision):
+                text = " ".join(files[path].split())
+                self.assertIn(decision, text)
+                changed = {**files, path: text.replace(decision, "", 1)}
+                errors = v.check_agents_guidance("missing decision", changed)
+                self.assertTrue(any(path in e and decision in e for e in errors), errors)
 
 
 class ReviewGuidelinesTest(unittest.TestCase):
@@ -48,21 +92,57 @@ class ReviewGuidelinesTest(unittest.TestCase):
                 self.assertIn("`.agents/skills/review-guidelines/SKILL.md`", files[path])
                 self.assertIn(phrase, files[path])
                 self.assertIn("or the head copy when the base branch has none", files[path])
+                self.assertIn("If the base copy is inaccessible, stop and ask for it.", files[path])
 
     def test_cross_family_recipe_saves_the_base_copy(self):
         files = validate_templates.bootstrap.generate_files(next(
             cfg for _, cfg in validate_templates.configurations() if cfg["repo_type"] == "simple"))
-        # The phrase checks skip code fences, so pin the recipe's commands here:
-        # the base copy when the base branch has the skill, else the head copy.
-        recipe = files[validate_templates._skill_path("fresh-eyes-review")]
-        self.assertIn(
-            "if git cat-file -e <base>:.agents/skills/review-guidelines/SKILL.md 2>/dev/null; then\n"
-            "  git show <base>:.agents/skills/review-guidelines/SKILL.md\n"
-            "else\n"
-            "  cat .agents/skills/review-guidelines/SKILL.md\n"
-            "fi > <scratch>/review-guidelines.md\n",
-            recipe,
-        )
+        # Exercise the shipped handoff from a subdirectory. A relative
+        # ls-tree lookup would falsely identify an existing rule as absent.
+        skill = files[validate_templates._skill_path("fresh-eyes-review")]
+        recipe = skill.split("```sh\n", 1)[1].split("\n```", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            nested = repo / "src"
+            nested.mkdir(parents=True)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
+                    cwd=repo, text=True,
+                ).strip()
+
+            git("init", "-q")
+            git("commit", "--allow-empty", "-qm", "first")
+            first = git("rev-parse", "HEAD")
+            rules = repo / validate_templates.REVIEW_SKILL
+            rules.parent.mkdir(parents=True)
+            for revision in ("base", "head"):
+                rules.write_text(revision)
+                git("add", ".")
+                git("commit", "-qm", revision)
+            rules.write_text("uncommitted")
+            head = git("rev-parse", "HEAD")
+            for case, base, expected in (
+                ("existing", git("rev-parse", "HEAD^"), "base"),
+                ("first", first, "head"),
+                ("unavailable", "unknown-revision", None),
+            ):
+                with self.subTest(case=case):
+                    scratch = root / case
+                    scratch.mkdir()
+                    result = subprocess.run(
+                        ["sh", "-c", recipe], cwd=nested, capture_output=True, text=True,
+                        env={**os.environ, "scratch": str(scratch), "base": base, "head": head},
+                    )
+                    saved = scratch / "review-guidelines.md"
+                    if expected is None:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertFalse(saved.exists())
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(saved.read_text(), expected)
 
 
 class RunbookTest(unittest.TestCase):

@@ -5,6 +5,7 @@ description: Check this repository’s commits, GitHub drafts and final squash m
 
 # Check public content
 
+- Omit private personal details, including names.
 - Keep local, scratch and project-storage paths private. Use `/Users/you/`
   for a path example.
 - Omit session, project and thread IDs and links. The generic

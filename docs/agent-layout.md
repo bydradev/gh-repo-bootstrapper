@@ -1,17 +1,21 @@
 # Generated agent layout
 
-The generated `AGENTS.md` is a short hub. It holds the gates every agent must
-see (scope, GitHub operations, branches, commits, preservation, definition of
-done), what an agent may do without asking and when it must stop and ask, the
-type's tooling commands, a skills table, and `## Project specifics` last.
-Unless a request says otherwise, the hub counts a code change as done when its
-PR is open, required checks pass (all checks if none are required) and blocking
-review findings are resolved. Merge authority must be explicit. Before committing
-or preparing a PR, agents load `pull-requests` for subject, attribution and
-squash-message formats. Detailed procedures live in skills that load
-when they're relevant. Harnesses with skill support load them by their
-descriptions; the hub's skills table gives each one a row saying when to load
-it, for every session and for harnesses without skill support.
+Every harness starts from `AGENTS.md` (`CLAUDE.md` imports it). It holds
+the gates, stack commands and skill triggers. Load the listed skills before
+acting, including by path when the harness has no skill support.
+`## Project specifics` comes last and belongs to the repository.
+
+## Which rule applies
+
+| Situation | Decision | Owner |
+| --- | --- | --- |
+| An operator names a conditional action | Wait while pending. Ask on failure or missing proof. Act once every condition holds. | *Autonomy and escalation* |
+| A narrower local rule applies | Follow it. Ask if rules conflict or a wider exception is needed. | *When instructions and reality disagree* |
+| Opening a standard PR or leaving draft | Finish local validation and required independent review first. | `pull-requests` |
+| A check was skipped | Distinguish a satisfied status from evidence that a mandatory suite ran. Investigate and report advisory failures. | *Definition of done* and the branch protection runbook |
+| Review covered only part of the change | Request the missing coverage. A partial review cannot clear the gate. | `review-guidelines` and `fresh-eyes-review` |
+| A PR is ready | Stop there unless the operator authorized the merge. Recheck live gates before acting. | *GitHub operations* |
+| An issue tracker or review kit is installed | Follow its local rules within operator authority. Installation alone grants no new permissions. | `## Project specifics` |
 
 ## Skills
 
@@ -64,47 +68,27 @@ skill named in `## Project specifics`, which governs where it is narrower, so
 a repository keeps its own tiers, ports and test-server notes there rather
 than in `AGENTS.md`.
 
-`verify-external-claims` also covers third-party skills installed in the
-repository, committed or not, for agents to load, such as one a vendor's CLI
-installs into `.agents/skills/` with a lockfile entry, but not a skill file that
-only ships inside a dependency, such as under `node_modules/`. Agents treat such
-installed skills as vendored content: they never run a skill's own update
-instructions unasked, refresh one only in a pull request that shows the diff and
-names the upstream commit or release (pinning that commit in the lockfile when
-the install tool supports a ref), and keep corrections in `## Project specifics`,
-or in a repository-owned skill a line there points to, rather than editing the
-vendored files. A correction that holds in any repository, such as an outdated
-limit, is marked as shared and goes in every repository that vendors the skill
-at a revision that still has the error; one that reflects a single
-repository's configuration stays there. The update instructions of any other
-third-party skill, such as one installed for the user outside the repository,
-are still input to assess. A repository whose vendored skill tells agents to
-update it names that command in a stop-and-ask line there, added in the pull
-request that adds the skill. `--adopt` never updates or removes such a skill. It
-reports a `SKILL.md` that is not a symlink as `shadowed` when its `name` is a
-template skill name or cannot be read unambiguously (see
-[Checking and adopting](existing-repositories.md#checking-and-adopting)).
+`verify-external-claims` covers primary evidence, source dates and
+third-party skills. It separates installed skills from unused dependency
+files and shared upstream corrections from project rules. `--adopt` never
+updates or removes a third-party skill. See
+[Checking and adopting](existing-repositories.md#checking-and-adopting)
+for the `shadowed` check.
 
 ## Reviews
 
-Reviews are split by role. `fresh-eyes-review` is the implementer's side: when
-substantial work needs a review, what to hand the reviewer, and how to handle
-the findings of any review (reproduce each one before changing code, fix or
-dispute it by ID with evidence, and leave a P0 or P1 that is not fixed to the
-operator). `review-guidelines` is the reviewer's side, whoever started the
-review: what to read first, initial and follow-up reviews, focus areas, what
-counts as a finding, severities P0 to P3, finding IDs and statuses, the
-verdict, a report template, and checks for the repository's stack. It is one
-skill name for every type; only its stack section differs. A repository adds
-its own review rules as a `### Code review rules` subsection of
-`## Project specifics`, which the skill reads first.
+The implementer loads `fresh-eyes-review` to decide when review is
+required, prepare the handoff and handle findings. Reviewers use
+`review-guidelines`. Only the stack section varies. Add repository rules
+under `### Code review rules` in `## Project specifics`.
 
 The reviewer runs as a separate agent,
 `.claude/agents/fresh-eyes-reviewer.md` and
 `.opencode/agents/fresh-eyes-reviewer.md`, and both load the
 `review-guidelines` skill, or its base branch copy when the change under
 review edits it (the head copy on a first adoption, when there is none).
-Neither gets a built-in edit tool. The implementer
+If the base copy cannot be read or its absence confirmed, stop and request
+it. Neither gets a built-in edit tool. The implementer
 starts it for a fresh-eyes review, or a person starts it on a branch or pull
 request.
 

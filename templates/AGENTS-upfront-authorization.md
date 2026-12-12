@@ -1,5 +1,3 @@
-Where a rule in this file requires operator authorization, or says to stop
-and ask, the operator can give it up front in a request, with conditions
-(for example: merge when the checks pass, then deploy). An authorization
-covers only what it names. Act once every condition holds; if one does not,
-stop and ask.
+The operator can answer any approval or stop-and-ask rule up front. Act only
+on named actions, once every condition holds. Wait for pending conditions.
+Stop and ask if a condition fails or cannot be verified.

@@ -48,7 +48,9 @@ class GitRefusalTests(unittest.TestCase):
         bootstrap.adopt_repository(self.repo, self.files)
         # A stale copy: an earlier body under a valid stamp of its own.
         path = self.repo / SKILL
-        path.write_text(bootstrap.stamp(path.read_text().replace("# Pull requests", "# Pull requests (older)")))
+        _, body = bootstrap.read_stamp(path.read_text())
+        path.write_text(bootstrap.stamp(body + "\nEarlier guidance.\n"))
+        self.assertNotEqual(path.read_text(), self.files[SKILL])
         _git(self.repo, "add", "-A")
         _git(self.repo, "commit", "-q", "-m", "init")
 

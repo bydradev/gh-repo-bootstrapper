@@ -1,7 +1,8 @@
 
 ## Tooling
 
-Run the checks your change affects before pushing:
+Before writing code, load `local-validation-nextjs` if the installed Next.js
+guides are missing. Run affected checks before pushing.
 
 ```sh
 npm run lint          # ESLint

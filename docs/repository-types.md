@@ -114,11 +114,10 @@ Options:
   that change remote state when run outside their workflow, and any
   non-production environment.
 
-  A repository that passes the option before it has `release-deploy.yml`
-  narrows the first rule under `## Project specifics`, naming the rule about
-  merging a Release Please PR. A non-production environment adds its own
-  project-owned rule. The premise that merging a Release Please PR ships to
-  production still applies when `release-deploy.yml` is enabled.
+  Check the live release workflow and variable before merging. Without
+  `release-deploy.yml`, document any separate deployment path under
+  `## Project specifics`. A release merge still needs explicit authorization.
+  Add project rules for non-production environments.
 - `--app-dir src/app` or `--app-dir app`: replaces the generated App Router
   line, "Routes live in `app/` or `src/app/`", with one naming only that
   folder, so a repository no longer narrows it under `## Project specifics`

@@ -12,6 +12,14 @@ Find pre-push commands under `## Tooling` in
 `AGENTS.md`. For `robots.txt`, the sitemap, `noindex`, or
 canonical hostnames, load `public-site-indexing` instead.
 
+## Missing Next.js guides
+
+For an existing app, install from its lockfile and find the guides under
+the resolved `next` package. In an empty scaffold, establish the requested
+stack and dependencies first. Ask if the version or scaffold is undecided.
+If the applicable guides remain unavailable, report the blocker before
+writing application code.
+
 ## Local browser-validation constraints
 
 Keep workarounds local to the command. Leave shell profiles, OS limits, watchers,

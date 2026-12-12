@@ -14,10 +14,10 @@ The inventory, the method and the reasons for the rules no test catches are in
 17 tests were added to `tests/test_user_visible_line.py` for the title check's
 rules that no test caught.
 
-## gh-agent-kit (2026-11-30)
+## gh-agent-kit (2026-12-12)
 
-[gh-agent-kit v0.9.1](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.9.1)
-is installed at `7f7fc9f14247c12d0c4e827136cd8e3f9803ea8e`, as recorded in
+[gh-agent-kit v0.12.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.12.0)
+is installed at `684fc3398f1d37331dadd1d83b26d3ba564e9324`, as recorded in
 [the lock](../.github/gh-agent-kit.lock). The install keeps this repository's
 own issue forms (`--issue-forms=own`).
 
@@ -30,7 +30,13 @@ or updates an issue when a newer release changes the files this repository
 installs, or when the Work tracking block in `AGENTS.md` is missing or differs
 from the latest release while the lock is at or behind that release. Both the
 settings file and repository variables leave
-`KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off. The kit workflows
+`KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off: since v0.12.0
+its one job still starts on each pull request and only says the check is
+off, and a repository variable set to `off` would skip it before it takes
+a runner. Since v0.12.0,
+[`rerun-on-runner-shutdown`](../.github/workflows/rerun-on-runner-shutdown.yml)
+re-runs once a failed review, scan or triage run whose runner shut down,
+and `validate_templates.py` lists it in `KIT_WORKFLOWS`. The kit workflows
 are advisory and run alongside Codex Cloud reviews. The kit checks its
 model-generated posts with the repository's public-content checker.
 

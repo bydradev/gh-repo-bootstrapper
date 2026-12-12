@@ -31,12 +31,15 @@ installs, or when the Work tracking block in `AGENTS.md` is missing or differs
 from the latest release while the lock is at or behind that release. Both the
 settings file and repository variables leave
 `KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off: since v0.12.0
-its one job still starts on each pull request and only says the check is
-off, and a repository variable set to `off` would skip it before it takes
-a runner. Since v0.12.0,
+its one job still starts on each pull request it would check (not a
+Dependabot or Release Please one) and only says the check is off, and a
+repository variable set to `off` would skip it before it takes a runner.
+Since v0.12.0,
 [`rerun-on-runner-shutdown`](../.github/workflows/rerun-on-runner-shutdown.yml)
-re-runs once a failed review, scan or triage run whose runner shut down,
-and `validate_templates.py` lists it in `KIT_WORKFLOWS`. The kit workflows
+re-runs, once, the failed jobs of a review, scan or triage run whose
+runner shut down, when the run is still current (for a pull request, its
+head unchanged and the pull request open), and `validate_templates.py`
+lists it in `KIT_WORKFLOWS`. The kit workflows
 are advisory and run alongside Codex Cloud reviews. The kit checks its
 model-generated posts with the repository's public-content checker.
 

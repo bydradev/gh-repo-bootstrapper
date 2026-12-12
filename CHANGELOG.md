@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.0...v0.29.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* separate PR readiness from merge authority in generated agent rules ([41bfdbe](https://github.com/bydradev/gh-repo-bootstrapper/commit/41bfdbe295f251dffd4e10cbfc3c7e5c4739803b))
+
 ## [0.29.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.28.1...v0.29.0) (2026-11-30)
 
 

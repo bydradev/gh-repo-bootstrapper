@@ -391,6 +391,9 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("## Project specifics", HUB),
     ("dated status in `docs/current-work.md`", HUB),
     ("For bot PRs, apply `fresh-eyes-review` before merging.", PULL_REQUESTS_SKILL),
+    ("Use another agent or person.", _skill_path("fresh-eyes-review")),
+    ("A separate agent may use the same harness and model.", _skill_path("fresh-eyes-review")),
+    ("Optional cross-family review recipe", _skill_path("fresh-eyes-review")),
     ("Dependabot PRs always require independent review.", _skill_path("fresh-eyes-review")),
     ("verify the bot author and full diff. Check the proposed version, changelog, scope and "
      "release consequences yourself.", _skill_path("fresh-eyes-review")),

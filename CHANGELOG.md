@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.3](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.2...v0.29.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* allow independent reviewers to use the same harness and model ([cb608c3](https://github.com/bydradev/gh-repo-bootstrapper/commit/cb608c3ae2afd477f84c7ca185da77aa7ae961cb))
+
 ## [0.29.2](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.1...v0.29.2) (2026-12-12)
 
 

@@ -207,9 +207,13 @@ or later with `--issue-forms=own` as recorded in the lock.
 For operator-authorized discoveries, use Bug Report or Feature Request
 and add `needs-triage` yourself. Apply these mappings in kit skills.
 
-- Bug Report (`bug`) uses *Expected* under *What happened?* for *What should happen*.
+- Bug Report (`bug`) uses *What happened?* for *What happens* and its
+  *Expected* entry for *What should happen*.
   `validate_templates.py` checks the form's `--type` and flags against `bootstrap.py`.
-- Feature Request (`feature`) uses *Proposed behaviour* for *Acceptance criteria*.
+- Feature Request (`feature`) uses *Problem or use case* for *Outcome* and
+  *Proposed behaviour* for *Acceptance criteria*.
+- In both, use *Additional context* for references, exclusions and the
+  size or severity estimate.
 - Question keeps `question`.
 
 ### Kit workflows in validation

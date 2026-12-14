@@ -113,7 +113,8 @@ CURRENT_WORK = "docs/current-work.md"
 # file" and "Using query parameters to create a pull request", GitHub Docs,
 # checked 2026-10-19).
 PR_TEMPLATE = ".github/pull_request_template.md"
-PR_TEMPLATE_FOLDERS = (".github", "", "docs")
+SECURITY_POLICY = "SECURITY.md"
+COMMUNITY_FILE_FOLDERS = (".github", "", "docs")
 # Repository-owned Claude Code project settings. Only attribution.sessionUrl is
 # the template's: false omits the claude.ai session link (a Claude-Session
 # commit trailer and a pull request URL) that cloud and Remote Control sessions
@@ -1073,9 +1074,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--org", help="GitHub org or user (default: authenticated user)")
     vis = p.add_mutually_exclusive_group()
     vis.add_argument("--private", action="store_true",
-                     help="Make repository private (default)")
+                     help="Create a private repository (default) or check/adopt its private SECURITY.md")
     vis.add_argument("--public", action="store_true",
-                     help="Make repository public")
+                     help="Create a public repository or check/adopt its public SECURITY.md")
     p.add_argument("--postgres", action="store_true",
                    help="Add PostgreSQL 16 service to test workflow (nextjs only)")
     p.add_argument("--cloudflare-rules", action="store_true",
@@ -1865,6 +1866,13 @@ def generate_files(cfg: dict) -> dict:
             .replace("__DESTINATION_EXAMPLE__", _DESTINATION_EXAMPLES[destination])
         )
     files[README] = readme
+    # Existing checkouts are offline. Never infer visibility from a policy
+    # that may itself be out of date after a visibility change.
+    if cfg.get("private") is not None:
+        visibility = "private" if cfg["private"] else "public"
+        files[SECURITY_POLICY] = _load(f"SECURITY-{visibility}.md") + (
+            "\n## Supported versions\n\nSecurity fixes target `main`.\n"
+        )
 
     if repo_type == "nextjs":
         files[".github/workflows/release-please.yml"] = _load("release-please-nextjs.yml")
@@ -3281,7 +3289,7 @@ def _own_pr_template(repo_dir: Path) -> str | None:
     .github/PULL_REQUEST_TEMPLATE.md, is the repository's own. A file git
     ignores never reaches the default branch, so it does not count.
     """
-    for folder in PR_TEMPLATE_FOLDERS:
+    for folder in COMMUNITY_FILE_FOLDERS:
         base = repo_dir / folder
         if (folder and _symlink_in_path(repo_dir, folder)) or not base.is_dir():
             continue
@@ -3554,6 +3562,43 @@ def _carriage_return_rows(rows: list, text: str) -> list:
     return marks + named + rest
 
 
+def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
+    """Only seed a missing policy. Never shadow or rewrite a local reporting channel."""
+    for directory in COMMUNITY_FILE_FOLDERS:
+        folder = repo_dir / directory
+        if directory and _symlink_in_path(repo_dir, directory):
+            return "symlink", f"cannot check for a policy under {directory}"
+        try:
+            names = os.listdir(folder)
+        except FileNotFoundError:
+            continue
+        for name in names:
+            if name.casefold() == "security.md" and (directory or name != SECURITY_POLICY):
+                return "own", f"review the existing policy at {Path(directory) / name} by hand"
+        if not directory and SECURITY_POLICY in names:
+            break  # The root file takes precedence over docs/.
+    if _symlink_in_path(repo_dir, SECURITY_POLICY):
+        return "symlink", "a symlink at the policy path"
+    if _git_ignored(repo_dir, SECURITY_POLICY):
+        return "ignored", "ignored by git"
+    path = repo_dir / SECURITY_POLICY
+    if not path.exists():
+        return "missing", None
+    if not path.is_file():
+        return "unreadable", "expected a regular policy file"
+    actual = path.read_bytes()
+    # Support commitments and project scope belong to the repository.
+    heading = b"## Supported versions\n"
+    prefix, _, versions = actual.partition(heading)
+    support = re.split(rb"(?m)^ {0,3}#{1,2}(?:[ \t]+|$)", versions, maxsplit=1)[0]
+    reporting = expected.encode("utf-8").partition(heading)[0]
+    if not support.strip() and (actual.startswith(reporting) or actual.rstrip() == reporting.rstrip()):
+        return "own", "add a nonempty ## Supported versions section to SECURITY.md"
+    if prefix == reporting and support.strip():
+        return "same", None
+    return "own", "reporting policy differs. Verify visibility and reconcile SECURITY.md by hand"
+
+
 def compare_repository(repo_dir: Path, files: dict, links: dict = None) -> dict:
     """Per-file status of an existing repository against the rendered files."""
     report = {}
@@ -3564,9 +3609,10 @@ def compare_repository(repo_dir: Path, files: dict, links: dict = None) -> dict:
     seed_tags = {}
     for rel, expected in files.items():
         path = repo_dir / rel
-        if rel == PR_TEMPLATE:
+        if rel in (PR_TEMPLATE, SECURITY_POLICY):
             try:
-                state = _pr_template_state(repo_dir)
+                state = (_security_policy_state(repo_dir, expected) if rel == SECURITY_POLICY
+                         else _pr_template_state(repo_dir))
             except OSError as exc:
                 state = ("unreadable", f"{type(exc).__name__}: {exc.strerror or exc}")
             if state is not None:
@@ -3757,12 +3803,18 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
     return duplicates
 
 
+def _policy_notice(cfg: dict) -> None:
+    if cfg.get("private") is None:
+        print("  notice: skipping SECURITY.md. Pass --private or --public to compare the reporting policy.")
+
+
 def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
     """Print a --check report; return True when the repository is aligned."""
     print(f"\n{repo_dir} — compared with the '{cfg['repo_type']}' template")
     for notice in _existing_notices(cfg):
         if notice:
             print(f"  {notice}")
+    _policy_notice(cfg)
     aligned = True
     for rel, (status, detail) in sorted(report.items()):
         if status != "same":
@@ -4491,6 +4543,8 @@ def _adopt_file(
         finally:
             os.close(parent)
     if status == "missing":
+        if rel == SECURITY_POLICY and _security_policy_state(repo_dir, expected)[0] != "missing":
+            return ("refused", rel, "policy location changed since comparison")
         if read_stamp(expected, _is_yaml(rel))[0] is not None and _git_ignored(repo_dir, rel):
             return ("refused", rel, "ignored by git")
         problems = _undeclared_inputs(repo_dir, expected) if rel in TEMPLATE_OWNED_WORKFLOWS else []
@@ -4758,6 +4812,7 @@ def existing_repository_config(args) -> dict:
         _warn_nextjs_only(args)
     return {
         "name": existing_repository_name(repo_dir),
+        "private": True if args.private else False if args.public else None,
         "repo_dir": str(repo_dir),
         "repo_type": args.repo_type,
         "postgres": bool(args.postgres),
@@ -5529,6 +5584,7 @@ def main():
         for notice in _existing_notices(cfg):
             if notice:
                 print(f"  {notice}")
+        _policy_notice(cfg)
         def confirm(sections):
             print("\nAGENTS.md: these generated sections differ from the template and will be")
             print("replaced with its text, are retired and will be removed, or are missing and")

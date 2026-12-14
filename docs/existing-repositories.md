@@ -453,9 +453,11 @@ paths to update in the same change.
   update `.github/workflows/release-please.yml` and all three
   `templates/release-please-*.yml` copies.
 
-Run `python validate_templates.py` to verify that the shared SHAs agree. Record any
-intentional difference with the template path, both SHAs and a reason in
-`SHARED_ACTION_PIN_EXEMPTIONS` in
+Run `python validate_templates.py` to verify the pins. The bootstrapper’s
+title-check and Release Please workflows must match their stamped `simple`
+renders exactly, including pins. No exemption applies to those copies.
+For other intentional differences, record the template path, both SHAs and
+a reason in `SHARED_ACTION_PIN_EXEMPTIONS` in
 [`validate_templates.py`](../validate_templates.py).
 
 ### Narrowing a template skill

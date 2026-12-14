@@ -680,11 +680,12 @@ class ExistingRepositoryTests(unittest.TestCase):
             bootstrap.main()
         return stop.exception.code, out.getvalue()
 
-    def _assert_only_default_actions_minutes_notice(self, output):
+    def _assert_default_notices(self, output):
         notices = [line.strip() for line in output.splitlines() if line.startswith("  notice:")]
         self.assertEqual(notices, [
             "notice: ## Actions minutes is expected by default. "
-            "Pass --no-actions-minutes-rules to leave it out where it is absent."
+            "Pass --no-actions-minutes-rules to leave it out where it is absent.",
+            "notice: skipping SECURITY.md. Pass --private or --public to compare the reporting policy.",
         ])
 
     def _write_repo(self, files: dict, links: dict = None) -> None:
@@ -802,7 +803,7 @@ class ExistingRepositoryTests(unittest.TestCase):
         _git(self.repo, "commit", "-qam", "drop edited screenshot files")
         code, out = self._main(*adopt)
         self.assertEqual(code, 1, out)
-        self._assert_only_default_actions_minutes_notice(out)
+        self._assert_default_notices(out)
         self.assertIn("refused  AGENTS.md", out)
         self.assertIn("## Definition of done; ## Skills", out)
         self.assertIn("Nothing was changed.", out)
@@ -835,7 +836,7 @@ class ExistingRepositoryTests(unittest.TestCase):
                 self._write_repo({**files, rel: text}, bootstrap._links_for_files(files))
                 code, out = self._main("--adopt", str(self.repo), "--type", "nextjs", "--non-interactive")
                 self.assertEqual(code, 0, out)
-                self._assert_only_default_actions_minutes_notice(out)
+                self._assert_default_notices(out)
                 self.assertIn("Nothing was changed.", out)
                 self.assertEqual((self.repo / rel).read_text(), text)
                 for other in (skill, doc, ".claude/skills/screenshot-review"):
@@ -850,7 +851,7 @@ class ExistingRepositoryTests(unittest.TestCase):
         code, out = self._main("--adopt", str(self.repo), "--type", "nextjs", "--non-interactive",
                                "--replace-generated-sections")
         self.assertEqual(code, 0, out)
-        self._assert_only_default_actions_minutes_notice(out)
+        self._assert_default_notices(out)
         self.assertNotIn("screenshot-review", out)
         for rel in (*bootstrap.SCREENSHOT_FILES, ".claude/skills/screenshot-review"):
             self.assertFalse(os.path.lexists(self.repo / rel), rel)
@@ -867,7 +868,7 @@ class ExistingRepositoryTests(unittest.TestCase):
         code, out = self._main("--adopt", str(self.repo), "--type", "nextjs", "--screenshots",
                                "--non-interactive", "--replace-generated-sections")
         self.assertEqual(code, 0, out)
-        self._assert_only_default_actions_minutes_notice(out)
+        self._assert_default_notices(out)
         expected = _render("nextjs", screenshots=True)
         for rel in bootstrap.SCREENSHOT_FILES:
             self.assertIn(f"wrote    {rel}", out)
@@ -1148,7 +1149,7 @@ land, push it.
             with self.subTest(command=command, explicit_opt_in=True):
                 code, out = self._main(command, str(self.repo), *args, "--actions-minutes-rules")
                 self.assertEqual(code, 0, out)
-                self._assert_only_default_actions_minutes_notice(out)
+                self._assert_default_notices(out)
                 self.assertEqual(hub.read_bytes(), installed)
 
     def test_actions_minutes_detection_ignores_symlinks_and_own_subsections(self):

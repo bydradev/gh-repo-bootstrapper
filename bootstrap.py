@@ -3777,12 +3777,18 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
     return duplicates
 
 
+def _policy_notice(cfg: dict) -> None:
+    if cfg.get("private") is None:
+        print("  Skipping SECURITY.md. Pass --private or --public to compare the reporting policy.")
+
+
 def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
     """Print a --check report; return True when the repository is aligned."""
     print(f"\n{repo_dir} — compared with the '{cfg['repo_type']}' template")
     for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
         if notice:
             print(f"  {notice}")
+    _policy_notice(cfg)
     aligned = True
     for rel, (status, detail) in sorted(report.items()):
         if status != "same":
@@ -5495,8 +5501,6 @@ def main():
         if not shutil.which("git"):
             _die("git not found — --check and --adopt need git; install it and try again")
         cfg = existing_repository_config(args)
-        if cfg["private"] is None:
-            print("Skipping SECURITY.md. Pass --private or --public to compare the reporting policy.", file=sys.stderr)
         repo_dir = Path(cfg["repo_dir"])
         files = generate_files(cfg)
         if args.check:
@@ -5513,6 +5517,7 @@ def main():
         for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
             if notice:
                 print(f"  {notice}")
+        _policy_notice(cfg)
         def confirm(sections):
             print("\nAGENTS.md: these generated sections differ from the template and will be")
             print("replaced with its text, are retired and will be removed, or are missing and")

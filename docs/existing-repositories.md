@@ -312,6 +312,21 @@ settings: `--adopt` writes it only when it is missing, and keeps an existing
 file byte for byte, even when `attribution.sessionUrl` is not `false`; set
 that key by hand. A symlink in its path, or a path git ignores, is refused.
 
+### Weekly baseline runner
+
+For `nextjs`, `--check` and `--adopt` default to `ubuntu-slim` for the weekly
+baseline review. To keep or select `ubuntu-latest`, commit a regular file
+named `.github/baseline-review-runner` containing only `ubuntu-latest` on
+one line. Run `--check` and then `--adopt` with the usual options. A matching
+stamped workflow already on that runner needs no rewrite. Review the diff
+and commit any workflow change on the same branch.
+
+The repository owns the setting. A symlink in its path, an uncommitted
+change or an invalid value stops both commands before adoption. To restore
+the default, commit removal of the file or set it to `ubuntu-slim` and
+commit it. Repeat the check and adoption. Neither option accepts hand
+edits to `baseline-review.yml` or changes the runner for any other job.
+
 ### Prettier and actionlint
 
 A `nextjs` repository's `.prettierignore` lists the three template-owned
@@ -323,7 +338,7 @@ differently between releases (patch releases included;
 and `test.yml` stay formatted.
 
 The template's `pr-title-check.yml`, `release-please.yml` and
-`baseline-review.yml` run on `ubuntu-slim`, a label actionlint knows from
+`baseline-review.yml` default to `ubuntu-slim`, a label actionlint knows from
 1.7.9.
 
 The template's `release-please.yml` sets `concurrency.queue: max` (on its
@@ -433,8 +448,7 @@ paths to update in the same change.
 
 - For the title-check bump in [#313](https://github.com/bydradev/gh-repo-bootstrapper/pull/313),
   update `.github/workflows/pr-title-check.yml` and `templates/pr-title-check.yml`
-  so they remain byte-identical. Verify with
-  `cmp .github/workflows/pr-title-check.yml templates/pr-title-check.yml`.
+  together. The workflow must match the generated copy, including the stamp.
 - For the Release Please App token bump in [#314](https://github.com/bydradev/gh-repo-bootstrapper/pull/314),
   update `.github/workflows/release-please.yml` and all three
   `templates/release-please-*.yml` copies.

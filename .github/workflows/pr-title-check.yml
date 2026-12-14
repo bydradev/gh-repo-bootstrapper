@@ -1,3 +1,4 @@
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=dd0a9ef7cc4e01d53f5f82031c4a2333d0e13e5a5aff3c77365530dd78aff257
 name: pr-title-check
 
 on:

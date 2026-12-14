@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+import bootstrap
 import validate_templates
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -548,9 +549,12 @@ class UserVisibleLineTests(unittest.TestCase):
 
 
 class OwnTitleCheckTests(unittest.TestCase):
-    def test_this_repository_runs_the_template_title_check(self):
-        own = ROOT / ".github" / "workflows" / "pr-title-check.yml"
-        self.assertEqual(own.read_text(), TEMPLATE.read_text())
+    def test_this_repository_runs_both_generated_workflows_verbatim(self):
+        rendered = bootstrap.generate_files(dict(validate_templates.OWN_COPY_CONFIG))
+        for name in ("pr-title-check.yml", "release-please.yml"):
+            path = f".github/workflows/{name}"
+            self.assertEqual((ROOT / path).read_bytes(), rendered[path].encode())
+            self.assertTrue(bootstrap.stamp_is_valid(rendered[path], True))
 
 
 class UserVisibleStepCheckTests(unittest.TestCase):

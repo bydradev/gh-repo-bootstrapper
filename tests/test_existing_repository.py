@@ -886,6 +886,84 @@ class ExistingRepositoryTests(unittest.TestCase):
                 bootstrap.build_parser().parse_args(["--check", str(self.repo), "--type", "nextjs", *args]))
         return cfg, out.getvalue()
 
+    def test_baseline_runner_opt_in_recognises_the_earlier_stamp_and_keeps_pins(self):
+        marker = ".github/baseline-review-runner"
+        rel = ".github/workflows/baseline-review.yml"
+        files = _render("nextjs")
+        self.assertNotIn(marker, files)
+        self.assertIn("runs-on: ubuntu-slim", files[rel])
+        self.assertEqual(bootstrap.generate_files(self._nextjs_config()[0]), files)
+
+        # Simulate a repository whose action pins have moved independently.
+        files[rel] = re.sub(r"actions/setup-node@\w+ # [^\n]+", "actions/setup-node@my-pin", files[rel])
+        self._write_repo({**files, marker: "ubuntu-latest\n"})
+        cfg = self._nextjs_config()[0]
+        expected = bootstrap.generate_files(cfg)
+        self.assertIn(marker, " ".join(filter(None, bootstrap._existing_notices(cfg))))
+        self.assertEqual([path for path in files if files[path] != expected[path]], [rel])
+        self.assertNotIn(marker, expected)
+        self.assertIn("runs-on: ubuntu-latest", expected[rel])
+        # v0.24.0, before the move to slim. The stamp ignores action pins.
+        self.assertIn("sha256=ed5dc97eff70c9bd64f0a3e1edf36ca5312414c8984584482d3cf29828c9d40a", expected[rel])
+        self.assertEqual(bootstrap.compare_repository(self.repo, expected)[rel][0], "stale")
+        bootstrap.adopt_repository(self.repo, expected)
+        actual = (self.repo / rel).read_text()
+        self.assertTrue(bootstrap.stamp_is_valid(actual, True))
+        self.assertIn("actions/setup-node@my-pin", actual)
+        self.assertEqual(bootstrap.compare_repository(self.repo, expected)[rel][0], "same")
+        self.assertEqual(bootstrap.adopt_repository(self.repo, expected), [])
+        self.assertEqual((self.repo / marker).read_text(), "ubuntu-latest\n")
+        self._write(marker, "ubuntu-slim")
+        self._commit_all()
+        self.assertEqual(bootstrap.generate_files(self._nextjs_config()[0]), _render("nextjs"))
+        self.assertEqual(bootstrap.compare_repository(self.repo, _render("nextjs"))[rel][0], "stale")
+
+    def test_runner_setting_never_excuses_edits_to_the_workflow(self):
+        rel = bootstrap.NEXTJS_BASELINE_REVIEW_WORKFLOW
+        self._write(bootstrap.NEXTJS_BASELINE_RUNNER, "ubuntu-latest")
+        edited = _render("nextjs")[rel].replace("runs-on: ubuntu-slim", "runs-on: ubuntu-latest")
+        self._write(rel, edited)
+        self._commit_all()
+        expected = {rel: bootstrap.generate_files(self._nextjs_config()[0])[rel]}
+        self.assertEqual(bootstrap.compare_repository(self.repo, expected)[rel][0], "local-modified")
+        self.assertEqual(bootstrap.adopt_repository(self.repo, expected)[0][0], "refused")
+        self.assertEqual((self.repo / rel).read_text(), edited)
+
+    def test_invalid_runner_aborts_before_any_writes(self):
+        marker = bootstrap.NEXTJS_BASELINE_RUNNER
+
+        def refused():
+            for command in ("--check", "--adopt"):
+                args = ["bootstrap.py", command, str(self.repo), "--type", "nextjs"]
+                err = io.StringIO()
+                with unittest.mock.patch.object(sys, "argv", args), contextlib.redirect_stderr(err), \
+                        self.assertRaises(SystemExit) as caught:
+                    bootstrap.main()
+                self.assertEqual(caught.exception.code, 1)
+                self.assertIn(marker, err.getvalue())
+                self.assertFalse((self.repo / "AGENTS.md").exists())
+
+        self._write(marker, "ubuntu-latest\n")
+        refused()  # untracked
+        self._commit_all()
+        self._write(marker, "ubuntu-slim\n")
+        refused()  # uncommitted
+        (self.repo / marker).unlink()
+        refused()  # uncommitted deletion
+        for invalid in ("self-hosted", "ubuntu-latest\nmore", " ubuntu-slim", ""):
+            self._write(marker, invalid)
+            self._commit_all()
+            refused()
+        (self.repo / marker).unlink()
+        (self.repo / marker).symlink_to("missing")
+        refused()
+        (self.repo / ".github").rename(self.repo / "other")
+        (self.repo / ".github").symlink_to("other", target_is_directory=True)
+        refused()
+        args = bootstrap.build_parser().parse_args(["--check", str(self.repo), "--type", "simple"])
+        self.assertNotIn(bootstrap.NEXTJS_BASELINE_REVIEW_WORKFLOW,
+                         bootstrap.generate_files(bootstrap.existing_repository_config(args)))
+
     def test_existing_repository_config_keeps_generated_cloudflare_rules_and_app_dir(self):
         rules = bootstrap.generate_files(
             {"name": "sample", "repo_type": "nextjs", "postgres": False, "scheme": "App", "screenshots": False,

@@ -80,7 +80,8 @@ Full CI pipeline for Next.js applications.
   `release-please.yml` runs the same on an ordinary push to `main`, and every
   Playwright project on the Release Please merge (or a manual dispatch)
 - `test.yml`: reusable suite (enforced production advisory audit and baseline verification, lint, format check, typecheck, unit tests, production build, Playwright e2e)
-- `baseline-review.yml`: weekly, non-blocking summary of advisory review dates and Dependabot/document parity
+- `baseline-review.yml`: weekly, non-blocking summary of advisory review dates and Dependabot/document parity.
+  Existing repositories can [choose the runner](existing-repositories.md#weekly-baseline-runner)
 - `dependabot.yml`: weekly npm + GitHub Actions updates
 - `.nvmrc`, `.npmrc`, `.prettierrc.json`, `.prettierignore` (which keeps Prettier off
   the three template-owned workflows); `.nvmrc` names Node 24, in Maintenance

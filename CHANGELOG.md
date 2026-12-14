@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.30.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.3...v0.30.0) (2026-12-14)
+
+
+### Features
+
+* generate security policies by repository visibility ([142e6f5](https://github.com/bydradev/gh-repo-bootstrapper/commit/142e6f53eb1ca28b504bc9970e35a6e10e39fafb))
+* respect the repository's weekly baseline runner during adoption ([47c086b](https://github.com/bydradev/gh-repo-bootstrapper/commit/47c086bda643cce76b05c1010b9ee49b61fe9622))
+
+
+### Bug Fixes
+
+* align setup-node pins in generated Next.js workflows ([d34e43c](https://github.com/bydradev/gh-repo-bootstrapper/commit/d34e43c833f381a3c9afafb40aad7a141271c52c))
+
 ## [0.29.3](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.2...v0.29.3) (2026-12-13)
 
 

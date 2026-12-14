@@ -76,3 +76,14 @@ def test_empty_supported_versions_needs_review(tmp_path, gap):
     policy_text = files[rel].split("## Supported versions")[0]
     (tmp_path / rel).write_text(policy_text + "## Supported versions\n" + gap + "## Scope\n\nApp only.\n")
     assert bootstrap.compare_repository(tmp_path, files)[rel][0] == "own"
+
+
+def test_skipped_policy_uses_normal_notice_output(capsys):
+    bootstrap._policy_notice({"private": None})
+    output = capsys.readouterr()
+    assert output.out.startswith("  notice: skipping SECURITY.md")
+    assert "--private" in output.out and "--public" in output.out
+    assert not output.err
+    for visibility in (True, False):
+        bootstrap._policy_notice({"private": visibility})
+    assert not capsys.readouterr().out

@@ -3779,7 +3779,7 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
 
 def _policy_notice(cfg: dict) -> None:
     if cfg.get("private") is None:
-        print("  Skipping SECURITY.md. Pass --private or --public to compare the reporting policy.")
+        print("  notice: skipping SECURITY.md. Pass --private or --public to compare the reporting policy.")
 
 
 def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:

@@ -52,7 +52,7 @@ body:
     attributes:
       label: Steps to reproduce
       description: |
-        Include the command you ran. **Redact anything sensitive.** Org names are usually fine, but drop tokens, real repo names you don't want public, and never paste the Release Please App key or client ID.
+        Include the command you ran. Say whether you passed `--private`, `--public` or neither. **Redact sensitive details**, including tokens and private names. Never paste the Release Please App key or client ID.
       placeholder: |
         1. ./bootstrap.py --name my-app --type swift --scheme MyApp --org acme --dry-run
         2. ...

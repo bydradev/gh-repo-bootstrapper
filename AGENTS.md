@@ -133,9 +133,8 @@ merging. Never bypass or weaken the checker.
 
 ### Maintainer workflow guidance
 
-This file is for the maintainer and the agents working for them; outside
-contributors follow its commit and PR conventions and
-[`CONTRIBUTING.md`](CONTRIBUTING.md).
+Maintainers and their agents follow this file. Outside contributors follow
+its commit and PR conventions and [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ### Tooling
 
@@ -202,20 +201,16 @@ installation* in `bydradev/gh-agent-kit`'s `docs/setup.md` at the `ref` in
 
 ### Issue forms
 
-This repository keeps its own issue forms (Bug Report, Feature Request and
-Question). The kit is installed with `--issue-forms=own`, which the lock
-records, so an install leaves `.github/ISSUE_TEMPLATE/` alone; never install
-from a kit release before v0.3.0, which ignores it.
+Keep `.github/ISSUE_TEMPLATE/` repository-owned. Install only kit v0.3.0
+or later with `--issue-forms=own` as recorded in the lock.
 
-- When the operator authorizes filing discovered work, use the Bug Report
-  or Feature Request form and add `needs-triage`. Neither form applies it.
-- Where the kit's skills read *Acceptance criteria*, read a Feature
-  Request's *Proposed behaviour*; for the kit Bug form's *What should
-  happen*, the *Expected* part of a Bug Report's *What happened?*.
-- The Bug Report and Feature Request forms apply `bug` and `feature`; a
-  Question keeps `question`.
-- The Bug Report form asks for the `--type` and flags, which
-  `validate_templates.py` checks against `bootstrap.py`.
+For operator-authorized discoveries, use Bug Report or Feature Request
+and add `needs-triage` yourself. Apply these mappings in kit skills.
+
+- Bug Report (`bug`) uses *Expected* under *What happened?* for *What should happen*.
+  `validate_templates.py` checks the form's `--type` and flags against `bootstrap.py`.
+- Feature Request (`feature`) uses *Proposed behaviour* for *Acceptance criteria*.
+- Question keeps `question`.
 
 ### Kit workflows in validation
 

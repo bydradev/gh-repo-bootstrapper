@@ -1,4 +1,4 @@
-Repository-specific security focus for gh-repo-bootstrapper:
+# Security review
 
 - Keep private personal details out of public content. Check for claude.ai links other
   than `https://claude.ai/code`, a `Claude-Session:` trailer, an email

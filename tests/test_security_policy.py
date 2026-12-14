@@ -67,3 +67,12 @@ def test_existing_checkout_requires_visibility_for_policy(tmp_path, flag, privat
         cfg = bootstrap.existing_repository_config(args)
         assert cfg["private"] is private
         assert ("SECURITY.md" in bootstrap.generate_files(cfg)) == (private is not None)
+
+
+@pytest.mark.parametrize("gap", ["", "\n"])
+def test_empty_supported_versions_needs_review(tmp_path, gap):
+    files = policy(True)
+    rel = "SECURITY.md"
+    policy_text = files[rel].split("## Supported versions")[0]
+    (tmp_path / rel).write_text(policy_text + "## Supported versions\n" + gap + "## Scope\n\nApp only.\n")
+    assert bootstrap.compare_repository(tmp_path, files)[rel][0] == "own"

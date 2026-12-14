@@ -3567,7 +3567,8 @@ def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
     # Support commitments and project scope belong to the repository.
     heading = b"## Supported versions\n"
     prefix, _, versions = actual.partition(heading)
-    if prefix == expected.encode("utf-8").partition(heading)[0] and versions.partition(b"\n## ")[0].strip():
+    support = re.split(rb"(?m)^ {0,3}#{1,2}(?:[ \t]+|$)", versions, maxsplit=1)[0]
+    if prefix == expected.encode("utf-8").partition(heading)[0] and support.strip():
         return "same", None
     return "own", "reporting policy differs. Verify visibility and reconcile SECURITY.md by hand"
 

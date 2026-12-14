@@ -1,6 +1,7 @@
 # Repository types
 
-Every type gets a type-specific `README.md` starter, `AGENTS.md` and
+Every type gets a root `SECURITY.md` with reporting instructions for the
+chosen visibility, a type-specific `README.md` starter, `AGENTS.md` and
 `CLAUDE.md` (contribution guidance), `docs/current-work.md` (dated status),
 `.github/pull_request_template.md` (asks for the `User-visible:` line),
 `.claude/settings.json` (sets `attribution.sessionUrl` to `false`, so Claude

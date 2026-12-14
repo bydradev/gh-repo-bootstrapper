@@ -113,7 +113,7 @@ CURRENT_WORK = "docs/current-work.md"
 # checked 2026-10-19).
 PR_TEMPLATE = ".github/pull_request_template.md"
 SECURITY_POLICY = "SECURITY.md"
-PR_TEMPLATE_FOLDERS = (".github", "", "docs")
+COMMUNITY_FILE_FOLDERS = (".github", "", "docs")
 # Repository-owned Claude Code project settings. Only attribution.sessionUrl is
 # the template's: false omits the claude.ai session link (a Claude-Session
 # commit trailer and a pull request URL) that cloud and Remote Control sessions
@@ -3268,7 +3268,7 @@ def _own_pr_template(repo_dir: Path) -> str | None:
     .github/PULL_REQUEST_TEMPLATE.md, is the repository's own. A file git
     ignores never reaches the default branch, so it does not count.
     """
-    for folder in PR_TEMPLATE_FOLDERS:
+    for folder in COMMUNITY_FILE_FOLDERS:
         base = repo_dir / folder
         if (folder and _symlink_in_path(repo_dir, folder)) or not base.is_dir():
             continue
@@ -3543,7 +3543,7 @@ def _carriage_return_rows(rows: list, text: str) -> list:
 
 def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
     """Only seed a missing policy. Never shadow or rewrite a local reporting channel."""
-    for directory in (".github", "docs", ""):
+    for directory in COMMUNITY_FILE_FOLDERS:
         folder = repo_dir / directory
         if directory and _symlink_in_path(repo_dir, directory):
             return "symlink", f"cannot check for a policy under {directory}"
@@ -3554,6 +3554,8 @@ def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
         for name in names:
             if name.casefold() == "security.md" and (directory or name != SECURITY_POLICY):
                 return "own", f"review the existing policy at {Path(directory) / name} by hand"
+        if not directory and SECURITY_POLICY in names:
+            break  # The root file takes precedence over docs/.
     if _symlink_in_path(repo_dir, SECURITY_POLICY):
         return "symlink", "a symlink at the policy path"
     if _git_ignored(repo_dir, SECURITY_POLICY):
@@ -3568,7 +3570,10 @@ def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
     heading = b"## Supported versions\n"
     prefix, _, versions = actual.partition(heading)
     support = re.split(rb"(?m)^ {0,3}#{1,2}(?:[ \t]+|$)", versions, maxsplit=1)[0]
-    if prefix == expected.encode("utf-8").partition(heading)[0] and support.strip():
+    reporting = expected.encode("utf-8").partition(heading)[0]
+    if not support.strip() and prefix.rstrip() == reporting.rstrip():
+        return "own", "add a nonempty ## Supported versions section to SECURITY.md"
+    if prefix == reporting and support.strip():
         return "same", None
     return "own", "reporting policy differs. Verify visibility and reconcile SECURITY.md by hand"
 

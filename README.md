@@ -152,7 +152,8 @@ Every type includes the Actions minutes rules by default. Pass
 | `rust` | crates and workspaces | `cargo fmt --check`, clippy, `cargo test` | none |
 | `simple` | scripts, docs, anything without a test suite | none: Release Please only | none |
 
-Every type also gets a README starter, `AGENTS.md` and `CLAUDE.md`, the
+Every type gets a `SECURITY.md` with reporting instructions for the chosen
+visibility. It also gets a README starter, `AGENTS.md` and `CLAUDE.md`, the
 agent skills, `docs/current-work.md`, a pull request template,
 `.claude/settings.json` (session links off), the PR title check, Release
 Please and Dependabot. The bootstrapper does not create the

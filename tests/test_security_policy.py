@@ -75,7 +75,34 @@ def test_empty_supported_versions_needs_review(tmp_path, gap):
     rel = "SECURITY.md"
     policy_text = files[rel].split("## Supported versions")[0]
     (tmp_path / rel).write_text(policy_text + "## Supported versions\n" + gap + "## Scope\n\nApp only.\n")
-    assert bootstrap.compare_repository(tmp_path, files)[rel][0] == "own"
+    state, detail = bootstrap.compare_repository(tmp_path, files)[rel]
+    assert state == "own" and "Supported versions" in detail
+
+
+def test_missing_support_heading_needs_review(tmp_path):
+    files = policy(True)
+    rel = "SECURITY.md"
+    (tmp_path / rel).write_text(files[rel].split("## Supported versions")[0].rstrip() + "\n")
+    state, detail = bootstrap.compare_repository(tmp_path, files)[rel]
+    assert state == "own" and "Supported versions" in detail
+
+
+def test_policy_precedence_and_no_shadowing(tmp_path):
+    files = policy(True)
+    rel = "SECURITY.md"
+    docs = tmp_path / "docs" / rel
+    docs.parent.mkdir()
+    docs.write_text("Local policy\n")
+    assert "docs/SECURITY.md" in bootstrap.compare_repository(tmp_path, files)[rel][1]
+    root = tmp_path / rel
+    root.write_text(files[rel])
+    assert bootstrap.compare_repository(tmp_path, files)[rel][0] == "same"
+    override = tmp_path / ".github" / rel
+    override.parent.mkdir()
+    override.write_text("Other policy\n")
+    assert ".github/SECURITY.md" in bootstrap.compare_repository(tmp_path, files)[rel][1]
+    assert bootstrap.adopt_repository(tmp_path, files)[0][0] == "kept"
+    assert (root.read_text(), docs.read_text(), override.read_text()) == (files[rel], "Local policy\n", "Other policy\n")
 
 
 def test_skipped_policy_uses_normal_notice_output(capsys):

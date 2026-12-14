@@ -32,9 +32,11 @@ announce that they skip the policy. Neither command changes visibility.
   reporting. Verify that it is enabled separately. If the option is missing,
   ask for a private channel without sharing details.
 
-`--check` compares the reporting section. `--adopt` adds a missing file
-but leaves existing policies for manual review, including those under
-`.github/` or `docs/`. To update or switch visibility, copy the reporting
+The commands follow GitHub’s [policy lookup order](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
+(checked 2026-12-14). They look in `.github/`, the root, then `docs/`.
+`--check` compares a root policy and flags alternate locations for manual
+review. `--adopt` only adds a policy if none exists.
+To update or switch visibility, copy the reporting
 section from [the public template](../templates/SECURITY-public.md) or
 [the private template](../templates/SECURITY-private.md). Keep
 `## Supported versions` and the sections below it for local commitments

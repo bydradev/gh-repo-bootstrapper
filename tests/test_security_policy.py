@@ -79,10 +79,11 @@ def test_empty_supported_versions_needs_review(tmp_path, gap):
     assert state == "own" and "Supported versions" in detail
 
 
-def test_missing_support_heading_needs_review(tmp_path):
+@pytest.mark.parametrize("suffix", ["", "\n## Scope\n\nApp only.\n", "\n## Supported versions"])
+def test_missing_support_heading_needs_review(tmp_path, suffix):
     files = policy(True)
     rel = "SECURITY.md"
-    (tmp_path / rel).write_text(files[rel].split("## Supported versions")[0].rstrip() + "\n")
+    (tmp_path / rel).write_text(files[rel].split("## Supported versions")[0].rstrip() + "\n" + suffix)
     state, detail = bootstrap.compare_repository(tmp_path, files)[rel]
     assert state == "own" and "Supported versions" in detail
 

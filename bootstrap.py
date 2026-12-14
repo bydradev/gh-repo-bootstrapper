@@ -3571,7 +3571,7 @@ def _security_policy_state(repo_dir: Path, expected: str) -> tuple:
     prefix, _, versions = actual.partition(heading)
     support = re.split(rb"(?m)^ {0,3}#{1,2}(?:[ \t]+|$)", versions, maxsplit=1)[0]
     reporting = expected.encode("utf-8").partition(heading)[0]
-    if not support.strip() and prefix.rstrip() == reporting.rstrip():
+    if not support.strip() and (actual.startswith(reporting) or actual.rstrip() == reporting.rstrip()):
         return "own", "add a nonempty ## Supported versions section to SECURITY.md"
     if prefix == reporting and support.strip():
         return "same", None

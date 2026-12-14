@@ -11,6 +11,7 @@ import shutil
 import unittest
 from pathlib import Path
 
+import bootstrap
 import test_user_visible_line as base
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -271,7 +272,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
 
     def test_both_copies_of_the_workflow_carry_the_check(self):
         template = (ROOT / "templates" / "pr-title-check.yml").read_bytes()
-        self.assertEqual((ROOT / ".github" / "workflows" / "pr-title-check.yml").read_bytes(), template)
+        stamped = bootstrap.stamp(template.decode(), is_yaml=True, template="pr-title-check.yml")
+        self.assertEqual((ROOT / ".github" / "workflows" / "pr-title-check.yml").read_bytes(), stamped.encode())
         self.assertIn(b'CO_AUTHORS = "\\n\\n---------\\n\\nCo-authored-by: A <a@example.com>"', template)
 
 

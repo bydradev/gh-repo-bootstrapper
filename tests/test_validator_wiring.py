@@ -174,6 +174,7 @@ class OwnTemplateCopyTests(unittest.TestCase):
     COVERED = (
         "AGENTS.md", "CLAUDE.md", ".agents/skills/x/SKILL.md", ".claude/skills/x",
         ".claude/agents/x.md", ".opencode/agents/x.md",
+        ".github/workflows/pr-title-check.yml", ".github/workflows/release-please.yml",
     )
     FAILING = (
         "stale", "local-modified", "missing", "differs", "orphaned", "dangling", "other-type",
@@ -183,6 +184,10 @@ class OwnTemplateCopyTests(unittest.TestCase):
     def _check(self, report):
         with patch.object(validate_templates.bootstrap, "compare_repository", return_value=report), \
                 tempfile.TemporaryDirectory() as tmp:
+            files = validate_templates.bootstrap.generate_files(dict(validate_templates.OWN_COPY_CONFIG))
+            for rel in validate_templates.OWN_COPY_WORKFLOWS:
+                (Path(tmp) / rel).parent.mkdir(parents=True, exist_ok=True)
+                (Path(tmp) / rel).write_text(files[rel])
             return validate_templates.check_own_template_copies("t", Path(tmp))
 
     def test_main_checks_the_validator_s_own_directory(self):
@@ -212,9 +217,20 @@ class OwnTemplateCopyTests(unittest.TestCase):
                         errors[0],
                     )
 
-    def test_files_outside_the_agent_files_are_not_checked(self):
-        for rel in ("README.md", ".github/workflows/pr-title-check.yml", "docs/current-work.md", "(--type)"):
+    def test_repo_owned_files_are_not_checked(self):
+        for rel in ("README.md", ".github/workflows/validate.yml", "docs/current-work.md", "(--type)"):
             self.assertEqual(self._check({rel: ("local-modified", None)}), [], rel)
+
+    def test_pin_only_difference_in_own_workflows_fails(self):
+        files = validate_templates.bootstrap.generate_files(dict(validate_templates.OWN_COPY_CONFIG))
+        with tempfile.TemporaryDirectory() as tmp:
+            for rel in validate_templates.OWN_COPY_WORKFLOWS:
+                path = Path(tmp) / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(re.sub(r"@[a-f0-9]{40}", "@old", files[rel], count=1))
+            errors = validate_templates.check_own_template_copies("t", Path(tmp))
+            for rel in validate_templates.OWN_COPY_WORKFLOWS:
+                self.assertIn(f"[t] {rel} must match the stamped render, including action pins", errors)
 
     def test_a_bare_shadowed_skill_says_how_to_restore_it(self):
         errors = self._check({".agents/skills/x/SKILL.md": ("shadowed", None)})

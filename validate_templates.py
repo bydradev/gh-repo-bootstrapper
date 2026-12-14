@@ -620,9 +620,8 @@ TEMPLATE_RUNBOOK = "templates/docs-branch-protection-runbook.md"
 REPO_RUNBOOK_PATH = Path(__file__).parent / REPO_RUNBOOK
 TEMPLATE_RUNBOOK_PATH = Path(__file__).parent / TEMPLATE_RUNBOOK
 
-# This repository's own agent files are its `--type simple`
-# render: the general skills and their .claude/skills links, both reviewer agents,
-# CLAUDE.md, and AGENTS.md above `## Project specifics`.
+# This repository's agent files and template-owned workflows use its
+# `--type simple` render. Only AGENTS.md above `## Project specifics` is checked.
 # check_own_template_copies compares them, so an edit to a copy here, such as
 # `bash: allow` in the OpenCode reviewer, fails instead of passing every check
 # that reads only the templates.
@@ -631,7 +630,8 @@ OWN_COPY_CONFIG = {
     "actions_minutes_rules": bootstrap.ACTIONS_MINUTES_DEFAULT,
 }
 OWN_COPY_OPTIONS = f"--type {OWN_COPY_CONFIG['repo_type']}"
-OWN_COPY_FILES = ("AGENTS.md", "CLAUDE.md", bootstrap.CLAUDE_SETTINGS)
+OWN_COPY_WORKFLOWS = (".github/workflows/pr-title-check.yml", ".github/workflows/release-please.yml")
+OWN_COPY_FILES = ("AGENTS.md", "CLAUDE.md", bootstrap.CLAUDE_SETTINGS, *OWN_COPY_WORKFLOWS)
 OWN_COPY_DIRS = (".agents/skills/", ".claude/skills/", ".claude/agents/", ".opencode/agents/")
 
 # The bug-report form asks which repository type and which flags were in play.
@@ -693,17 +693,20 @@ def configurations():
 
 def _type_configurations():
     """Yield type-specific configurations with --screenshots first where supported."""
-    for postgres, screenshots, cloudflare_rules, app_dir in itertools.product(
-        (False, True), (True, False), (False, True), ("", "src/app", "app")
+    for postgres, screenshots, cloudflare_rules, app_dir, runner in itertools.product(
+        (False, True), (True, False), (False, True), ("", "src/app", "app"), ("ubuntu-slim", "ubuntu-latest")
     ):
         label = f"nextjs postgres={postgres} screenshots={screenshots}"
         if cloudflare_rules or app_dir:
             label += f" cloudflare-rules={cloudflare_rules} app-dir={app_dir or 'unset'}"
+        if runner != "ubuntu-slim":
+            label += f" baseline-runner={runner}"
         yield (
             label,
             {
                 "name": "sample-app",
                 "repo_type": "nextjs",
+                "baseline_runner": runner,
                 "postgres": postgres,
                 "scheme": "",
                 "destination": "",
@@ -1743,7 +1746,7 @@ def check_managed_blocks(label: str, repo_type: str, files: dict) -> list:
     return errors
 
 
-def check_baseline_documents(label: str, repo_type: str, files: dict) -> list:
+def check_baseline_documents(label: str, repo_type: str, files: dict, runner: str = "ubuntu-slim") -> list:
     """Ensure policy documents are generated only for the npm/ESLint repo type."""
     expected = set(bootstrap.NEXTJS_BASELINE_DOCUMENTS) if repo_type == "nextjs" else set()
     actual = {path for path in files if path.startswith("docs/") and path.endswith("-baseline.md")}
@@ -1847,6 +1850,10 @@ def check_baseline_documents(label: str, repo_type: str, files: dict) -> list:
         except yaml.YAMLError as exc:
             errors.append(f"[{label}] baseline-review.yml is invalid YAML — {exc}")
         else:
+            jobs = review_workflow.get("jobs")
+            job = jobs.get("review") if isinstance(jobs, dict) else None
+            if not isinstance(job, dict) or job.get("runs-on") != runner:
+                errors.append(f"[{label}] baseline-review.yml must run the review job on {runner}")
             triggers = review_workflow.get("on", review_workflow.get(True, {})) or {}
             if set(triggers) != {"schedule", "workflow_dispatch"}:
                 errors.append(
@@ -3584,7 +3591,7 @@ def check_runbook_copy_matches_template(
 
 
 def check_own_template_copies(label: str, repo_dir: Path) -> list:
-    """This repository's own copies of the template's agent files match its render.
+    """Check this repository's own agent files and template-owned workflows.
 
     Compared as `./bootstrap.py --check . --type simple`
     compares them: a template-owned copy must equal the current render,
@@ -3592,15 +3599,19 @@ def check_own_template_copies(label: str, repo_dir: Path) -> list:
     .claude/skills link must point at its skill. A missing copy, a stamped skill
     or agent the render no longer has, and a dangling link fail too.
     """
-    report = bootstrap.compare_repository(repo_dir, bootstrap.generate_files(dict(OWN_COPY_CONFIG)))
+    files = bootstrap.generate_files(dict(OWN_COPY_CONFIG))
+    report = bootstrap.compare_repository(repo_dir, files)
     errors = []
     for rel, (status, detail) in sorted(report.items()):
+        # Downstream adoption preserves action pins. Here the two copies must
+        # match the complete generated workflows, including pins and comments.
+        if status == "same" and rel in OWN_COPY_WORKFLOWS:
+            if _read_file_or_none(repo_dir / rel) != files[rel].encode():
+                errors.append(f"[{label}] {rel} must match the stamped render, including action pins")
         if status == "same" or not (rel in OWN_COPY_FILES or rel.startswith(OWN_COPY_DIRS)):
             continue
-        # The adopt run also refuses this repository's own release-please.yml
-        # and stamps its pr-title-check.yml; neither change belongs in the fix.
         adopt = f"`./bootstrap.py --adopt . {OWN_COPY_OPTIONS} --non-interactive{{}}`"
-        commit = ", committing only the agent files it changes"
+        commit = ", committing only the intended changes"
         if status == "shadowed" and (not detail or detail == bootstrap.SHADOWED_UNSTAMPED_SKILL):
             # A template skill's path holding an unstamped file, such as the
             # copy with its stamp line deleted. bootstrap's own advice is for
@@ -4107,6 +4118,10 @@ def run_self_tests() -> list:
         "vulnerability-alerts: read" in e for e in result
     ) or not any("actions: read" in e for e in result):
         errors.append(f"self-test 'invalid review workflow' did not fail as expected: {result}")
+
+    result = check_baseline_documents("self-test:wrong runner", "nextjs", files, "ubuntu-latest")
+    if not any("must run the review job on ubuntu-latest" in e for e in result):
+        errors.append(f"self-test 'wrong baseline runner' did not fail as expected: {result}")
 
     # Case 16: scalar permissions are valid GitHub syntax, but not sufficient
     # for this workflow's explicit Dependabot permission contract.
@@ -5946,7 +5961,7 @@ def _structure_self_tests() -> list:
     expect("claude settings carry a stamp",
            settings_errors(bootstrap.STAMP_PREFIX + "0" * 64 + " -->\n" + settings), "no ownership stamp")
 
-    # This repository's own agent files: a copy of the render passes, Project
+    # This repository's own copies: the stamped render passes, Project
     # specifics are its own, and an edited, stale, missing, unstamped or extra
     # copy, a moved link, or an edited generated hub section fails.
     own = {
@@ -5961,6 +5976,9 @@ def _structure_self_tests() -> list:
     other_type = ".agents/skills/local-validation-nextjs/SKILL.md"
     for name, edits, failure in (
         ("own copies of the render", {}, None),
+        ("own title workflow unstamped", {title: bootstrap.read_stamp(own[title], True)[1]}, (title, "stale")),
+        ("own release workflow missing", {".github/workflows/release-please.yml": None},
+         (".github/workflows/release-please.yml", "missing")),
         ("own Project specifics edited", {HUB: own[HUB] + "\nOur own rule.\n"}, None),
         ("own skill edited", {skill_rel: own[skill_rel] + "\nA local edit.\n"}, (skill_rel, "local-modified")),
         ("own skill stale", {skill_rel: stale_skill}, (skill_rel, "stale")),
@@ -6062,7 +6080,7 @@ def main() -> int:
         all_errors += check_release_full_suite_contract(label, cfg["repo_type"], files)
         all_errors += check_rust_suite(label, cfg["repo_type"], files)
         all_errors += check_release_please_config(label, cfg, files)
-        all_errors += check_baseline_documents(label, cfg["repo_type"], files)
+        all_errors += check_baseline_documents(label, cfg["repo_type"], files, cfg.get("baseline_runner", "ubuntu-slim"))
         all_errors += check_managed_blocks(label, cfg["repo_type"], files)
         all_errors += check_dependabot_cooldown(label, files)
         all_errors += check_readme(label, cfg, files)

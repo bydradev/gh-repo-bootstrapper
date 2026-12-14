@@ -69,9 +69,9 @@ rebuild its tables of earlier releases.
 `.github/workflows/pr-title-check.yml` runs `validate-title` on each pull
 request: the title must be a Conventional Commit subject, and the body's
 `User-visible:` line must agree with what Release Please will do with the
-title and body. It is the template's copy, kept byte-identical to
-`templates/pr-title-check.yml`, and skips merged, Release Please and
-Dependabot pull requests.
+title and body. It skips merged, Release Please and Dependabot pull
+requests. Both this workflow and `.github/workflows/release-please.yml`
+must match the stamped `simple` render byte for byte, including action pins.
 
 CodeQL runs through GitHub's default setup, configured in the repository's
 settings rather than a workflow file: it analyses the Actions workflows,
@@ -185,12 +185,9 @@ tags, the validator prints a notice and skips them.
   above `## Project specifics`), which must match its
   `--type simple` render. The validator's repair
   commands use `./bootstrap.py --adopt . --type simple`.
-  That run also stamps `pr-title-check.yml` and refuses `release-please.yml`,
-  which is this repository's own and stays as it is, so commit only the agent
-  files it changes. For the same reason `./bootstrap.py --check . --type simple`
-  reports `pr-title-check.yml` as `stale`. This
-  repository's copy is the unstamped template, byte-identical to
-  `templates/pr-title-check.yml`, and is expected to stay that way
+  Review the diff and commit only the intended changes
+- both options for the [weekly baseline runner](existing-repositories.md#weekly-baseline-runner)
+  in existing Next.js repositories, including the runner name in the review job
 - the bootstrapper's own bug-report form, whose repository types and flags must
   match `bootstrap.py`'s parser
 

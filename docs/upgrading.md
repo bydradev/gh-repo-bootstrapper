@@ -26,6 +26,10 @@ Python's formatting check now uses `--check`. For Next.js, follow the
 local validation skill when the framework guides are absent. Existing
 Cloudflare sections and Actions minutes text remain recognizable.
 
+Next.js repositories that kept the weekly baseline review on `ubuntu-latest`
+can [record that choice](existing-repositories.md#weekly-baseline-runner)
+before running `--check` or `--adopt`. The default remains `ubuntu-slim`.
+
 ## Upgrading to 0.29.0
 
 Every repository type now includes the shared `## Actions minutes` section

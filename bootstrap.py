@@ -101,6 +101,7 @@ SEED_GROUPS = (
 )
 SEED_FILES = frozenset(rel for group in SEED_GROUPS for rel in group)
 NEXTJS_BASELINE_REVIEW_WORKFLOW = ".github/workflows/baseline-review.yml"
+NEXTJS_BASELINE_RUNNER = ".github/baseline-review-runner"
 SCREENSHOT_REVIEW = "docs/screenshot-review.md"
 CURRENT_WORK = "docs/current-work.md"
 # GitHub fills a new pull request from pull_request_template.md in .github/,
@@ -1825,6 +1826,24 @@ def _screenshot_doc(repo_type: str) -> str:
     )
 
 
+def _baseline_review(runner: str) -> str:
+    """Both runner choices share every step and the same template identity."""
+    workflow = _load("baseline-review.yml")
+    if runner == "ubuntu-slim":
+        return workflow
+    if runner != "ubuntu-latest":
+        _die(f"unknown runner in {NEXTJS_BASELINE_RUNNER}")
+    # Omit the slim runner's rationale, matching the earlier ubuntu-latest
+    # render. Only the comment and runner line can change here.
+    workflow, count = re.subn(
+        r"(?m)^    # ubuntu-slim:.*\n(?:    #.*\n)*    runs-on: ubuntu-slim\n",
+        "    runs-on: ubuntu-latest\n", workflow,
+    )
+    if count != 1:
+        _die("expected one ubuntu-slim runner and comment in baseline-review.yml")
+    return workflow
+
+
 def generate_files(cfg: dict) -> dict:
     name = cfg["name"]
     repo_type = cfg["repo_type"]
@@ -1854,7 +1873,7 @@ def generate_files(cfg: dict) -> dict:
         files[".github/workflows/test.yml"] = _compose(
             _load("test.yml"), "POSTGRES_BLOCK", pg
         )
-        files[NEXTJS_BASELINE_REVIEW_WORKFLOW] = _load("baseline-review.yml")
+        files[NEXTJS_BASELINE_REVIEW_WORKFLOW] = _baseline_review(cfg.get("baseline_runner", "ubuntu-slim"))
         files[".github/dependabot.yml"] = _load("dependabot-full.yml")
         files[".nvmrc"] = _load(".nvmrc")
         files[".npmrc"] = _load(".npmrc")
@@ -3024,6 +3043,8 @@ def _template_source(rel: str, body: str) -> str | None:
     for name in _LEGACY_WORKFLOW_SOURCES.get(rel, ()):
         if _unpinned(_load(name)) == _unpinned(body):
             return name
+    if rel == NEXTJS_BASELINE_REVIEW_WORKFLOW and _unpinned(_baseline_review("ubuntu-latest")) == _unpinned(body):
+        return "baseline-review.yml"
     return None
 
 
@@ -3739,7 +3760,7 @@ def _duplicate_agents_guidance(actual: str) -> list[str]:
 def print_repository_report(repo_dir: Path, cfg: dict, report: dict) -> bool:
     """Print a --check report; return True when the repository is aligned."""
     print(f"\n{repo_dir} — compared with the '{cfg['repo_type']}' template")
-    for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
+    for notice in _existing_notices(cfg):
         if notice:
             print(f"  {notice}")
     aligned = True
@@ -4665,6 +4686,36 @@ def existing_repository_name(repo_dir: Path) -> str:
     return common.parent.name
 
 
+def _baseline_runner(repo_dir: Path) -> str:
+    """Read a committed, repository-owned Next.js runner choice before any writes."""
+    rel = NEXTJS_BASELINE_RUNNER
+    path = repo_dir / rel
+    try:
+        if _symlink_in_path(repo_dir, rel):
+            _die(f"symlink in {rel}")
+        state = _git_file_state(repo_dir, rel)
+        if state == "dirty":
+            _die(_unclean_reason(repo_dir, rel, f"commit or undo changes to {rel} first"))
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            if state == "untracked":
+                return "ubuntu-slim"
+            _die(f"restore the missing {rel} first")
+        if not stat.S_ISREG(mode):
+            _die(f"{rel} must be a regular file")
+        if state != "clean":
+            _die(f"commit {rel} first")
+        text = _read_regular_prefix(path, 32)
+    except OSError as exc:
+        _die(f"cannot read {rel}: {exc}")
+    if text is None:
+        _die(f"cannot read {rel}")
+    if not re.fullmatch(r"ubuntu-(?:slim|latest)(?:\r?\n)?", text):
+        _die(f"{rel} must contain only ubuntu-slim or ubuntu-latest")
+    return text.rstrip("\r\n")
+
+
 def existing_repository_config(args) -> dict:
     """Configuration for --check/--adopt, built without any GitHub calls."""
     if not args.repo_type:
@@ -4693,7 +4744,9 @@ def existing_repository_config(args) -> dict:
     found_minutes, older_minutes, found_rules, found_dir = _generated_agents_options(repo_dir)
     actions_minutes_found = not args.actions_minutes_rules and found_minutes
     cloudflare_rules, app_dir, rules_found = False, "", []
+    baseline_runner = "ubuntu-slim"
     if args.repo_type == "nextjs":
+        baseline_runner = _baseline_runner(repo_dir)
         cloudflare_rules, app_dir = bool(args.cloudflare_rules), args.app_dir or ""
         if not cloudflare_rules and found_rules:
             cloudflare_rules = True
@@ -4716,6 +4769,7 @@ def existing_repository_config(args) -> dict:
         "cloudflare_rules": cloudflare_rules,
         "app_dir": app_dir,
         "nextjs_options_found": rules_found,
+        "baseline_runner": baseline_runner,
         "actions_minutes_rules": bool(args.actions_minutes_rules or found_minutes),
         "actions_minutes_found": actions_minutes_found,
         "actions_minutes_older_release": older_minutes,
@@ -4767,6 +4821,14 @@ def _generated_agents_options(repo_dir: Path) -> tuple[bool, bool, bool, str]:
     }
     app_dir = next((value for value, line in APP_DIR_LINES.items() if line.rstrip() in lines), "")
     return has_minutes, older_minutes, has_rules, app_dir
+
+
+def _existing_notices(cfg: dict):
+    if cfg.get("baseline_runner") == "ubuntu-latest":
+        yield f"notice: {NEXTJS_BASELINE_RUNNER} selects ubuntu-latest for the weekly baseline review."
+    yield screenshot_review_notice(cfg)
+    yield nextjs_options_notice(cfg)
+    yield actions_minutes_notice(cfg)
 
 
 def actions_minutes_notice(cfg: dict) -> str:
@@ -5464,7 +5526,7 @@ def main():
                 aligned = all(status == "same" for status, _ in report.values())
             sys.exit(0 if aligned else 1)
         print(f"\nAdopting {repo_dir} as '{cfg['repo_type']}'")
-        for notice in (screenshot_review_notice(cfg), nextjs_options_notice(cfg), actions_minutes_notice(cfg)):
+        for notice in _existing_notices(cfg):
             if notice:
                 print(f"  {notice}")
         def confirm(sections):

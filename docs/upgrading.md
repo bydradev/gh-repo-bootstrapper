@@ -9,6 +9,10 @@ repository has to do or decide.
 
 ## Upgrading to the next release
 
+Use the current visibility flag (`--private` or `--public`) with `--check`
+and `--adopt` to include [the reporting policy](existing-repositories.md#security-policy).
+Review the supported versions and reconcile existing policies manually.
+
 All types get revised authorization, readiness and review rules. A merge
 requires explicit authority even when the issue and PR are approved.
 A skipped check cannot prove mandatory validation ran. Partial reviews

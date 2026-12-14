@@ -9,9 +9,9 @@ A typical round, for a repository generated as `--type nextjs --screenshots`:
 
 ```sh
 # 1. Read-only report; exits 1 on drift
-./bootstrap.py --check ../my-app --type nextjs --screenshots
+./bootstrap.py --check ../my-app --type nextjs --screenshots --private
 # 2. Write the changes, on a branch, then review them with git diff
-./bootstrap.py --adopt ../my-app --type nextjs --screenshots
+./bootstrap.py --adopt ../my-app --type nextjs --screenshots --private
 # 3. Once, after the first adopt: the repository settings
 ./bootstrap.py --name my-app --type nextjs --configure-only
 ```
@@ -19,6 +19,31 @@ A typical round, for a repository generated as `--type nextjs --screenshots`:
 Commit what `--adopt` changed and open a pull request. Before adopting a new
 release, read its notes in [Upgrading](upgrading.md): some ask for a step of
 your own, such as a formatter run or a hand merge.
+
+## Security policy
+
+New repositories get a root `SECURITY.md`. For an existing checkout, first
+confirm the current visibility on GitHub, especially after a change. Pass
+`--public` or `--private` to both offline commands. Without either, they
+announce that they skip the policy. Neither command changes visibility.
+
+- Private repositories direct collaborators to contact the owner privately.
+- Public repositories direct reporters to GitHub private vulnerability
+  reporting. Verify that it is enabled separately. If the option is missing,
+  ask for a private channel without sharing details.
+
+`--check` compares the reporting section. `--adopt` adds a missing file
+but leaves existing policies for manual review, including those under
+`.github/` or `docs/`. To update or switch visibility, copy the reporting
+section from [the public template](../templates/SECURITY-public.md) or
+[the private template](../templates/SECURITY-private.md). Keep
+`## Supported versions` and the sections below it for local commitments
+and scope. Review those sections and other reporting links for conflicts,
+then repeat the check.
+
+GitHub documents [private reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately)
+and [policy locations](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/add-security-policy)
+(checked 2026-12-14).
 
 ## Checking and adopting
 

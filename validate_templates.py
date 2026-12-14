@@ -1003,6 +1003,10 @@ def render_markdown(out_dir: Path) -> int:
                 target = out_dir / slug / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(content)
+    for private in (True, False):
+        visibility = "private" if private else "public"
+        policy = bootstrap.generate_files(dict(cfg, private=private))[bootstrap.SECURITY_POLICY]
+        (out_dir / f"SECURITY-{visibility}.md").write_text(policy, encoding="utf-8")
     # Skills (.agents/skills/*/SKILL.md) and reviewer agents (.claude/agents,
     # .opencode/agents) are Markdown too, so they are written and linted here.
     print(f"Rendered generated Markdown to {out_dir}")
@@ -6025,6 +6029,14 @@ def main() -> int:
         return 1
     all_errors += run_self_tests()
     all_errors += check_npm_script_assumptions()
+    for label, cfg, _ in rendered:
+        for private in (True, False):
+            policy = bootstrap.generate_files(dict(cfg, private=private)).get(bootstrap.SECURITY_POLICY, "")
+            channel = "Contact the repository owner privately" if private else "GitHub private vulnerability reporting"
+            other = "GitHub private vulnerability reporting" if private else "Contact the repository owner privately"
+            if (channel not in policy or other in policy or "@" in policy
+                    or "Keep reports out of issues" not in policy or "## Supported versions" not in policy):
+                all_errors.append(f"[{label} private={private}] incorrect SECURITY.md reporting policy")
 
     total = 0
     for label, cfg, files in rendered:

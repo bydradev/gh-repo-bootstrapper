@@ -211,6 +211,26 @@ class ConfigureRepoTests(unittest.TestCase):
         self.assertIn("postgres", files[".github/workflows/test.yml"].lower())
         self.assertNotIn("deployments: write", files[".github/workflows/release-please.yml"])
 
+    def test_every_type_ignores_wrangler_local_secrets(self):
+        for repo_type in ("simple", "python", "nextjs", "swift", "rust", "android"):
+            with self.subTest(repo_type=repo_type):
+                files = bootstrap.generate_files(
+                    {**self._config(), "repo_type": repo_type, "name": "sample", "scheme": "App"}
+                )
+                self.assertIn(".dev.vars*", files[".gitignore"].splitlines())
+                with tempfile.TemporaryDirectory() as tmp:
+                    repo = Path(tmp) / "repo"
+                    repo.mkdir()
+                    (repo / ".gitignore").write_text(files[".gitignore"], encoding="utf-8")
+                    subprocess.run(["git", "init", "-q", str(repo)], check=True, env=bootstrap._git_env())
+                    result = subprocess.run(
+                        ["git", "-C", str(repo), "check-ignore", "--no-index",
+                         ".dev.vars", ".dev.vars.staging"],
+                        capture_output=True, text=True, env=bootstrap._git_env(),
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.splitlines(), [".dev.vars", ".dev.vars.staging"])
+
     def test_gather_config_has_no_provider_keys(self):
         with patch.object(
             sys,

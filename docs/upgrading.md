@@ -30,6 +30,15 @@ Python's formatting check now uses `--check`. For Next.js, follow the
 local validation skill when the framework guides are absent. Existing
 Cloudflare sections and Actions minutes text remain recognizable.
 
+Every type: the shared `.gitignore` now ignores Wrangler's local development
+secrets files with `.dev.vars*`, covering both `.dev.vars` and
+environment-specific `.dev.vars.<environment-name>` files. For an existing
+`.gitignore`, `--check` reports it as `differs` with the missing entry and
+`--adopt` lists it without writing it, so add `.dev.vars*` by hand. This
+follows Cloudflare's Workers documentation
+([Environment variables and secrets](https://developers.cloudflare.com/workers/local-development/environment-variables/),
+checked 2026-12-24).
+
 Next.js repositories that kept the weekly baseline review on `ubuntu-latest`
 can [record that choice](existing-repositories.md#weekly-baseline-runner)
 before running `--check` or `--adopt`. The default remains `ubuntu-slim`.

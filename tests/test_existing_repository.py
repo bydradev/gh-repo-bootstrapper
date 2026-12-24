@@ -3511,6 +3511,18 @@ class ManagedBlockTests(unittest.TestCase):
             set(bootstrap._ignore_entries(self.block[".prettierignore"])), set(bootstrap.TEMPLATE_OWNED_WORKFLOWS)
         )
 
+    def test_missing_wrangler_secrets_rule_is_reported_not_written(self):
+        gitignore = self.files[".gitignore"].replace(".dev.vars*\n", "", 1)
+        self._commit(**{".gitignore": gitignore})
+        report = bootstrap.compare_repository(self.repo, self.files)
+        self.assertEqual(report[".gitignore"][0], "differs")
+        self.assertEqual(report[".gitignore"][1]["missing"], [".dev.vars*"])
+        action, detail = self._adopt(".gitignore")
+        self.assertEqual(action, "kept")
+        self.assertIn("add these missing entries by hand", detail)
+        self.assertIn(".dev.vars*", detail)
+        self.assertEqual(self._read(".gitignore"), gitignore)
+
     def test_missing_block_is_appended_and_the_file_then_reads_same(self):
         gitignore = bootstrap._split_managed_block(self.files[".gitignore"])[0].rstrip("\n") + "\n"
         self._commit(**{".gitignore": gitignore})

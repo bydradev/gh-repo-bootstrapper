@@ -575,6 +575,9 @@ PROJECT_SPECIFICS_HEADING = "## Project specifics"
 NEXTJS_AGENT_RULES_END = "<!-- END:nextjs-agent-rules -->"
 APP_ROUTER_HEADING = "# This project uses the App Router"
 WORKTREE_GITIGNORE_ENTRIES = (".worktrees/", ".claude/worktrees/", "*.xcresult/")
+# Wrangler's local development secrets, which Cloudflare says to ignore as
+# `.dev.vars*` so environment-specific `.dev.vars.<name>` files are covered too.
+WRANGLER_SECRETS_GITIGNORE_ENTRIES = (".dev.vars*",)
 # Where the Playwright CLI and MCP server write an agent's browser session,
 # which local-validation-nextjs says .gitignore excludes.
 AGENT_BROWSER_GITIGNORE_ENTRIES = (".playwright-cli/", ".playwright-mcp/")
@@ -1410,6 +1413,9 @@ def check_workspace_guidance(label: str, repo_type: str, files: dict) -> list:
     for entry in WORKTREE_GITIGNORE_ENTRIES:
         if entry not in gitignore.splitlines():
             errors.append(f"[{label}] .gitignore is missing {entry!r}")
+    for entry in WRANGLER_SECRETS_GITIGNORE_ENTRIES:
+        if entry not in gitignore.splitlines():
+            errors.append(f"[{label}] .gitignore is missing Wrangler local secrets file {entry!r}")
     if repo_type == "rust" and "/target/" not in gitignore.splitlines():
         errors.append(f"[{label}] Rust .gitignore is missing Cargo build output '/target/'")
     if repo_type == "android":
@@ -4876,6 +4882,11 @@ def run_self_tests() -> list:
         result = check_workspace_guidance(f"self-test:{repo_type} gitignore", repo_type, unignored)
         if not any("'.worktrees/'" in e for e in result):
             errors.append(f"self-test '{repo_type} worktree ignore' did not fail as expected: {result}")
+        no_secrets_ignore = dict(files)
+        no_secrets_ignore[".gitignore"] = files[".gitignore"].replace(".dev.vars*\n", "", 1)
+        result = check_workspace_guidance(f"self-test:{repo_type} secrets ignore", repo_type, no_secrets_ignore)
+        if not any("'.dev.vars*'" in e for e in result):
+            errors.append(f"self-test '{repo_type} secrets ignore' did not fail as expected: {result}")
         if repo_type == "nextjs":
             unignored[".gitignore"] = files[".gitignore"].replace(".playwright-cli/\n", "", 1)
             result = check_workspace_guidance(f"self-test:{repo_type} browser ignore", repo_type, unignored)

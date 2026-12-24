@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.30.0...v0.30.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **templates:** ignore Wrangler .dev.vars secrets files ([89d249d](https://github.com/bydradev/gh-repo-bootstrapper/commit/89d249d6428453d17456c4ab42eba79ce8238e4d))
+* **templates:** ignore Wrangler .dev.vars secrets files ([89d249d](https://github.com/bydradev/gh-repo-bootstrapper/commit/89d249d6428453d17456c4ab42eba79ce8238e4d))
+
 ## [0.30.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.3...v0.30.0) (2026-12-14)
 
 

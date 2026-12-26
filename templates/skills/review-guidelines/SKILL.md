@@ -90,7 +90,11 @@ decision needed*, list the blockers and changes per round and stop.
   versions for breaking changes and security fixes. Check that the lockfile
   changed through the package manager, and look for new transitive packages,
   install scripts and licence changes. For an action, check that the pinned
-  SHA is the tagged release's commit. If network access is unavailable,
+  SHA is the tagged release's commit. Take the publication date of each
+  version that moved, transitive packages included, from the registry or the
+  upstream release page. If one is younger than seven days, block the merge
+  and give the earliest merge time, unless the operator approved an early
+  security fix in a comment on that PR. If network access is unavailable,
   request primary evidence and report any unverified checks under *Limits*.
 - **Release Please.** Check the proposed version against the Conventional
   Commits since the last release and `release-please-config.json`: on 0.x, a

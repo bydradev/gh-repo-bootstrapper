@@ -39,6 +39,21 @@ follows Cloudflare's Workers documentation
 ([Environment variables and secrets](https://developers.cloudflare.com/workers/local-development/environment-variables/),
 checked 2026-12-24).
 
+Every type: the generated `AGENTS.md` now says to wait seven full days after
+publication before merging any dependency release, whether added or updated
+and however the change is made, including the transitive packages it moves.
+A security fix can be prepared at once, but merging it early needs the
+operator's explicit approval in a comment on that pull request. The
+template-owned `review-guidelines` skill has reviewers take the publication
+dates from the registry or the upstream release page and give the earliest
+merge time. The rule applies to Dependabot pull requests too: its `cooldown`
+delays version updates only, so a security update can arrive at once
+([Dependabot options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference),
+checked 2026-12-26). `--adopt` updates the skill, and
+`--adopt --replace-generated-sections` updates the
+`## Dependencies and external interfaces` section. Nothing enforces the wait
+at install time.
+
 Next.js repositories that kept the weekly baseline review on `ubuntu-latest`
 can [record that choice](existing-repositories.md#weekly-baseline-runner)
 before running `--check` or `--adopt`. The default remains `ubuntu-slim`.

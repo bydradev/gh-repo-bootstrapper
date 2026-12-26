@@ -40,13 +40,18 @@ follows Cloudflare's Workers documentation
 checked 2026-12-24).
 
 Every type: the generated `AGENTS.md` now says to wait seven full days after
-publication before merging any dependency release, whether added or updated
-and however the change is made, including the transitive packages it moves.
-A security fix can be prepared at once, but merging it early needs the
-operator's explicit approval in a comment on that pull request. The
+publication before merging any third-party dependency release, whether added
+or updated and however the change is made, including the transitive packages
+it moves. A security fix can be prepared at once, but merging it early needs
+the operator's explicit approval recorded on that pull request. The
 template-owned `review-guidelines` skill has reviewers take the publication
-dates from the registry or the upstream release page and report a younger
-release as a blocking finding with the earliest merge time. The rule applies to Dependabot pull requests too: its `cooldown`
+dates from the registry or the upstream release page, or from the release,
+tag or commit date for an action, image or other pin, and report a younger
+release as a blocking finding with the earliest merge time. Code the operator
+publishes is exempt. An early approval is a comment from the operator's
+account that quotes the operator's dated approval and names the pull request,
+the version and the published advisory the release fixes.
+The rule applies to Dependabot pull requests too: its `cooldown`
 delays version updates only, so a security update can arrive at once
 ([Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
 checked 2026-12-26). `--adopt` updates the skill, and

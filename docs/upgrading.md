@@ -48,7 +48,7 @@ template-owned `review-guidelines` skill has reviewers take the publication
 dates from the registry or the upstream release page and give the earliest
 merge time. The rule applies to Dependabot pull requests too: its `cooldown`
 delays version updates only, so a security update can arrive at once
-([Dependabot options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference),
+([Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
 checked 2026-12-26). `--adopt` updates the skill, and
 `--adopt --replace-generated-sections` updates the
 `## Dependencies and external interfaces` section. Nothing enforces the wait

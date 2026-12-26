@@ -417,9 +417,9 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("telling the reviewer to follow the saved rules instead of the worktree's", _skill_path("fresh-eyes-review")),
     ("Incomplete coverage never clears the gate.", _skill_path("fresh-eyes-review")),
     ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
-    ("Take the publication date of each version that moved, transitive packages included, "
+    ("Take the publication date of each version added or moved, transitive packages included, "
      "from the registry or the upstream release page.", REVIEW_SKILL),
-    ("If one is younger than seven days, block the merge and give the earliest merge time, "
+    ("If one is younger than seven days, report a blocking finding with the earliest merge time, "
      "unless the operator approved an early security fix in a comment on that PR.", REVIEW_SKILL),
     ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),

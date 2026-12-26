@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=219d513aca9e116724b9926b0b4dfb81b6ffd0853ccd9285c538be25c1389581 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=793567484a9a18ea31d7156cc96a304a53193112709386d880eb697d8d632733 -->
 
 # Review guidelines
 
@@ -92,10 +92,10 @@ decision needed*, list the blockers and changes per round and stop.
   changed through the package manager, and look for new transitive packages,
   install scripts and licence changes. For an action, check that the pinned
   SHA is the tagged release's commit. Take the publication date of each
-  version that moved, transitive packages included, from the registry or the
-  upstream release page. If one is younger than seven days, block the merge
-  and give the earliest merge time, unless the operator approved an early
-  security fix in a comment on that PR. If network access is unavailable,
+  version added or moved, transitive packages included, from the registry or
+  the upstream release page. If one is younger than seven days, report a
+  blocking finding with the earliest merge time, unless the operator approved
+  an early security fix in a comment on that PR. If network access is unavailable,
   request primary evidence and report any unverified checks under *Limits*.
 - **Release Please.** Check the proposed version against the Conventional
   Commits since the last release and `release-please-config.json`: on 0.x, a
@@ -160,7 +160,9 @@ env values in its log. Keep job timeouts and required check names. Reject
 conditions or `continue-on-error` that hide failures.
 
 **Dependencies.** Check need, maintenance, licence, size and runtime cost.
-Update manifests and lockfiles together through the package manager.
+Update manifests and lockfiles together through the package manager. Apply
+the publication-date check under *Dependency updates* to any package a
+change adds.
 
 **Performance.** Check time and space complexity at realistic input sizes.
 Quantify the cost of N+1 queries, unbounded work or memory, blocking main

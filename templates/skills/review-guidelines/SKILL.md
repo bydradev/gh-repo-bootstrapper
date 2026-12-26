@@ -92,13 +92,16 @@ decision needed*, list the blockers and changes per round and stop.
   install scripts and licence changes. For an action, check that the pinned
   SHA is the tagged release's commit. Take the publication date of each
   third-party version added or moved, transitive packages included, from the
-  registry or the upstream release page. For an action, image or other pin,
-  use the release or tag date, or the commit date for a bare SHA. Code the
-  operator publishes is exempt. If one is younger than seven days, report a
-  blocking finding with the earliest merge time, unless a comment on that PR
-  from the operator's account records an early approval. It must quote the
-  operator's dated approval and name the PR, the version and the published
-  advisory the release fixes. Approval never carries to another PR or version. If network access is unavailable,
+  registry or the upstream release page. For an action, reusable
+  workflow, image, vendored skill or other pin, use the release or tag date,
+  or the commit date where the pin has no release. Code the operator wrote and
+  publishes is exempt; a fork or mirror of third-party code is not. If a
+  version is younger than seven days, report a blocking finding with the
+  earliest merge time, unless a comment on that PR from the operator's account
+  records an early approval. The comment must quote the operator's dated
+  approval and name the PR, each early version and the identifier of the
+  published advisory the release fixes. Approval never carries to another PR
+  or version. If network access is unavailable,
   request primary evidence and report any unverified checks under *Limits*.
 - **Release Please.** Check the proposed version against the Conventional
   Commits since the last release and `release-please-config.json`: on 0.x, a

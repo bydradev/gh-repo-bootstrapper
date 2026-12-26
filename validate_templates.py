@@ -331,7 +331,7 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Prefer the existing stack.", HUB),
     ("Assess new dependencies and integrations for purpose, maintenance, security, licence and runtime impact.", HUB),
     ("Use the package manager for manifests and lockfiles.", HUB),
-    # The wait holds for every dependency change, not only Dependabot's, whose
+    # The wait holds for every third-party dependency change, not only Dependabot's, whose
     # cooldown skips security updates (GitHub Docs, Dependabot options
     # reference, "cooldown", checked 2026-12-26).
     ("Wait seven full days after publication before merging any third-party dependency release, "
@@ -419,17 +419,18 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
     ("Take the publication date of each third-party version added or moved, transitive packages included, "
      "from the registry or the upstream release page.", REVIEW_SKILL),
-    ("For an action, image or other pin, use the release or tag date, or the commit date for a bare SHA.",
-     REVIEW_SKILL),
+    ("For an action, reusable workflow, image, vendored skill or other pin, use the release or tag date, "
+     "or the commit date where the pin has no release.", REVIEW_SKILL),
     # The wait relies on other people finding a bad release, which nobody does
-    # for code the operator publishes themselves.
-    ("Code the operator publishes is exempt.", REVIEW_SKILL),
-    ("If one is younger than seven days, report a blocking finding with the earliest merge time, "
+    # for code the operator wrote. A fork or mirror still carries upstream's.
+    ("Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not.",
+     REVIEW_SKILL),
+    ("If a version is younger than seven days, report a blocking finding with the earliest merge time, "
      "unless a comment on that PR from the operator's account records an early approval.", REVIEW_SKILL),
     # Agents may post through the operator's account, so the record carries the
     # operator's own words and an advisory instead of relying on its author.
-    ("It must quote the operator's dated approval and name the PR, the version and the published advisory "
-     "the release fixes.", REVIEW_SKILL),
+    ("The comment must quote the operator's dated approval and name the PR, each early version and "
+     "the identifier of the published advisory the release fixes.", REVIEW_SKILL),
     ("Approval never carries to another PR or version.", REVIEW_SKILL),
     ("Apply the publication-date check under *Dependency updates* to any version a change adds or moves.",
      REVIEW_SKILL),

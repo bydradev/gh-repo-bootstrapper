@@ -46,11 +46,14 @@ it moves. A security fix can be prepared at once, but merging it early needs
 the operator's explicit approval recorded on that pull request. The
 template-owned `review-guidelines` skill has reviewers take the publication
 dates from the registry or the upstream release page, or from the release,
-tag or commit date for an action, image or other pin, and report a younger
-release as a blocking finding with the earliest merge time. Code the operator
-publishes is exempt. An early approval is a comment from the operator's
-account that quotes the operator's dated approval and names the pull request,
-the version and the published advisory the release fixes.
+tag or commit date for an action, reusable workflow, image, vendored skill or
+other pin, and report a younger release as a blocking finding with the
+earliest merge time. Code the operator wrote and publishes is exempt, but a
+fork or mirror of third-party code is not. An early approval is a comment
+from the operator's account that quotes the operator's dated approval and
+names the pull request, each early version and the identifier of the
+published advisory the release fixes. It never carries to another pull
+request or version.
 The rule applies to Dependabot pull requests too: its `cooldown`
 delays version updates only, so a security update can arrive at once
 ([Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),

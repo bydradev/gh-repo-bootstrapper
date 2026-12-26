@@ -331,6 +331,13 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Prefer the existing stack.", HUB),
     ("Assess new dependencies and integrations for purpose, maintenance, security, licence and runtime impact.", HUB),
     ("Use the package manager for manifests and lockfiles.", HUB),
+    # The wait holds for every dependency change, not only Dependabot's, whose
+    # cooldown skips security updates (GitHub Docs, Dependabot options
+    # reference, "cooldown", checked 2026-12-26).
+    ("Wait seven full days after publication before merging any dependency release, "
+     "added or updated by any means, including transitive packages.", HUB),
+    ("A security fix can be prepared at once but merges early only with the operator's explicit approval "
+     "in a comment on that PR.", HUB),
     ("## External knowledge and capabilities", _skill_path("verify-external-claims")),
     ("Use connected documentation or research capabilities", _skill_path("verify-external-claims")),
     ("Use an installed skill only when it matches the task", _skill_path("verify-external-claims")),
@@ -410,6 +417,12 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("telling the reviewer to follow the saved rules instead of the worktree's", _skill_path("fresh-eyes-review")),
     ("Incomplete coverage never clears the gate.", _skill_path("fresh-eyes-review")),
     ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
+    ("Take the publication date of each version added or moved, transitive packages included, "
+     "from the registry or the upstream release page.", REVIEW_SKILL),
+    ("If one is younger than seven days, report a blocking finding with the earliest merge time, "
+     "unless the operator approved an early security fix in a comment on that PR.", REVIEW_SKILL),
+    ("Apply the publication-date check under *Dependency updates* to any version a change adds or moves.",
+     REVIEW_SKILL),
     ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),
     ("Verify each open finding on the new head yourself.", REVIEW_SKILL),

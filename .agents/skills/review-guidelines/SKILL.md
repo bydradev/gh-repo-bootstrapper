@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=baf864e2582b9898cd1eda88255899d75e46a37c1450f6bad43806c434e5e2ab -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=dbf50359c7d03e27dff344223f3809fe1ac99638f59452f736db4719050a3ca4 -->
 
 # Review guidelines
 
@@ -91,7 +91,11 @@ decision needed*, list the blockers and changes per round and stop.
   versions for breaking changes and security fixes. Check that the lockfile
   changed through the package manager, and look for new transitive packages,
   install scripts and licence changes. For an action, check that the pinned
-  SHA is the tagged release's commit. If network access is unavailable,
+  SHA is the tagged release's commit. Take the publication date of each
+  version added or moved, transitive packages included, from the registry or
+  the upstream release page. If one is younger than seven days, report a
+  blocking finding with the earliest merge time, unless the operator approved
+  an early security fix in a comment on that PR. If network access is unavailable,
   request primary evidence and report any unverified checks under *Limits*.
 - **Release Please.** Check the proposed version against the Conventional
   Commits since the last release and `release-please-config.json`: on 0.x, a
@@ -156,7 +160,9 @@ env values in its log. Keep job timeouts and required check names. Reject
 conditions or `continue-on-error` that hide failures.
 
 **Dependencies.** Check need, maintenance, licence, size and runtime cost.
-Update manifests and lockfiles together through the package manager.
+Update manifests and lockfiles together through the package manager. Apply
+the publication-date check under *Dependency updates* to any version a
+change adds or moves.
 
 **Performance.** Check time and space complexity at realistic input sizes.
 Quantify the cost of N+1 queries, unbounded work or memory, blocking main

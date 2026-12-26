@@ -40,7 +40,11 @@ Stop and ask if a condition fails or cannot be verified.
 
 Prefer the existing stack. Assess new dependencies and integrations for
 purpose, maintenance, security, licence and runtime impact. Use the package
-manager for manifests and lockfiles. Keep secrets out of external services.
+manager for manifests and lockfiles. Wait seven full days after publication
+before merging any dependency release, added or updated by any means,
+including transitive packages. A security fix can be prepared at once but
+merges early only with the operator's explicit approval in a comment on that
+PR. Keep secrets out of external services.
 Send private source or customer data only to services the operator explicitly approved
 for that repository, data and purpose.
 

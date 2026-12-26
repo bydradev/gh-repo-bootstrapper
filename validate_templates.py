@@ -421,6 +421,8 @@ AGENTS_COMMON_REQUIREMENTS = (
      "from the registry or the upstream release page.", REVIEW_SKILL),
     ("If one is younger than seven days, report a blocking finding with the earliest merge time, "
      "unless the operator approved an early security fix in a comment on that PR.", REVIEW_SKILL),
+    ("Apply the publication-date check under *Dependency updates* to any version a change adds or moves.",
+     REVIEW_SKILL),
     ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),
     ("Verify each open finding on the new head yourself.", REVIEW_SKILL),

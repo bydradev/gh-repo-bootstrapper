@@ -160,8 +160,8 @@ conditions or `continue-on-error` that hide failures.
 
 **Dependencies.** Check need, maintenance, licence, size and runtime cost.
 Update manifests and lockfiles together through the package manager. Apply
-the publication-date check under *Dependency updates* to any package a
-change adds.
+the publication-date check under *Dependency updates* to any version a
+change adds or moves.
 
 **Performance.** Check time and space complexity at realistic input sizes.
 Quantify the cost of N+1 queries, unbounded work or memory, blocking main

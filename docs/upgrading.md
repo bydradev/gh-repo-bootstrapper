@@ -45,8 +45,8 @@ and however the change is made, including the transitive packages it moves.
 A security fix can be prepared at once, but merging it early needs the
 operator's explicit approval in a comment on that pull request. The
 template-owned `review-guidelines` skill has reviewers take the publication
-dates from the registry or the upstream release page and give the earliest
-merge time. The rule applies to Dependabot pull requests too: its `cooldown`
+dates from the registry or the upstream release page and report a younger
+release as a blocking finding with the earliest merge time. The rule applies to Dependabot pull requests too: its `cooldown`
 delays version updates only, so a security update can arrive at once
 ([Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
 checked 2026-12-26). `--adopt` updates the skill, and

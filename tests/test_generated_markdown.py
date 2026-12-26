@@ -62,6 +62,7 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
             (v.REVIEW_SKILL, "Take the publication date of each version added or moved"),
             (v.REVIEW_SKILL, "report a blocking finding with the earliest merge time"),
+            (v.REVIEW_SKILL, "to any version a change adds or moves"),
             (v._skill_path("fresh-eyes-review"), "Only confirmed absence permits the head copy."),
             (v._skill_path("fresh-eyes-review"), "Use another agent or person."),
             (v._skill_path("fresh-eyes-review"), "A separate agent may use the same harness and model."),

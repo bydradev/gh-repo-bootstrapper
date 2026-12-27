@@ -51,7 +51,7 @@ class InstructionOwnershipTest(unittest.TestCase):
         files = v.bootstrap.generate_files(next(cfg for name, cfg in v.configurations() if name == "simple"))
         self.assertEqual(v.check_agents_guidance("unchanged", files), [])
         for path, decision in (
-            (v.HUB, "After initialization, open a PR from a `fix/`, `feat/`, `chore/` or `docs/` branch."),
+            (v.HUB, "After initialization, work on a branch (`fix/…`, `feat/…`, `chore/…` or `docs/…`) and open a PR."),
             (v.HUB, "Neither issue nor PR approval authorizes merging."),
             (v.HUB, "even as admin"),
             (v.HUB, "Fix the cause of test failures and preserve test quality."),

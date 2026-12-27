@@ -325,7 +325,7 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Dispatch only safe validation, or an operator-authorized release, deployment, provider change "
      "or other effect.", HUB),
     ("## Branches", HUB),
-    ("After initialization, open a PR from a `fix/`, `feat/`, `chore/` or `docs/` branch.", HUB),
+    ("After initialization, work on a branch (`fix/…`, `feat/…`, `chore/…` or `docs/…`) and open a PR.", HUB),
     ("Never commit directly to the default branch.", HUB),
     ("## Commits", HUB),
     ("## Pull requests", HUB),

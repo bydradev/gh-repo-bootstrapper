@@ -45,8 +45,8 @@ approved for that repository, data and purpose.
 
 ## Branches
 
-After initialization, open a PR from a `fix/`, `feat/`, `chore/` or `docs/` branch.
-Never commit directly to the default branch.
+After initialization, work on a branch (`fix/…`, `feat/…`, `chore/…` or
+`docs/…`) and open a PR. Never commit directly to the default branch.
 
 ## Commits
 

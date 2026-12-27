@@ -93,9 +93,10 @@ decision needed*, list the blockers and changes per round and stop.
   SHA is the tagged release's commit. Take the publication date of each
   third-party version added or moved, transitive packages included, from the
   registry or the upstream release page. For an action, reusable
-  workflow, image, vendored skill or other pin, use the release or tag date,
-  or the commit date where the pin has no release. Code the operator wrote and
-  publishes is exempt; a fork or mirror of third-party code is not. If a
+  workflow, image, vendored skill or other pin, use the release date the host
+  records. Where the pin has no release, count the seven days from when the PR
+  first carried that version, because tag and commit dates are set by their
+  author. Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not. If a
   version is younger than seven days, report a blocking finding with the
   earliest merge time, unless a comment on that PR from the operator's account
   records an early approval. The comment must quote the operator's dated

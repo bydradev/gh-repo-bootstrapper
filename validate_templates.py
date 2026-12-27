@@ -419,8 +419,12 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
     ("Take the publication date of each third-party version added or moved, transitive packages included, "
      "from the registry or the upstream release page.", REVIEW_SKILL),
-    ("For an action, reusable workflow, image, vendored skill or other pin, use the release or tag date, "
-     "or the commit date where the pin has no release.", REVIEW_SKILL),
+    # A publisher can backdate a tag or commit, so only a date the host records
+    # counts; without one the wait starts when the PR first shows the version.
+    ("For an action, reusable workflow, image, vendored skill or other pin, use the release date "
+     "the host records.", REVIEW_SKILL),
+    ("Where the pin has no release, count the seven days from when the PR first carried that version, "
+     "because tag and commit dates are set by their author.", REVIEW_SKILL),
     # The wait relies on other people finding a bad release, which nobody does
     # for code the operator wrote. A fork or mirror still carries upstream's.
     ("Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not.",

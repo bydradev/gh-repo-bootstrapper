@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=2f258b11190c578c00d081c4744ca9370b52bee80368f4f84a1fa948db6c9033 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=e9cc024e88d7be0591b85ff6de202084c430c6a05bf952335ffef67088e629d9 -->
 
 # Review guidelines
 
@@ -94,9 +94,10 @@ decision needed*, list the blockers and changes per round and stop.
   SHA is the tagged release's commit. Take the publication date of each
   third-party version added or moved, transitive packages included, from the
   registry or the upstream release page. For an action, reusable
-  workflow, image, vendored skill or other pin, use the release or tag date,
-  or the commit date where the pin has no release. Code the operator wrote and
-  publishes is exempt; a fork or mirror of third-party code is not. If a
+  workflow, image, vendored skill or other pin, use the release date the host
+  records. Where the pin has no release, count the seven days from when the PR
+  first carried that version, because tag and commit dates are set by their
+  author. Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not. If a
   version is younger than seven days, report a blocking finding with the
   earliest merge time, unless a comment on that PR from the operator's account
   records an early approval. The comment must quote the operator's dated

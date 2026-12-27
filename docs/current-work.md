@@ -5,6 +5,14 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
+## Generated agent instructions (2026-12-27)
+
+[#362](https://github.com/bydradev/gh-repo-bootstrapper/pull/362) updates
+the shared review gates for
+[#361](https://github.com/bydradev/gh-repo-bootstrapper/issues/361).
+See [Reviews](agent-layout.md#reviews) for independent review and local kit
+coverage, and [Upgrading](upgrading.md#upgrading-to-the-next-release) for adoption.
+
 ## Rule inventory of the embedded scripts (2026-12-08)
 
 Issue #307: the templates' two embedded Python programs (the title check's

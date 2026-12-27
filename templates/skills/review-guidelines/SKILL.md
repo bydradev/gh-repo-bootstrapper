@@ -263,11 +263,13 @@ can accept risk or defer a blocking finding.
 
 ## Verdict
 
-For local review, give **Changes required** for any open or partly fixed
-in-scope finding. Give **Operator decision needed** for genuine blockers
-requiring the operator, including unresolved risk decisions or missing
-coverage you cannot obtain. Use **Clean** only for complete coverage with
-every in-scope finding resolved and no decision pending.
+For local review, use the first applicable verdict.
+
+1. **Operator decision needed** for a genuine blocker requiring the operator,
+   such as an unresolved risk decision or missing coverage you cannot obtain.
+2. **Changes required** for any *Open* or *Partly fixed* in-scope finding.
+3. **Clean** only for complete coverage with every in-scope finding resolved
+   and no decision pending.
 
 For hosted review, use the first applicable verdict.
 

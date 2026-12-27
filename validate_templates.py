@@ -338,6 +338,9 @@ AGENTS_COMMON_REQUIREMENTS = (
      "clean local kit review and scan.",
      PULL_REQUESTS_SKILL),
     ("Before marking a draft ready, recheck these gates and the Markdown.", PULL_REQUESTS_SKILL),
+    ("For a bot draft, apply `fresh-eyes-review` to the current head. Only a verified routine Release Please PR "
+     "limited to generated release metadata skips independent review. All other gates still apply.",
+     PULL_REQUESTS_SKILL),
     ("Run hosted checks and reviews that need a ready PR.", PULL_REQUESTS_SKILL),
     ("Apply *Definition of done* to the current head", PULL_REQUESTS_SKILL),
     ("Use one Conventional Commit title for the main change.", PULL_REQUESTS_SKILL),
@@ -468,15 +471,25 @@ AGENTS_COMMON_REQUIREMENTS = (
      "independent fresh-eyes review without running the proposed head kit.", FRESH_EYES_SKILL),
     ("If base kit information is unreadable or incomplete, obtain verified coverage or report a blocker.",
      FRESH_EYES_SKILL),
+    ("The required independent fresh-eyes review checks the operator request, requirements, linked issue, "
+     "PR metadata, validation evidence and all prior review findings.", FRESH_EYES_SKILL),
+    ("Native local kit checks take the committed diff as their review input.", FRESH_EYES_SKILL),
     ("With gh-agent-kit installed on the trusted base, also complete its local review and security scan "
-     "before opening a PR. Run the trusted native checks against the proposed change.", FRESH_EYES_SKILL),
+     "before opening a PR.", FRESH_EYES_SKILL),
     ("Follow the trusted repository and kit launch instructions for which command to use, where to obtain it "
      "and where to run it.", FRESH_EYES_SKILL),
-    ("Where the base kit lacks native local support for that runtime, assign a separate read-only local "
-     "agent to each missing kit check.", FRESH_EYES_SKILL),
-    ("Keep these agents independent of fresh-eyes review and apply the trusted base's installed kit criteria "
-     "and repository rules.", FRESH_EYES_SKILL),
-    ("Verify scan candidates independently as the kit requires. Record coverage, findings and limits.",
+    ("Run each native check on all supported inputs, using supported partitions when the whole change "
+     "exceeds a documented input limit.", FRESH_EYES_SKILL),
+    ("For any runtime or input the trusted kit explicitly says it cannot cover (such as binary assets or "
+     "oversized changes), assign a separate read-only local agent for each affected kit check.", FRESH_EYES_SKILL),
+    ("Keep the review and scan agents independent of each other and of fresh-eyes review.", FRESH_EYES_SKILL),
+    ("Each applies the trusted base's installed kit criteria and repository rules to the listed coverage gaps, "
+     "including any unreviewed prior findings, and to behaviour that crosses coverage boundaries, "
+     "including between partitions.", FRESH_EYES_SKILL),
+    ("Complete any required specialist visual and privacy checks.", FRESH_EYES_SKILL),
+    ("Verify scan candidates independently as the kit requires.", FRESH_EYES_SKILL),
+    ("Record coverage, findings and limits for every run on the same base and head. Before reporting clean, "
+     "verify complete coverage for each check across the full change. Missing coverage blocks readiness.",
      FRESH_EYES_SKILL),
     ("This fallback cannot replace a failed native run or any hosted check.", FRESH_EYES_SKILL),
     ("After fixes, rerun affected local tests, reviews and scans on the revision to be opened.", FRESH_EYES_SKILL),
@@ -519,8 +532,11 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Only the operator can accept risk or defer a blocking finding.", REVIEW_SKILL),
     ("After three hosted rounds with a blocking finding still open, give *Operator decision needed*, "
      "list the blockers and changes per round and stop.", REVIEW_SKILL),
-    ("For local review, give **Changes required** for any open or partly fixed in-scope finding.", REVIEW_SKILL),
-    ("Use **Clean** only for complete coverage with every in-scope finding resolved and no decision pending.",
+    ("For local review, use the first applicable verdict. "
+     "1. **Operator decision needed** for a genuine blocker requiring the operator, "
+     "such as an unresolved risk decision or missing coverage you cannot obtain. "
+     "2. **Changes required** for any *Open* or *Partly fixed* in-scope finding. "
+     "3. **Clean** only for complete coverage with every in-scope finding resolved and no decision pending.",
      REVIEW_SKILL),
     # Earlier findings stay with the change when another reviewer takes over.
     ("Verify *Open* and *Partly fixed* findings from other reviewers on this head: all in-scope findings for "

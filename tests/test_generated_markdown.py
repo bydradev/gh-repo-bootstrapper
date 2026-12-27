@@ -87,6 +87,8 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.PULL_REQUESTS_SKILL, "Co-Authored-By: <Tool> (<provider> <model>) <address>"),
             (v.PULL_REQUESTS_SKILL, "Prepared with the assistance of <Tool> (<provider> <model>)."),
             (v.PULL_REQUESTS_SKILL, "Run hosted checks and reviews that need a ready PR."),
+            (v.PULL_REQUESTS_SKILL, "limited to generated release metadata skips independent review"),
+            (v.PULL_REQUESTS_SKILL, "All other gates still apply."),
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
             (v.REVIEW_SKILL, "Local rounds are unlimited and never count toward the hosted limit."),
             (v.REVIEW_SKILL, "After three hosted rounds with a blocking finding still open"),
@@ -120,8 +122,17 @@ class InstructionOwnershipTest(unittest.TestCase):
              "or report a blocker."),
             (v.FRESH_EYES_SKILL, "Follow the trusted repository and kit launch instructions for which command "
              "to use, where to obtain it and where to run it."),
-            (v.FRESH_EYES_SKILL, "a separate read-only local agent to each missing kit check"),
-            (v.FRESH_EYES_SKILL, "independent of fresh-eyes review"),
+            (v.FRESH_EYES_SKILL, "PR metadata, validation evidence and all prior review findings"),
+            (v.FRESH_EYES_SKILL, "Native local kit checks take the committed diff as their review input."),
+            (v.FRESH_EYES_SKILL, "Run each native check on all supported inputs, using supported partitions"),
+            (v.FRESH_EYES_SKILL, "the trusted kit explicitly says it cannot cover"),
+            (v.FRESH_EYES_SKILL, "a separate read-only local agent for each affected kit check"),
+            (v.FRESH_EYES_SKILL, "independent of each other and of fresh-eyes review"),
+            (v.FRESH_EYES_SKILL, "including any unreviewed prior findings"),
+            (v.FRESH_EYES_SKILL, "behaviour that crosses coverage boundaries, including between partitions"),
+            (v.FRESH_EYES_SKILL, "Complete any required specialist visual and privacy checks."),
+            (v.FRESH_EYES_SKILL, "Record coverage, findings and limits for every run on the same base and head."),
+            (v.FRESH_EYES_SKILL, "Missing coverage blocks readiness."),
             (v.FRESH_EYES_SKILL, "Repeat until all required coverage is complete and clean."),
             (v.FRESH_EYES_SKILL, "This fallback cannot replace a failed native run or any hosted check."),
         ):
@@ -137,6 +148,21 @@ class InstructionOwnershipTest(unittest.TestCase):
 
 
 class ReviewGuidelinesTest(unittest.TestCase):
+    def test_local_verdict_prioritizes_operator_decision_over_open_findings(self):
+        v = validate_templates
+        files = v.bootstrap.generate_files(next(cfg for label, cfg in v.configurations() if label == "simple"))
+        path = v.REVIEW_SKILL
+        self.assertEqual(v.check_agents_guidance("original", files), [])
+        reordered, count = re.subn(
+            r"\n1\. (\*\*Operator decision needed\*\*.*?\n)"
+            r"2\. (\*\*Changes required\*\*.*?\n)(?=3\. \*\*Clean\*\*)",
+            r"\n1. \g<2>2. \g<1>", files[path], count=1, flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        errors = v.check_agents_guidance("reordered", {**files, path: reordered})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("For local review, use the first applicable verdict.", errors[0])
+
     def test_each_configuration_carries_only_its_own_stack_section(self):
         headings = validate_templates.REVIEW_STACK_HEADINGS
         for label, cfg in validate_templates.configurations():

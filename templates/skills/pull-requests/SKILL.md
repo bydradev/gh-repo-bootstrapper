@@ -17,8 +17,11 @@ without a trailing period.
   and recheck fixes.
 - Push for backup or handover only after the repository's pre-push checks.
 - After opening a PR, verify posted Markdown. Before marking a draft ready,
-  recheck these gates and the Markdown. Run hosted checks and reviews that
-  need a ready PR. Apply *Definition of done* to the current head and use
+  recheck these gates and the Markdown. For a bot draft, apply
+  `fresh-eyes-review` to the current head. Only a verified routine Release
+  Please PR limited to generated release metadata skips independent review.
+  All other gates still apply. Run hosted checks and reviews that need a
+  ready PR. Apply *Definition of done* to the current head and use
   `docs/branch-protection-runbook.md` for blocked required checks.
 
 ## Standard PRs

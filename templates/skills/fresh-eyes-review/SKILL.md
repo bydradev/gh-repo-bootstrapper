@@ -29,9 +29,12 @@ review covers both for the same outcome, base and head. Follow up on material
 changes, including fixes. For rebases and immaterial edits apply
 `review-guidelines`. Obtain missing coverage or report a blocker.
 
-Provide the request, requirements, diff, base and head commits, validation results
-and base review rules. Include earlier reports and subsequent commits.
-The reviewer independently applies `review-guidelines`.
+The required independent fresh-eyes review checks the operator request,
+requirements, linked issue, PR metadata, validation evidence and all prior
+review findings. Hand over these sources, the diff, base and head commits,
+base review rules and any commits since earlier reports. The reviewer
+independently applies `review-guidelines` to the full handoff. Native local
+kit checks take the committed diff as their review input.
 
 Use the trusted base to verify whether gh-agent-kit is installed and to
 determine its criteria and native local checks for the selected runtime.
@@ -41,16 +44,25 @@ proposed head kit. If base kit information is unreadable or incomplete,
 obtain verified coverage or report a blocker.
 
 With gh-agent-kit installed on the trusted base, also complete its local review
-and security scan before opening a PR. Run the trusted native checks against
-the proposed change. Follow the trusted repository and kit launch instructions
-for which command to use, where to obtain it and where to run it.
-Where the base kit lacks native local support for that runtime, assign a separate
-read-only local agent to each missing kit check.
-Keep these agents independent of fresh-eyes review and apply the trusted
-base's installed kit criteria and repository rules.
-Verify scan candidates independently as the kit requires. Record coverage,
-findings and limits. This fallback cannot replace a failed native run or any
-hosted check.
+and security scan before opening a PR. Follow the trusted repository and kit
+launch instructions for which command to use, where to obtain it and where to
+run it. Run each native check on all supported inputs, using supported
+partitions when the whole change exceeds a documented input limit.
+
+For any runtime or input the trusted kit explicitly says it cannot cover
+(such as binary assets or oversized changes), assign a separate read-only
+local agent for each affected kit check. Keep the review and scan agents
+independent of each other and of fresh-eyes review. Each applies the trusted
+base's installed kit criteria and repository rules to the listed coverage
+gaps, including any unreviewed prior findings, and to behaviour that crosses
+coverage boundaries, including between partitions. Complete any required
+specialist visual and privacy checks. Verify scan candidates independently
+as the kit requires.
+
+Record coverage, findings and limits for every run on the same base and head.
+Before reporting clean, verify complete coverage for each check across the
+full change. Missing coverage blocks readiness. This fallback cannot replace
+a failed native run or any hosted check.
 
 ## Handling findings
 

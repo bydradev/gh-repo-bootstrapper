@@ -19,13 +19,23 @@ A skipped check cannot prove mandatory validation ran. Partial reviews
 need follow-up. See [Which rule applies](agent-layout.md#which-rule-applies).
 
 Before opening a PR, including a draft, require passing local tests and checks
-and clean independent review. If gh-agent-kit is installed on the trusted base,
-also complete clean local kit review and security scan. Use separate local
-agents applying the kit criteria where native local checks are unavailable for
-the selected runtime.
+and clean independent review. When readying bot drafts, only a verified routine
+Release Please PR limited to generated release metadata skips independent
+review. All other gates still apply. Independent review covers the operator
+request, linked issue, PR metadata, validation evidence and all prior findings.
+
+If gh-agent-kit is installed on the trusted base, also complete clean local kit
+review and security scan of the committed diff. Run native checks on supported
+inputs, using supported partitions where needed. For explicit support gaps,
+use independent read-only local agents applying the trusted kit criteria for
+each affected check, including behaviour across coverage boundaries. Complete
+required specialist visual and privacy checks and verify full coverage on the
+same base and head. Native failures and hosted checks still require resolution.
+
 Local review has unlimited rounds and follows up on every valid in-scope
-finding. The three-round limit for open hosted blockers counts hosted rounds
-only. Commit and PR attribution credits the actual AI model and provider.
+finding. A genuine operator decision takes priority in the local verdict.
+The three-round limit for open hosted blockers counts hosted rounds only.
+Commit and PR attribution credits the actual AI model and provider.
 
 Run `--check` with the original type and options. Review differing generated
 sections, move local rules to `## Project specifics` and confirm replacements

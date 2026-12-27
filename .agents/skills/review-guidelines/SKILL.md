@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=0591af7c767e57b1d4e9f4ac01b0a2588001a9ad3ed17888b128f0b0a6949532 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=d5f2714b7932070aea60aeb7746a71acd8cb3dffa67d2a0c31b1305e79292c1f -->
 
 # Review guidelines
 
@@ -264,11 +264,13 @@ can accept risk or defer a blocking finding.
 
 ## Verdict
 
-For local review, give **Changes required** for any open or partly fixed
-in-scope finding. Give **Operator decision needed** for genuine blockers
-requiring the operator, including unresolved risk decisions or missing
-coverage you cannot obtain. Use **Clean** only for complete coverage with
-every in-scope finding resolved and no decision pending.
+For local review, use the first applicable verdict.
+
+1. **Operator decision needed** for a genuine blocker requiring the operator,
+   such as an unresolved risk decision or missing coverage you cannot obtain.
+2. **Changes required** for any *Open* or *Partly fixed* in-scope finding.
+3. **Clean** only for complete coverage with every in-scope finding resolved
+   and no decision pending.
 
 For hosted review, use the first applicable verdict.
 

@@ -2,7 +2,7 @@
 name: pull-requests
 description: Use before committing or preparing, opening, editing, readying, unblocking or merging a PR. Covers attribution and Release Please.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=57cff76a7987cea99d9baed0d17e0a7d56cfb59532801c7b04db4a7ed6b5ab92 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=fc6e230ba3fa4c1d1a54ca9b16a9748ff8c5122e4d2bb49c37bf066798109d17 -->
 
 # Commits and pull requests
 
@@ -18,8 +18,11 @@ without a trailing period.
   and recheck fixes.
 - Push for backup or handover only after the repository's pre-push checks.
 - After opening a PR, verify posted Markdown. Before marking a draft ready,
-  recheck these gates and the Markdown. Run hosted checks and reviews that
-  need a ready PR. Apply *Definition of done* to the current head and use
+  recheck these gates and the Markdown. For a bot draft, apply
+  `fresh-eyes-review` to the current head. Only a verified routine Release
+  Please PR limited to generated release metadata skips independent review.
+  All other gates still apply. Run hosted checks and reviews that need a
+  ready PR. Apply *Definition of done* to the current head and use
   `docs/branch-protection-runbook.md` for blocked required checks.
 
 ## Standard PRs

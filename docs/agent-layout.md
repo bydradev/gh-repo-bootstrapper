@@ -11,8 +11,8 @@ acting, including by path when the harness has no skill support.
 | --- | --- | --- |
 | An operator names a conditional action | Wait while pending. Ask on failure or missing proof. Act once every condition holds. | *Autonomy and escalation* |
 | A narrower local rule applies | Follow it. Ask if rules conflict or a wider exception is needed. | *When instructions and reality disagree* |
-| Opening any PR or leaving draft | Require passing local tests and checks, clean independent review and clean local kit review and scan if the kit is installed on the trusted base. | `pull-requests` |
-| A bot opened the PR | Dependabot requires independent review. Only routine Release Please PRs limited to generated release metadata qualify for the release exception. | `fresh-eyes-review` |
+| Opening any PR or leaving draft | Require passing local tests and checks, clean independent review and clean local kit review and scan if the kit is installed on the trusted base. Apply the bot draft rule below when readying a bot PR. | `pull-requests` |
+| Readying a bot draft | Verify the current head. Only routine Release Please PRs limited to generated release metadata skip independent review. All other gates still apply. Dependabot always requires independent review. | `pull-requests` and `fresh-eyes-review` |
 | A check was skipped | Distinguish a satisfied status from evidence that a mandatory suite ran. Investigate and report advisory failures. | *Definition of done* and the branch protection runbook |
 | Review covered only part of the change | Request the missing coverage. A partial review cannot clear the gate. | `review-guidelines` and `fresh-eyes-review` |
 | A review finds an issue within scope | Verify it, fix every valid finding and repeat local review until clean. Escalate genuine blockers and operator decisions. | `fresh-eyes-review` |
@@ -92,18 +92,32 @@ under `### Code review rules` in `## Project specifics`.
 
 Another person or agent reviews the work. A separate agent can use the
 same harness and model as the implementer. Cross-family review is optional.
+The independent fresh-eyes reviewer checks the operator request, linked
+issue, PR metadata, validation evidence and all prior review findings.
+Native local kit checks take the committed diff as their review input.
 
 Check the trusted base for gh-agent-kit's installation, criteria and native
-local checks for the selected runtime. If installed there, complete local kit
-review and security scan before opening a PR. Assign a separate read-only local
-agent independent of fresh-eyes review to each check the base kit lacks natively.
+local checks for the selected runtime. If installed there, complete local
+kit review and security scan before opening a PR. Run the native checks on
+all supported inputs, using supported partitions for oversized changes.
+For explicitly unsupported inputs or runtimes, assign separate read-only
+review and scan agents as needed. They work independently of one another and
+of fresh-eyes review, applying the trusted kit criteria to gaps and behaviour
+across coverage boundaries. Complete required specialist visual and privacy
+checks. Record and verify full coverage for each check on the same base and
+head before clearing the gate. Missing coverage blocks readiness. The
+fallback applies only to explicit support limits. Native failures still
+require recovery, and hosted checks still apply.
+
 When the base verifiably has no kit, including for first-install PRs, run
 standard checks and fresh-eyes review without running the proposed head kit.
 Unreadable or incomplete base information requires verified coverage before
-proceeding. Hosted checks still apply.
+proceeding.
 
 Local rounds continue until coverage is complete, valid in-scope findings are
-resolved and no decision is pending. Count local and hosted rounds separately.
+resolved and no decision is pending. The local verdict gives operator
+decisions priority over findings the implementer can fix. Count local and
+hosted rounds separately.
 Escalate open blockers after three hosted rounds.
 
 The supplied reviewers, `.claude/agents/fresh-eyes-reviewer.md` and

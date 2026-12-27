@@ -19,9 +19,10 @@ A skipped check cannot prove mandatory validation ran. Partial reviews
 need follow-up. See [Which rule applies](agent-layout.md#which-rule-applies).
 
 Before opening a PR, including a draft, require passing local tests and checks
-and clean independent review. If gh-agent-kit is installed, also complete clean
-local kit review and security scan. Use separate local agents applying the kit
-criteria where native local checks are unavailable for the selected runtime.
+and clean independent review. If gh-agent-kit is installed on the trusted base,
+also complete clean local kit review and security scan. Use separate local
+agents applying the kit criteria where native local checks are unavailable for
+the selected runtime.
 Local review has unlimited rounds and follows up on every valid in-scope
 finding. The three-round limit for open hosted blockers counts hosted rounds
 only. Commit and PR attribution credits the actual AI model and provider.

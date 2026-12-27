@@ -334,7 +334,8 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("| commit, or open, edit or merge a PR | `pull-requests` |", HUB),
     ("Use before committing", PULL_REQUESTS_SKILL),
     ("Before opening any PR, including a draft, require passing local tests and checks, "
-     "clean independent local review and, if gh-agent-kit is installed, clean local kit review and scan.",
+     "clean independent local review and, if gh-agent-kit is installed on the trusted base, "
+     "clean local kit review and scan.",
      PULL_REQUESTS_SKILL),
     ("Before marking a draft ready, recheck these gates and the Markdown.", PULL_REQUESTS_SKILL),
     ("Run hosted checks and reviews that need a ready PR.", PULL_REQUESTS_SKILL),
@@ -427,7 +428,8 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("investigate advisory failures and report results, skips and gaps.", HUB),
     ("Get independent review of substantial work before completion.", HUB),
     ("Before opening any PR, including a draft, require passing local tests and checks, "
-     "clean independent local review and clean local kit review and scan if installed.", HUB),
+     "clean independent local review and clean local kit review and scan if the kit is installed on the trusted base.",
+     HUB),
     ("Fix valid in-scope findings and refute unfounded ones with evidence. "
      "Repeat local review until clean, with no round limit.", HUB),
     ("Ground answers and changes in context. Check project files or authorized services as needed.", HUB),
@@ -459,6 +461,7 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Ask the operator to decide unresolved disputes over blockers and any risk acceptance or deferral.",
      FRESH_EYES_SKILL),
     ("Before opening any PR, including a draft, require clean independent local review.", FRESH_EYES_SKILL),
+    ("Obtain missing coverage or report a blocker.", FRESH_EYES_SKILL),
     ("Use the trusted base to verify whether gh-agent-kit is installed and to determine its criteria and native "
      "local checks for the selected runtime.", FRESH_EYES_SKILL),
     ("If the base verifiably has no installed kit, including on first-install PRs, run standard checks and "

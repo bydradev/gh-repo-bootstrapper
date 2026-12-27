@@ -2,7 +2,7 @@
 name: pull-requests
 description: Use before committing or preparing, opening, editing, readying, unblocking or merging a PR. Covers attribution and Release Please.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=260dfa8ba90e0dfe1a8a8173bb8c100d5b426668b2ad59bfe40a464b7521dbf0 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=57cff76a7987cea99d9baed0d17e0a7d56cfb59532801c7b04db4a7ed6b5ab92 -->
 
 # Commits and pull requests
 
@@ -13,8 +13,9 @@ without a trailing period.
 ## When to open
 
 - Before opening any PR, including a draft, require passing local tests and checks,
-  clean independent local review and, if gh-agent-kit is installed, clean
-  local kit review and scan. Follow `fresh-eyes-review` and recheck fixes.
+  clean independent local review and, if gh-agent-kit is installed on the
+  trusted base, clean local kit review and scan. Follow `fresh-eyes-review`
+  and recheck fixes.
 - Push for backup or handover only after the repository's pre-push checks.
 - After opening a PR, verify posted Markdown. Before marking a draft ready,
   recheck these gates and the Markdown. Run hosted checks and reviews that

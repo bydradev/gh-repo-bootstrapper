@@ -12,8 +12,9 @@ without a trailing period.
 ## When to open
 
 - Before opening any PR, including a draft, require passing local tests and checks,
-  clean independent local review and, if gh-agent-kit is installed, clean
-  local kit review and scan. Follow `fresh-eyes-review` and recheck fixes.
+  clean independent local review and, if gh-agent-kit is installed on the
+  trusted base, clean local kit review and scan. Follow `fresh-eyes-review`
+  and recheck fixes.
 - Push for backup or handover only after the repository's pre-push checks.
 - After opening a PR, verify posted Markdown. Before marking a draft ready,
   recheck these gates and the Markdown. Run hosted checks and reviews that

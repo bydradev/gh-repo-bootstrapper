@@ -81,7 +81,8 @@ Destroy existing work only on explicit request with understood consequences.
   captured views, follow the repository's documented screenshot-review process when present.
 - Before opening any PR, including a draft, require passing local tests and
   checks, clean independent local review and clean local kit review and scan
-  if installed. Get independent review of substantial work before completion.
+  if the kit is installed on the trusted base. Get independent review of
+  substantial work before completion.
   Fix valid in-scope findings and refute unfounded ones with evidence. Repeat local
   review until clean, with no round limit.
 - Finish code changes with a non-draft PR unless directed otherwise. Mandatory

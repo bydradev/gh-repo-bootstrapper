@@ -162,6 +162,14 @@ class EarlyProjectSpecificsTests(unittest.TestCase):
         agents = self.expected + "\n## Skills\n\nOur own skills list.\n"
         self.assertEqual({status for status, _ in self._rows(agents)}, {"same"})
 
+    def test_agreement_to_replace_does_not_move_a_local_review_section(self):
+        local = "\n## Definition of done\n\nOur additional local review gate.\n"
+        generated = self.generated.replace("Lead and delegate by default.", "Follow the previous rules.", 1)
+        self.assertNotEqual(generated, self.generated)
+        self._commit(generated + self.owned + local)
+        self.assertEqual(self._adopt_agents(replace_generated=True)[0], "updated")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), self.expected + local)
+
     def test_an_early_duplicate_after_a_reordered_section_is_refused(self):
         # The template's last section moved up: the cut-off is the last
         # generated section above the early heading in the file, not the

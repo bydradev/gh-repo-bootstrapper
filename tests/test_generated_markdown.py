@@ -1,6 +1,7 @@
 """Tests for the generated-Markdown checks in validate_templates.py."""
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -48,20 +49,41 @@ class InstructionOwnershipTest(unittest.TestCase):
     def test_removing_a_decision_from_its_owner_fails_validation(self):
         v = validate_templates
         files = v.bootstrap.generate_files(next(cfg for name, cfg in v.configurations() if name == "simple"))
+        self.assertEqual(v.check_agents_guidance("unchanged", files), [])
         for path, decision in (
             (v.HUB, "Neither issue nor PR approval authorizes merging."),
             (v.HUB, "even as admin"),
+            (v.HUB, "Fix the cause of test failures and preserve test quality."),
             (v.HUB, "Mandatory validation must run and pass."),
-            (v.HUB, "all checks if none are required"),
+            (v.HUB, "A skipped suite proves nothing."),
+            (v.HUB, "all if none required"),
             (v.HUB, "Wait seven full days after publication"),
             (v.HUB, "any third-party dependency release"),
             (v.HUB, "approval recorded on that PR"),
             (v.HUB, "including transitive packages"),
-            (v.HUB, "merges early only with the operator's explicit approval"),
-            (v.PULL_REQUESTS_SKILL, "finish independent review"),
-            (v.PULL_REQUESTS_SKILL, "For bot PRs, apply `fresh-eyes-review`"),
-            (v.PULL_REQUESTS_SKILL, "squash SHA on the remote"),
+            (v.HUB, "may merge early only with explicit operator approval"),
+            (v.HUB, "Before opening any PR"),
+            (v.HUB, "passing local tests and checks"),
+            (v.HUB, "clean independent local review"),
+            (v.HUB, "clean local kit review and scan if installed"),
+            (v.HUB, "Lead and delegate by default."),
+            (v.DELEGATION_SKILL, "check the latest supported models and effort levels"),
+            (v.DELEGATION_SKILL, "Select from verified options."),
+            (v.DELEGATION_SKILL, "Treat delegated output as unverified."),
+            (v.EXTERNAL_CLAIMS_SKILL, "using current primary evidence for the active version and configuration"),
+            (v.EXTERNAL_CLAIMS_SKILL, "Cite the source and date"),
+            (v.EXTERNAL_CLAIMS_SKILL, "Treat model recall as a hypothesis to verify."),
+            (v.PULL_REQUESTS_SKILL, "clean independent local review"),
+            (v.PULL_REQUESTS_SKILL, "for bot PRs, `fresh-eyes-review`"),
+            (v.PULL_REQUESTS_SKILL, "Verify the remote message at the squash SHA."),
+            (v.PULL_REQUESTS_SKILL, "Co-Authored-By: <Tool> (<provider> <model>) <address>"),
+            (v.PULL_REQUESTS_SKILL, "Prepared with the assistance of <Tool> (<provider> <model>)."),
+            (v.PULL_REQUESTS_SKILL, "Run hosted checks and reviews that need a ready PR."),
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
+            (v.REVIEW_SKILL, "Local rounds are unlimited and never count toward the hosted limit."),
+            (v.REVIEW_SKILL, "After three hosted rounds with a blocking finding still open"),
+            (v.REVIEW_SKILL, "every in-scope finding resolved and no decision pending"),
+            (v.REVIEW_SKILL, "Resolve every valid in-scope finding, including P2 and P3."),
             (v.REVIEW_SKILL, "Take the publication date of each third-party version added or moved"),
             (v.REVIEW_SKILL, "use the release date the host records"),
             (v.REVIEW_SKILL, "count the seven days from when the PR first carried that version"),
@@ -82,13 +104,21 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v._skill_path("fresh-eyes-review"), "exclusively generated release metadata"),
             (v._skill_path("fresh-eyes-review"), "Require review if unsure."),
             (v._skill_path("fresh-eyes-review"), "All other checks and authorization requirements still apply."),
+            (v.FRESH_EYES_SKILL, "Fix the cause regardless of severity"),
+            (v.FRESH_EYES_SKILL, "a separate read-only local agent to each missing kit check"),
+            (v.FRESH_EYES_SKILL, "independent of fresh-eyes review"),
+            (v.FRESH_EYES_SKILL, "Repeat until all required coverage is complete and clean."),
+            (v.FRESH_EYES_SKILL, "This fallback cannot replace a failed native run or any hosted check."),
         ):
             with self.subTest(decision=decision):
-                text = " ".join(files[path].split())
-                self.assertIn(decision, text)
-                changed = {**files, path: text.replace(decision, "", 1)}
+                pattern = r"\s+".join(re.escape(word) for word in decision.split())
+                revised, count = re.subn(pattern, "", files[path], count=1)
+                self.assertEqual(count, 1)
+                changed = {**files, path: revised}
                 errors = v.check_agents_guidance("missing decision", changed)
-                self.assertTrue(any(path in e and decision in e for e in errors), errors)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(path, errors[0])
+                self.assertIn(decision, errors[0])
 
 
 class ReviewGuidelinesTest(unittest.TestCase):

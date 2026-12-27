@@ -11,10 +11,11 @@ acting, including by path when the harness has no skill support.
 | --- | --- | --- |
 | An operator names a conditional action | Wait while pending. Ask on failure or missing proof. Act once every condition holds. | *Autonomy and escalation* |
 | A narrower local rule applies | Follow it. Ask if rules conflict or a wider exception is needed. | *When instructions and reality disagree* |
-| Opening a standard PR or leaving draft | Finish local validation and required independent review first. | `pull-requests` |
+| Opening any PR or leaving draft | Require passing local tests and checks, clean independent review and clean local kit review and scan where installed. | `pull-requests` |
 | A bot opened the PR | Dependabot requires independent review. Only routine Release Please PRs limited to generated release metadata qualify for the release exception. | `fresh-eyes-review` |
 | A check was skipped | Distinguish a satisfied status from evidence that a mandatory suite ran. Investigate and report advisory failures. | *Definition of done* and the branch protection runbook |
 | Review covered only part of the change | Request the missing coverage. A partial review cannot clear the gate. | `review-guidelines` and `fresh-eyes-review` |
+| A review finds an issue within scope | Verify it, fix every valid finding and repeat local review until clean. Escalate genuine blockers and operator decisions. | `fresh-eyes-review` |
 | A PR is ready | Stop there unless the operator authorized the merge. Recheck live gates before acting. | *GitHub operations* |
 | An issue tracker or review kit is installed | Follow its local rules within operator authority. Installation alone grants no new permissions. | `## Project specifics` |
 
@@ -69,10 +70,14 @@ skill named in `## Project specifics`, which governs where it is narrower, so
 a repository keeps its own tiers, ports and test-server notes there rather
 than in `AGENTS.md`.
 
-`verify-external-claims` covers primary evidence, source dates and
-third-party skills. It separates installed skills from unused dependency
-files and shared upstream corrections from project rules. `--adopt` never
-updates or removes a third-party skill. See
+The lead session delegates by default and verifies integrated work. Use
+`delegation` to check which models and reasoning effort levels the current
+runtime supports before assigning work.
+
+`verify-external-claims` requires current primary evidence for changeable
+claims and citations with source dates. It separates installed skills from
+unused dependency files and shared upstream corrections from project rules.
+`--adopt` never updates or removes a third-party skill. See
 [Checking and adopting](existing-repositories.md#checking-and-adopting)
 for the `shadowed` check.
 
@@ -85,6 +90,16 @@ under `### Code review rules` in `## Project specifics`.
 
 Another person or agent reviews the work. A separate agent can use the
 same harness and model as the implementer. Cross-family review is optional.
+
+If gh-agent-kit is installed, use its local review and security scan before
+opening a PR. For each check the kit lacks natively in the selected runtime,
+assign a separate read-only local agent to apply the trusted installed kit
+criteria. Each agent works independently of the fresh-eyes reviewer. Hosted
+checks still apply.
+
+Local rounds continue until coverage is complete, valid in-scope findings are
+resolved and no decision is pending. Count local and hosted rounds separately.
+Escalate open blockers after three hosted rounds.
 
 The supplied reviewers, `.claude/agents/fresh-eyes-reviewer.md` and
 `.opencode/agents/fresh-eyes-reviewer.md`, have no built-in edit tool.

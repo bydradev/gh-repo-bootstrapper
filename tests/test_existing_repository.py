@@ -1441,10 +1441,15 @@ land, push it.
 
     def test_adopt_refuses_differing_generated_sections_unless_asked(self):
         files = _render()
+        owned = (
+            "\n<!-- gh-agent-kit:work-tracking:start -->\n\n"
+            "### Work tracking\n\nUse the repository backlog.\n\n"
+            "<!-- gh-agent-kit:work-tracking:end -->\n"
+        )
         edited = files["AGENTS.md"].replace(
             "## Definition of done\n\n", "## Definition of done\n\nLocal edit.\n\n", 1
-        )
-        self.assertNotEqual(edited, files["AGENTS.md"])
+        ) + owned
+        self.assertNotEqual(edited, files["AGENTS.md"] + owned)
         self._write("AGENTS.md", edited)
         self._commit_all()
         actions = bootstrap.adopt_repository(self.repo, files)
@@ -1457,7 +1462,7 @@ land, push it.
         row = next(a for a in actions if a[1] == "AGENTS.md")
         self.assertEqual(row[0], "updated")
         self.assertIn("replaced: ## Definition of done", row[2])
-        self.assertEqual((self.repo / "AGENTS.md").read_text(), files["AGENTS.md"])
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), files["AGENTS.md"] + owned)
 
     def test_adopt_refuses_to_modify_files_outside_a_clean_git_tree(self):
         files = _render()

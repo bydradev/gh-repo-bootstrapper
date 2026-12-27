@@ -160,6 +160,29 @@ class ValidatorWiringTests(unittest.TestCase):
         syntax = [line for line in out.getvalue().splitlines() if "[python]" in line]
         self.assertTrue(syntax and all("test.yml" in line for line in syntax), out.getvalue())
 
+    def test_missing_local_review_gate_fails_even_when_skill_stamp_matches(self):
+        v = validate_templates
+        generate = v.bootstrap.generate_files
+        path = v.FRESH_EYES_SKILL
+        rule = "Repeat until all required coverage is complete and clean."
+
+        def changed(cfg):
+            files = generate(cfg)
+            if cfg["repo_type"] == "simple":
+                _, body = v.bootstrap.read_stamp(files[path])
+                self.assertIn(rule, body)
+                files[path] = v.bootstrap.stamp(body.replace(" " + rule, "", 1))
+            return files
+
+        out = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            _stub(stack, SLOW)
+            stack.enter_context(patch.object(v.bootstrap, "generate_files", side_effect=changed))
+            stack.enter_context(contextlib.redirect_stdout(out))
+            code = v.main()
+        self.assertEqual(code, 1, out.getvalue())
+        self.assertIn(f"[simple] {path} is missing common guidance {rule!r}", out.getvalue())
+
     def test_a_run_without_self_test_fixtures_fails_every_time(self):
         self.assertEqual(self._main()[0], 0)
         for _ in range(2):

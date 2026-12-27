@@ -39,9 +39,10 @@ Review independently. `fresh-eyes-review` covers the implementer's duties.
 4. Check runs on the head. Distinguish skips from passes. List reliance on
    unverified handoff results under *Limits*.
 5. Find your tool's earlier reports on the PR or branch. Use initial
-   review if none, follow-up otherwise. In either case verify on this head
-   each P0 or P1 that another reviewer's latest report on this change left
-   *Open* or *Partly fixed*. Weigh replies as below. List them under
+   review if none, follow-up otherwise. Verify *Open* and *Partly fixed*
+   findings from other reviewers on this head: all in-scope findings for
+   local review and at least P0 and P1 for hosted review. Weigh replies
+   as below. List them under
    *Earlier findings* with reviewer and ID (e.g. Codex R1-03).
 
 ## Initial review
@@ -69,8 +70,7 @@ cannot finish, name the gaps under *Limits* and suggest a split.
    affected by the same pattern.
 5. Assess rebuttals. Withdraw with a reason when supported. Otherwise
    give counter-evidence. Reopen withdrawn findings only on new evidence.
-6. On unchanged code, report only missed P0 or P1 issues, marked
-   `missed in R<n>`. Put lesser observations under *Notes*.
+6. Report missed in-scope findings on unchanged code as `missed in R<n>`.
 7. Keep IDs stable. Explain severity changes.
 
 Repeat full review alongside steps 1, 3, 5 and 7 if the delta cannot be
@@ -78,11 +78,12 @@ isolated, a file is mostly rewritten, the approach changes, high-risk files
 are added, the request or relevant base behaviour changes, coverage has
 gaps, or a prior report or head is unavailable. State why.
 
-Count one round per review cycle on this change, including pre-PR work.
-Parallel reports on the same revision count once. Changing reviewers or
-opening a PR never resets the count. Keep reviewer-specific IDs separate.
-After three rounds with a blocking finding still open, give *Operator
-decision needed*, list the blockers and changes per round and stop.
+Track local and hosted rounds separately. Local rounds are unlimited
+and never count toward the hosted limit. Count parallel reports on the
+same revision as one round in each track. Changing reviewers never resets
+either count. Keep reviewer-specific IDs separate. After three hosted
+rounds with a blocking finding still open, give *Operator decision needed*,
+list the blockers and changes per round and stop.
 
 ## Special pull requests
 
@@ -212,7 +213,7 @@ existing guard) or a trade-off the repository documents. Without a trigger, ask
 a question instead.
 
 - **Origin.** *Introduced* by this change, or *pre-existing*. A pre-existing
-  problem blocks only when the change makes it worse or newly reachable.
+  problem is in scope only when the change makes it worse or newly reachable.
 - **Confidence.** *High*: traced end to end or reproduced. *Medium*: traced
   statically, with the assumption stated. Anything less is a question.
 - **One root cause, one finding.** List further locations under it.
@@ -229,10 +230,11 @@ a question instead.
 | --- | --- | --- |
 | P0 | Critical: exploitable vulnerability, exposed secrets or user data, data loss or corruption, or a broken `main` or release path. Holds without unusual assumptions. | Yes if introduced, worsened or newly reachable |
 | P1 | High: wrong behaviour on a realistic path, an unmet requirement, a regression, access that fails open, a weakened or skipped check, an unsafe migration, or a broken product invariant or privacy promise. | Yes if introduced, worsened or newly reachable |
-| P2 | Medium: a limited-impact defect, a missing test for changed behaviour, docs out of step, unrequested scope, or maintainability with a concrete cost. Fix it, or reply with a reason. | No |
-| P3 | Low: an optional improvement or nit. | No |
+| P2 | Medium: a limited-impact defect, a missing test for changed behaviour, docs out of step, unrequested scope, or maintainability with a concrete cost. | No hosted blocker |
+| P3 | Low: a minor issue with a concrete impact. | No hosted blocker |
 
-Only the operator can accept or defer a blocking finding.
+Resolve every valid in-scope finding, including P2 and P3. Only the operator
+can accept risk or defer a blocking finding.
 
 ## Finding IDs
 
@@ -257,22 +259,29 @@ Only the operator can accept or defer a blocking finding.
 | Fixed | Verified on the new head; name the commit, and the test if any. |
 | Withdrawn | The finding was wrong, or the author's evidence holds; say why. |
 | Superseded | The code was removed or rewritten; a new problem in it gets a new ID. |
-| Declined | P2 or P3 only: the author gave a reason not to fix it; record it. |
 | Accepted | The operator accepted or deferred it; link the decision. |
 
 ## Verdict
 
-Use the first applicable verdict.
+For local review, give **Changes required** for any open or partly fixed
+in-scope finding. Give **Operator decision needed** for genuine blockers
+requiring the operator, including unresolved risk decisions or missing
+coverage you cannot obtain. Use **Clean** only for complete coverage with
+every in-scope finding resolved and no decision pending.
 
-1. **Operator decision needed** for unresolved disputes over blockers, risk
-   acceptance or blockers remaining after three rounds.
+For hosted review, use the first applicable verdict.
+
+1. **Operator decision needed** for unresolved disputes over blockers,
+   risk acceptance or blockers remaining after three hosted rounds.
 2. **Changes required** for any blocking P0 or P1 *Open* or *Partly fixed*.
 3. **Operator decision needed** for incomplete review coverage. State what
    remains and request the missing review. Never report a clean verdict
    on a partial review.
-4. **No blocking findings** otherwise. P2 and P3 may remain.
+4. **No blocking findings** otherwise. Report any open P2 or P3 findings.
 
-No verdict grants approval or merge authority.
+The hosted verdict uses blocking severity. The implementer still resolves
+valid in-scope findings at every severity. No verdict grants approval or
+merge authority.
 
 ## Report template
 

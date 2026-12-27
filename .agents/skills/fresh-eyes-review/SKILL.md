@@ -2,7 +2,7 @@
 name: fresh-eyes-review
 description: Use before completing substantial work, readying a branch or PR for review, or handling review findings.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=9a4304550d1df0c4b947e8c5bdc55df09566d29379d62f8b48dfb70c7bf02483 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=d515e3dba0382ee7592b19e4a94950f7563f6dfc0c1541570c39cb0ae03defc0 -->
 
 # Independent fresh-eyes review
 
@@ -18,46 +18,54 @@ cross-cutting edits and any change with uncertain impact.
   Only routine Release Please PRs containing exclusively generated release
   metadata are exempt from independent review. Require review if unsure.
   All other checks and authorization requirements still apply.
-- For other work, only isolated, low-risk edits such as typo fixes can
-  skip independent review, and only where repository rules allow it.
+- Before opening any PR, including a draft, require clean independent local
+  review. Outside PR work, only isolated, low-risk edits may skip independent
+  review where repository rules allow it.
 
 Use another agent or person. A separate agent may use the same harness
 and model. Prefer stronger reasoning and another model family when available.
 
-Review each substantial phase and the whole change before completion
-or PR readiness. One review covers both for the same outcome, base and
-head. Require follow-up on material changes, including fixes. For rebases
-and immaterial edits apply `review-guidelines`.
-Incomplete coverage never clears the gate. Obtain the missing review or
-report a blocker.
+Review each substantial phase and the whole change before completion. One
+review covers both for the same outcome, base and head. Follow up on material
+changes, including fixes. For rebases and immaterial edits apply
+`review-guidelines`. Obtain missing coverage or report a blocker.
 
 Provide the request, requirements, diff, base and head commits, validation results
 and base review rules. Include earlier reports and subsequent commits.
 The reviewer independently applies `review-guidelines`.
+
+With gh-agent-kit installed, also complete the kit's local review and security
+scan before opening a PR. Use its trusted installed rules and native local
+checks for the selected runtime, following repository and kit instructions.
+Where the installed kit lacks native local support for that runtime, assign a
+separate read-only local agent to each missing kit check. Keep these agents
+independent of fresh-eyes review and use the trusted base's installed kit
+criteria and repository rules.
+Verify scan candidates independently as the kit requires. Record coverage,
+findings and limits. This fallback cannot replace a failed native run or any
+hosted check.
 
 ## Handling findings
 
 Reproduce or trace each finding on the current code before changing anything.
 Apply this to every reviewer, including bots.
 
-- **Valid.** Fix the cause and check sibling sites. Add a regression test
-  that fails before the fix or explain why it cannot be automated. Reply
-  by ID with commit and evidence.
+- **Valid and in scope.** Fix the cause regardless of severity and check
+  sibling sites. Add a regression test that fails before the fix or explain
+  why it cannot be automated. Reply by ID with commit and evidence.
 - **Unfounded.** Reply by ID with the guard, test or documented trade-off.
   Never change code solely to satisfy a reviewer.
-- **Disputed.** Challenge severity with evidence. Never downgrade silently.
-  You may decline P2 or P3 when cost outweighs risk, giving the reason.
-  Only the operator can accept or defer a P0 or P1.
+- **Disputed.** Resolve with evidence and explain severity changes. Ask the
+  operator to decide unresolved disputes over blockers and any risk acceptance
+  or deferral. Handle out-of-scope findings through repository rules.
 
-Use `review-guidelines` for blocking status and round counting. After three
-review rounds with blocking findings still open, stop. Give the operator
-the open findings, changes per round and your recommendation.
-
-OpenCode's free-tier models on its own provider currently refuse an agent whose
-shell is denied, as this repository's OpenCode reviewer's is, with "can only be
-used from within OpenCode" (OpenCode issue 49723, open on 2026-10-22). Run that
-reviewer with another model or use another reviewer; don't loosen its
-permissions.
+After fixes, rerun affected local tests, reviews and scans on the revision
+to be opened. Repeat until all required coverage is complete and clean.
+Local rounds have no fixed limit and do not count as hosted rounds.
+Apply the hosted verdicts and three-round cap for open blockers in
+`review-guidelines`. For a genuine blocker or operator decision, give the
+findings, changes per round, options and recommendation. Recover from
+reviewer failures using permitted tools and permissions.
 
 ## Optional cross-family review recipe
 

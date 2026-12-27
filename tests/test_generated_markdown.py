@@ -105,6 +105,10 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v._skill_path("fresh-eyes-review"), "Require review if unsure."),
             (v._skill_path("fresh-eyes-review"), "All other checks and authorization requirements still apply."),
             (v.FRESH_EYES_SKILL, "Fix the cause regardless of severity"),
+            (v.FRESH_EYES_SKILL, "Use the trusted base to verify whether gh-agent-kit is installed"),
+            (v.FRESH_EYES_SKILL, "without running the proposed head kit"),
+            (v.FRESH_EYES_SKILL, "If base kit information is unreadable or incomplete, obtain verified coverage "
+             "or report a blocker."),
             (v.FRESH_EYES_SKILL, "a separate read-only local agent to each missing kit check"),
             (v.FRESH_EYES_SKILL, "independent of fresh-eyes review"),
             (v.FRESH_EYES_SKILL, "Repeat until all required coverage is complete and clean."),

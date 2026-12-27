@@ -2,7 +2,7 @@
 name: fresh-eyes-review
 description: Use before completing substantial work, readying a branch or PR for review, or handling review findings.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=d515e3dba0382ee7592b19e4a94950f7563f6dfc0c1541570c39cb0ae03defc0 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=f3040d51c64e95010369c4739028182e53a548158237091fe89b7d1997d3cb59 -->
 
 # Independent fresh-eyes review
 
@@ -34,13 +34,19 @@ Provide the request, requirements, diff, base and head commits, validation resul
 and base review rules. Include earlier reports and subsequent commits.
 The reviewer independently applies `review-guidelines`.
 
-With gh-agent-kit installed, also complete the kit's local review and security
-scan before opening a PR. Use its trusted installed rules and native local
-checks for the selected runtime, following repository and kit instructions.
-Where the installed kit lacks native local support for that runtime, assign a
-separate read-only local agent to each missing kit check. Keep these agents
-independent of fresh-eyes review and use the trusted base's installed kit
-criteria and repository rules.
+Use the trusted base to verify whether gh-agent-kit is installed and to
+determine its criteria and native local checks for the selected runtime.
+If the base verifiably has no installed kit, including on first-install PRs,
+run standard checks and independent fresh-eyes review without running the
+proposed head kit. If base kit information is unreadable or incomplete,
+obtain verified coverage or report a blocker.
+
+With gh-agent-kit installed on the trusted base, also complete its local review
+and security scan before opening a PR. Run the trusted native checks against
+the proposed change. Where the base kit lacks native local support for that
+runtime, assign a separate read-only local agent to each missing kit check.
+Keep these agents independent of fresh-eyes review and apply the trusted
+base's installed kit criteria and repository rules.
 Verify scan candidates independently as the kit requires. Record coverage,
 findings and limits. This fallback cannot replace a failed native run or any
 hosted check.

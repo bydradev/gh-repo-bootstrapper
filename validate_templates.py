@@ -450,12 +450,17 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Ask the operator to decide unresolved disputes over blockers and any risk acceptance or deferral.",
      FRESH_EYES_SKILL),
     ("Before opening any PR, including a draft, require clean independent local review.", FRESH_EYES_SKILL),
-    ("With gh-agent-kit installed, also complete the kit's local review and security scan before opening a PR.",
+    ("Use the trusted base to verify whether gh-agent-kit is installed and to determine its criteria and native "
+     "local checks for the selected runtime.", FRESH_EYES_SKILL),
+    ("If the base verifiably has no installed kit, including on first-install PRs, run standard checks and "
+     "independent fresh-eyes review without running the proposed head kit.", FRESH_EYES_SKILL),
+    ("If base kit information is unreadable or incomplete, obtain verified coverage or report a blocker.",
      FRESH_EYES_SKILL),
-    ("Use its trusted installed rules and native local checks for the selected runtime", FRESH_EYES_SKILL),
-    ("Where the installed kit lacks native local support for that runtime, assign a separate read-only local "
+    ("With gh-agent-kit installed on the trusted base, also complete its local review and security scan "
+     "before opening a PR. Run the trusted native checks against the proposed change.", FRESH_EYES_SKILL),
+    ("Where the base kit lacks native local support for that runtime, assign a separate read-only local "
      "agent to each missing kit check.", FRESH_EYES_SKILL),
-    ("Keep these agents independent of fresh-eyes review and use the trusted base's installed kit criteria "
+    ("Keep these agents independent of fresh-eyes review and apply the trusted base's installed kit criteria "
      "and repository rules.", FRESH_EYES_SKILL),
     ("Verify scan candidates independently as the kit requires. Record coverage, findings and limits.",
      FRESH_EYES_SKILL),

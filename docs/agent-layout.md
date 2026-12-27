@@ -91,11 +91,14 @@ under `### Code review rules` in `## Project specifics`.
 Another person or agent reviews the work. A separate agent can use the
 same harness and model as the implementer. Cross-family review is optional.
 
-If gh-agent-kit is installed, use its local review and security scan before
-opening a PR. For each check the kit lacks natively in the selected runtime,
-assign a separate read-only local agent to apply the trusted installed kit
-criteria. Each agent works independently of the fresh-eyes reviewer. Hosted
-checks still apply.
+Check the trusted base for gh-agent-kit's installation, criteria and native
+local checks for the selected runtime. If installed there, complete local kit
+review and security scan before opening a PR. Assign a separate read-only local
+agent independent of fresh-eyes review to each check the base kit lacks natively.
+When the base verifiably has no kit, including for first-install PRs, run
+standard checks and fresh-eyes review without running the proposed head kit.
+Unreadable or incomplete base information requires verified coverage before
+proceeding. Hosted checks still apply.
 
 Local rounds continue until coverage is complete, valid in-scope findings are
 resolved and no decision is pending. Count local and hosted rounds separately.

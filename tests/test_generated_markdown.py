@@ -109,6 +109,8 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.FRESH_EYES_SKILL, "without running the proposed head kit"),
             (v.FRESH_EYES_SKILL, "If base kit information is unreadable or incomplete, obtain verified coverage "
              "or report a blocker."),
+            (v.FRESH_EYES_SKILL, "Follow the trusted repository and kit launch instructions for which command "
+             "to use, where to obtain it and where to run it."),
             (v.FRESH_EYES_SKILL, "a separate read-only local agent to each missing kit check"),
             (v.FRESH_EYES_SKILL, "independent of fresh-eyes review"),
             (v.FRESH_EYES_SKILL, "Repeat until all required coverage is complete and clean."),

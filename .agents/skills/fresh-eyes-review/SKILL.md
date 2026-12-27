@@ -2,7 +2,7 @@
 name: fresh-eyes-review
 description: Use before completing substantial work, readying a branch or PR for review, or handling review findings.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=f3040d51c64e95010369c4739028182e53a548158237091fe89b7d1997d3cb59 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=ff0f72121bf0d92b5a243ca00a2873b7e23dc0a35f25bb5af51eeba70b60bfc4 -->
 
 # Independent fresh-eyes review
 
@@ -43,8 +43,10 @@ obtain verified coverage or report a blocker.
 
 With gh-agent-kit installed on the trusted base, also complete its local review
 and security scan before opening a PR. Run the trusted native checks against
-the proposed change. Where the base kit lacks native local support for that
-runtime, assign a separate read-only local agent to each missing kit check.
+the proposed change. Follow the trusted repository and kit launch instructions
+for which command to use, where to obtain it and where to run it.
+Where the base kit lacks native local support for that runtime, assign a separate
+read-only local agent to each missing kit check.
 Keep these agents independent of fresh-eyes review and apply the trusted
 base's installed kit criteria and repository rules.
 Verify scan candidates independently as the kit requires. Record coverage,

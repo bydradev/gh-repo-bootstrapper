@@ -42,8 +42,10 @@ obtain verified coverage or report a blocker.
 
 With gh-agent-kit installed on the trusted base, also complete its local review
 and security scan before opening a PR. Run the trusted native checks against
-the proposed change. Where the base kit lacks native local support for that
-runtime, assign a separate read-only local agent to each missing kit check.
+the proposed change. Follow the trusted repository and kit launch instructions
+for which command to use, where to obtain it and where to run it.
+Where the base kit lacks native local support for that runtime, assign a separate
+read-only local agent to each missing kit check.
 Keep these agents independent of fresh-eyes review and apply the trusted
 base's installed kit criteria and repository rules.
 Verify scan candidates independently as the kit requires. Record coverage,

@@ -432,7 +432,8 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("The comment must quote the operator's dated approval and name the PR, each early version and "
      "the identifier of the published advisory the release fixes.", REVIEW_SKILL),
     ("Approval never carries to another PR or version.", REVIEW_SKILL),
-    ("Apply the publication-date check under *Dependency updates* to any version a change adds or moves.",
+    ("Apply the publication-date check under *Dependency updates* to any third-party version a change "
+     "adds or moves.",
      REVIEW_SKILL),
     ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),

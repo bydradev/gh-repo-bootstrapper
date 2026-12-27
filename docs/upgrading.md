@@ -45,9 +45,9 @@ or updated and however the change is made, including the transitive packages
 it moves. A security fix can be prepared at once, but merging it early needs
 the operator's explicit approval recorded on that pull request. The
 template-owned `review-guidelines` skill has reviewers take the publication
-dates from the registry or the upstream release page, or from the release,
-tag or commit date for an action, reusable workflow, image, vendored skill or
-other pin, and report a younger release as a blocking finding with the
+dates from the registry or the upstream release page. For an action,
+reusable workflow, image, vendored skill or other pin they use the release
+or tag date, or the commit date where the pin has no release. They report a younger release as a blocking finding with the
 earliest merge time. Code the operator wrote and publishes is exempt, but a
 fork or mirror of third-party code is not. An early approval is a comment
 from the operator's account that quotes the operator's dated approval and

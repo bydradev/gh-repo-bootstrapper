@@ -70,7 +70,7 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.REVIEW_SKILL, "the identifier of the published advisory the release fixes"),
             (v.REVIEW_SKILL, "Approval never carries to another PR or version."),
             (v.REVIEW_SKILL, "report a blocking finding with the earliest merge time"),
-            (v.REVIEW_SKILL, "to any version a change adds or moves"),
+            (v.REVIEW_SKILL, "to any third-party version a change adds or moves"),
             (v._skill_path("fresh-eyes-review"), "Only confirmed absence permits the head copy."),
             (v._skill_path("fresh-eyes-review"), "Use another agent or person."),
             (v._skill_path("fresh-eyes-review"), "A separate agent may use the same harness and model."),

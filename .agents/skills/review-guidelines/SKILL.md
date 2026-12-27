@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=21f0b4e21d77c0e35bf620e22c5098cdd2c9b172428a578f42dde8ab354c58a9 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=2f258b11190c578c00d081c4744ca9370b52bee80368f4f84a1fa948db6c9033 -->
 
 # Review guidelines
 
@@ -168,8 +168,8 @@ conditions or `continue-on-error` that hide failures.
 
 **Dependencies.** Check need, maintenance, licence, size and runtime cost.
 Update manifests and lockfiles together through the package manager. Apply
-the publication-date check under *Dependency updates* to any version a
-change adds or moves.
+the publication-date check under *Dependency updates* to any third-party
+version a change adds or moves.
 
 **Performance.** Check time and space complexity at realistic input sizes.
 Quantify the cost of N+1 queries, unbounded work or memory, blocking main

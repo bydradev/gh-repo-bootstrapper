@@ -45,8 +45,8 @@ approved for that repository, data and purpose.
 
 ## Branches
 
-After initialization, work on a branch (`fix/…`, `feat/…`, `chore/…` or
-`docs/…`) and open a PR. Never commit directly to the default branch.
+After initialization, use a `fix/`, `feat/`, `chore/` or `docs/` branch.
+Never commit directly to the default branch.
 
 ## Commits
 
@@ -55,8 +55,7 @@ material contributions.
 
 ## Pull requests
 
-Use `pull-requests` for PRs and squashes. For blocked checks follow
-`docs/branch-protection-runbook.md`.
+For blocked checks follow `docs/branch-protection-runbook.md`.
 
 ## When instructions and reality disagree
 
@@ -85,8 +84,9 @@ Destroy existing work only on explicit request with understood consequences.
   validation must run and pass. A skipped suite proves nothing. Satisfy required
   checks (all if none required). Fix blockers, investigate advisory failures
   and report results, skips and gaps. Readiness exceptions never change merge gates.
-- Verify changeable claims and contradictions of user or repository guidance
-  against current primary evidence. Cite source and date.
+- Ground answers and changes in context. Check project files or authorized
+  services as needed. Verify changeable claims or conflicts with user or repo
+  guidance against current primary sources. Cite source and date.
 - Remove task-created worktrees, verification copies and scratch output or
   report what remains, where and why.
 # <<TYPE_TOOLING>>

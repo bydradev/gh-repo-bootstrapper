@@ -74,8 +74,10 @@ The lead session delegates by default and verifies integrated work. Use
 `delegation` to check which models and reasoning effort levels the current
 runtime supports before assigning work.
 
-`verify-external-claims` requires current primary evidence for changeable
-claims and citations with source dates. It separates installed skills from
+`verify-external-claims` grounds answers and changes in the project and task.
+Check project files and authorized services where needed, and say which
+findings apply and what remains unverified. Cite current primary evidence and
+source dates for changeable claims. The skill separates installed skills from
 unused dependency files and shared upstream corrections from project rules.
 `--adopt` never updates or removes a third-party skill. See
 [Checking and adopting](existing-repositories.md#checking-and-adopting)

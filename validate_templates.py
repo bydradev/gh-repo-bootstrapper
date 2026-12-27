@@ -363,6 +363,11 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("A security fix may be prepared immediately and may merge early only with explicit operator approval "
      "recorded on that PR.", HUB),
     ("## External knowledge and capabilities", EXTERNAL_CLAIMS_SKILL),
+    ("Tailor answers and changes to the user's task and repository.", EXTERNAL_CLAIMS_SKILL),
+    ("Check relevant project files and, when needed, current data from authorized services such as an MCP connector.",
+     EXTERNAL_CLAIMS_SKILL),
+    ("Explain which parts apply and say what you could not verify.", EXTERNAL_CLAIMS_SKILL),
+    ("Use only access authorized for the task and follow repository data-sharing rules.", EXTERNAL_CLAIMS_SKILL),
     ("Verify changeable claims using current primary evidence for the active version and configuration.",
      EXTERNAL_CLAIMS_SKILL),
     ("Check live capabilities, pinned source, official docs or release notes as applicable.", EXTERNAL_CLAIMS_SKILL),
@@ -424,7 +429,8 @@ AGENTS_COMMON_REQUIREMENTS = (
      "clean independent local review and clean local kit review and scan if installed.", HUB),
     ("Fix valid in-scope findings and refute unfounded ones with evidence. "
      "Repeat local review until clean, with no round limit.", HUB),
-    ("Verify changeable claims and contradictions of user or repository guidance against current primary evidence. "
+    ("Ground answers and changes in context. Check project files or authorized services as needed.", HUB),
+    ("Verify changeable claims or conflicts with user or repo guidance against current primary sources. "
      "Cite source and date.", HUB),
     ("# Worktrees, verification copies, and scratch output", _skill_path("worktrees-and-scratch")),
     ("git worktree add --detach", _skill_path("worktrees-and-scratch")),

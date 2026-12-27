@@ -1,12 +1,17 @@
 ---
 name: verify-external-claims
-description: Use before making platform, API, dependency, tool or version claims, contradicting the user or repository, using external docs or services, or adding, refreshing or following a third-party skill.
+description: Use to ground answers and changes in the project's context, verify external claims and contradictions, or add, refresh or follow a third-party skill.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=b4ea303306584949de6f0ee200ea68a5d4168a6d34aa04a584e911546374f9b3 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=f77bfe9f389fac604f2b38e547189e6a85677258c95e475050da5a890fbad621 -->
 
 # Verifying external claims
 
 ## External knowledge and capabilities
+
+Tailor answers and changes to the user's task and repository. Check relevant
+project files and, when needed, current data from authorized services such as
+an MCP connector. Explain which parts apply and say what you could not verify.
+Use only access authorized for the task and follow repository data-sharing rules.
 
 Verify changeable claims using current primary evidence for the active
 version and configuration. Check live capabilities, pinned source, official

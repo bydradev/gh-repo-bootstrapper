@@ -40,13 +40,23 @@ follows Cloudflare's Workers documentation
 checked 2026-12-24).
 
 Every type: the generated `AGENTS.md` now says to wait seven full days after
-publication before merging any dependency release, whether added or updated
-and however the change is made, including the transitive packages it moves.
-A security fix can be prepared at once, but merging it early needs the
-operator's explicit approval in a comment on that pull request. The
+publication before merging any third-party dependency release, whether added
+or updated and however the change is made, including the transitive packages
+it moves. A security fix can be prepared at once, but merging it early needs
+the operator's explicit approval recorded on that pull request. The
 template-owned `review-guidelines` skill has reviewers take the publication
-dates from the registry or the upstream release page and report a younger
-release as a blocking finding with the earliest merge time. The rule applies to Dependabot pull requests too: its `cooldown`
+dates from the registry or the upstream release page. For an action,
+reusable workflow, image, vendored skill or other pin they use the release
+date the host records, or count the seven days from when the pull request
+first carried the version where the pin has no release, because tag and
+commit dates are set by their author. They report a younger release as a blocking finding with the
+earliest merge time. Code the operator wrote and publishes is exempt, but a
+fork or mirror of third-party code is not. An early approval is a comment
+from the operator's account that quotes the operator's dated approval and
+names the pull request, each early version and the identifier of the
+published advisory the release fixes. It never carries to another pull
+request or version.
+The rule applies to Dependabot pull requests too: its `cooldown`
 delays version updates only, so a security update can arrive at once
 ([Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
 checked 2026-12-26). `--adopt` updates the skill, and

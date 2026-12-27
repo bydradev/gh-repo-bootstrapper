@@ -3,7 +3,7 @@ name: review-guidelines
 description: >-
   Use for an initial or follow-up review of someone else's pull request, branch or diff.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=dbf50359c7d03e27dff344223f3809fe1ac99638f59452f736db4719050a3ca4 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=e9cc024e88d7be0591b85ff6de202084c430c6a05bf952335ffef67088e629d9 -->
 
 # Review guidelines
 
@@ -92,10 +92,18 @@ decision needed*, list the blockers and changes per round and stop.
   changed through the package manager, and look for new transitive packages,
   install scripts and licence changes. For an action, check that the pinned
   SHA is the tagged release's commit. Take the publication date of each
-  version added or moved, transitive packages included, from the registry or
-  the upstream release page. If one is younger than seven days, report a
-  blocking finding with the earliest merge time, unless the operator approved
-  an early security fix in a comment on that PR. If network access is unavailable,
+  third-party version added or moved, transitive packages included, from the
+  registry or the upstream release page. For an action, reusable
+  workflow, image, vendored skill or other pin, use the release date the host
+  records. Where the pin has no release, count the seven days from when the PR
+  first carried that version, because tag and commit dates are set by their
+  author. Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not. If a
+  version is younger than seven days, report a blocking finding with the
+  earliest merge time, unless a comment on that PR from the operator's account
+  records an early approval. The comment must quote the operator's dated
+  approval and name the PR, each early version and the identifier of the
+  published advisory the release fixes. Approval never carries to another PR
+  or version. If network access is unavailable,
   request primary evidence and report any unverified checks under *Limits*.
 - **Release Please.** Check the proposed version against the Conventional
   Commits since the last release and `release-please-config.json`: on 0.x, a
@@ -161,8 +169,8 @@ conditions or `continue-on-error` that hide failures.
 
 **Dependencies.** Check need, maintenance, licence, size and runtime cost.
 Update manifests and lockfiles together through the package manager. Apply
-the publication-date check under *Dependency updates* to any version a
-change adds or moves.
+the publication-date check under *Dependency updates* to any third-party
+version a change adds or moves.
 
 **Performance.** Check time and space complexity at realistic input sizes.
 Quantify the cost of N+1 queries, unbounded work or memory, blocking main

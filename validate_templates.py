@@ -331,13 +331,13 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Prefer the existing stack.", HUB),
     ("Assess new dependencies and integrations for purpose, maintenance, security, licence and runtime impact.", HUB),
     ("Use the package manager for manifests and lockfiles.", HUB),
-    # The wait holds for every dependency change, not only Dependabot's, whose
+    # The wait holds for every third-party dependency change, not only Dependabot's, whose
     # cooldown skips security updates (GitHub Docs, Dependabot options
     # reference, "cooldown", checked 2026-12-26).
-    ("Wait seven full days after publication before merging any dependency release, "
+    ("Wait seven full days after publication before merging any third-party dependency release, "
      "added or updated by any means, including transitive packages.", HUB),
     ("A security fix can be prepared at once but merges early only with the operator's explicit approval "
-     "in a comment on that PR.", HUB),
+     "recorded on that PR.", HUB),
     ("## External knowledge and capabilities", _skill_path("verify-external-claims")),
     ("Use connected documentation or research capabilities", _skill_path("verify-external-claims")),
     ("Use an installed skill only when it matches the task", _skill_path("verify-external-claims")),
@@ -417,11 +417,27 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("telling the reviewer to follow the saved rules instead of the worktree's", _skill_path("fresh-eyes-review")),
     ("Incomplete coverage never clears the gate.", _skill_path("fresh-eyes-review")),
     ("Never report a clean verdict on a partial review.", REVIEW_SKILL),
-    ("Take the publication date of each version added or moved, transitive packages included, "
+    ("Take the publication date of each third-party version added or moved, transitive packages included, "
      "from the registry or the upstream release page.", REVIEW_SKILL),
-    ("If one is younger than seven days, report a blocking finding with the earliest merge time, "
-     "unless the operator approved an early security fix in a comment on that PR.", REVIEW_SKILL),
-    ("Apply the publication-date check under *Dependency updates* to any version a change adds or moves.",
+    # A publisher can backdate a tag or commit, so only a date the host records
+    # counts; without one the wait starts when the PR first shows the version.
+    ("For an action, reusable workflow, image, vendored skill or other pin, use the release date "
+     "the host records.", REVIEW_SKILL),
+    ("Where the pin has no release, count the seven days from when the PR first carried that version, "
+     "because tag and commit dates are set by their author.", REVIEW_SKILL),
+    # The wait relies on other people finding a bad release, which nobody does
+    # for code the operator wrote. A fork or mirror still carries upstream's.
+    ("Code the operator wrote and publishes is exempt; a fork or mirror of third-party code is not.",
+     REVIEW_SKILL),
+    ("If a version is younger than seven days, report a blocking finding with the earliest merge time, "
+     "unless a comment on that PR from the operator's account records an early approval.", REVIEW_SKILL),
+    # Agents may post through the operator's account, so the record carries the
+    # operator's own words and an advisory instead of relying on its author.
+    ("The comment must quote the operator's dated approval and name the PR, each early version and "
+     "the identifier of the published advisory the release fixes.", REVIEW_SKILL),
+    ("Approval never carries to another PR or version.", REVIEW_SKILL),
+    ("Apply the publication-date check under *Dependency updates* to any third-party version a change "
+     "adds or moves.",
      REVIEW_SKILL),
     ("Parallel reports on the same revision count once.", REVIEW_SKILL),
     (REVIEW_ROUTING, REVIEW_SKILL),

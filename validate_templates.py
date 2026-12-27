@@ -272,6 +272,7 @@ REVIEW_SKILL = _skill_path("review-guidelines")
 PULL_REQUESTS_SKILL = _skill_path("pull-requests")
 FRESH_EYES_SKILL = _skill_path("fresh-eyes-review")
 DELEGATION_SKILL = _skill_path("delegation")
+DELEGATION_ROW = "| choose models or delegate work | `delegation` |"
 EXTERNAL_CLAIMS_SKILL = _skill_path("verify-external-claims")
 REVIEW_ROUTING = (
     "If `## Project specifics` in `AGENTS.md` names a repository-owned review skill "
@@ -301,6 +302,7 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("irreversible actions, production changes, external effects outside the request", HUB),
     ("accepting risk or deferring blockers", HUB),
     ("Lead and delegate by default. Verify current models and effort levels first.", HUB),
+    (DELEGATION_ROW, HUB),
     ("The primary session leads by default.", DELEGATION_SKILL),
     ("Before assigning each task, check the latest supported models and effort levels using live discovery, "
      "configuration or current primary documentation for the active provider and runtime.", DELEGATION_SKILL),
@@ -5136,15 +5138,16 @@ def _structure_self_tests() -> list:
     # (c) a pointer row naming a skill the render lacks fails.
     dangling = dict(files)
     dangling[HUB] = files[HUB].replace(
-        "| fan out to subagents | `delegation` |\n",
-        "| fan out to subagents | `delegation` |\n| do magic | `no-such-skill` |\n",
+        DELEGATION_ROW + "\n",
+        DELEGATION_ROW + "\n| do magic | `no-such-skill` |\n",
         1,
     )
     expect("dangling skill pointer", check_skill_pointers("self-test:ptr", dangling), "'no-such-skill'")
     expect("no skills table", check_skill_pointers("self-test:ptr", {HUB: "# Hub\n"}), "no skills")
     unlisted = dict(files)
-    unlisted[HUB] = files[HUB].replace("| fan out to subagents | `delegation` |\n", "", 1)
-    expect("generated skill without a row", check_skill_pointers("self-test:ptr", unlisted), "has no row")
+    unlisted[HUB] = files[HUB].replace(DELEGATION_ROW + "\n", "", 1)
+    expect("generated skill without a row", check_skill_pointers("self-test:ptr", unlisted),
+           f"{DELEGATION_SKILL} is generated but has no row")
 
     # (d) frontmatter: unterminated, over-long description, name/dir mismatch,
     # bad name characters, empty description.

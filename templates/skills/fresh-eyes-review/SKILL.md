@@ -48,16 +48,18 @@ and security scan before opening a PR. Follow the trusted repository and kit
 launch instructions for which command to use, where to obtain it and where to
 run it. Run each native check on all supported inputs, using supported
 partitions when the whole change exceeds a documented input limit.
+Before running a check, classify unsupported inputs or runtimes only by
+the trusted base kit's documented support boundaries.
 
-For any runtime or input the trusted kit explicitly says it cannot cover
-(such as binary assets or oversized changes), assign a separate read-only
-local agent for each affected kit check. Keep the review and scan agents
-independent of each other and of fresh-eyes review. Each applies the trusted
-base's installed kit criteria and repository rules to the listed coverage
-gaps, including any unreviewed prior findings, and to behaviour that crosses
-coverage boundaries, including between partitions. Complete any required
-specialist visual and privacy checks. Verify scan candidates independently
-as the kit requires.
+Assign a separate read-only local agent for each check with a documented
+support gap, an explicit unsupported-input result from the trusted kit, or
+multiple native partitions. Keep the review and scan agents independent of
+each other and of fresh-eyes review. Each applies the trusted base's installed
+kit criteria and repository rules to the listed coverage gaps, including any
+unreviewed prior findings, and to behaviour that crosses coverage boundaries.
+For every partitioned check, review interactions between partitions even when
+every path is natively supported. Complete any required specialist visual and
+privacy checks. Verify scan candidates independently as the kit requires.
 
 Record coverage, findings and limits for every run on the same base and head.
 Before reporting clean, verify complete coverage for each check across the

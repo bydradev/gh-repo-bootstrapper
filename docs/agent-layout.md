@@ -100,14 +100,16 @@ Check the trusted base for gh-agent-kit's installation, criteria and native
 local checks for the selected runtime. If installed there, complete local
 kit review and security scan before opening a PR. Run the native checks on
 all supported inputs, using supported partitions for oversized changes.
-For explicitly unsupported inputs or runtimes, assign separate read-only
-review and scan agents as needed. They work independently of one another and
-of fresh-eyes review, applying the trusted kit criteria to gaps and behaviour
-across coverage boundaries. Complete required specialist visual and privacy
-checks. Record and verify full coverage for each check on the same base and
-head before clearing the gate. Missing coverage blocks readiness. The
-fallback applies only to explicit support limits. Native failures still
-require recovery, and hosted checks still apply.
+Before running a check, use the trusted kit's documented support boundaries
+to identify unsupported inputs or runtimes. Use a separate read-only agent
+for each check with an explicit support gap or multiple native partitions.
+The agents work independently of one another and of fresh-eyes review,
+applying the trusted kit criteria to gaps and behaviour across coverage
+boundaries, including interactions between partitions of every split check.
+Complete required specialist visual and privacy checks. Record and verify full
+coverage for each check on the same base and head before clearing the gate.
+Missing coverage blocks readiness. Native failures still require recovery,
+and hosted checks still apply.
 
 When the base verifiably has no kit, including for first-install PRs, run
 standard checks and fresh-eyes review without running the proposed head kit.

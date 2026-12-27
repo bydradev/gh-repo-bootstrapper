@@ -125,11 +125,13 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.FRESH_EYES_SKILL, "PR metadata, validation evidence and all prior review findings"),
             (v.FRESH_EYES_SKILL, "Native local kit checks take the committed diff as their review input."),
             (v.FRESH_EYES_SKILL, "Run each native check on all supported inputs, using supported partitions"),
-            (v.FRESH_EYES_SKILL, "the trusted kit explicitly says it cannot cover"),
-            (v.FRESH_EYES_SKILL, "a separate read-only local agent for each affected kit check"),
+            (v.FRESH_EYES_SKILL, "classify unsupported inputs or runtimes only by the trusted base kit's "
+             "documented support boundaries"),
+            (v.FRESH_EYES_SKILL, "an explicit unsupported-input result from the trusted kit, or multiple "
+             "native partitions"),
             (v.FRESH_EYES_SKILL, "independent of each other and of fresh-eyes review"),
             (v.FRESH_EYES_SKILL, "including any unreviewed prior findings"),
-            (v.FRESH_EYES_SKILL, "behaviour that crosses coverage boundaries, including between partitions"),
+            (v.FRESH_EYES_SKILL, "review interactions between partitions even when every path is natively supported"),
             (v.FRESH_EYES_SKILL, "Complete any required specialist visual and privacy checks."),
             (v.FRESH_EYES_SKILL, "Record coverage, findings and limits for every run on the same base and head."),
             (v.FRESH_EYES_SKILL, "Missing coverage blocks readiness."),

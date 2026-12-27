@@ -1,13 +1,13 @@
 
 ## Tooling
 
-Run the checks your change affects before pushing:
+Run affected checks before pushing.
 
 ```sh
-./gradlew spotlessCheck  # format check (./gradlew spotlessApply fixes formatting)
-./gradlew lintDebug      # lint check
+./gradlew spotlessCheck  # fix with ./gradlew spotlessApply
+./gradlew lintDebug
 ./gradlew test           # host unit tests
-./gradlew assembleDebug  # debug build
+./gradlew assembleDebug
 ```
 
 The application scaffold and wrapper are repository-owned. Keep local SDK

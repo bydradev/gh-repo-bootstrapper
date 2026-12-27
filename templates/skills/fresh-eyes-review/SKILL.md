@@ -17,46 +17,76 @@ cross-cutting edits and any change with uncertain impact.
   Only routine Release Please PRs containing exclusively generated release
   metadata are exempt from independent review. Require review if unsure.
   All other checks and authorization requirements still apply.
-- For other work, only isolated, low-risk edits such as typo fixes can
-  skip independent review, and only where repository rules allow it.
+- Before opening any PR, including a draft, require clean independent local
+  review. Outside PR work, only isolated, low-risk edits may skip independent
+  review where repository rules allow it.
 
 Use another agent or person. A separate agent may use the same harness
 and model. Prefer stronger reasoning and another model family when available.
 
-Review each substantial phase and the whole change before completion
-or PR readiness. One review covers both for the same outcome, base and
-head. Require follow-up on material changes, including fixes. For rebases
-and immaterial edits apply `review-guidelines`.
-Incomplete coverage never clears the gate. Obtain the missing review or
-report a blocker.
+Review each substantial phase and the whole change before completion. One
+review covers both for the same outcome, base and head. Follow up on material
+changes, including fixes. For rebases and immaterial edits apply
+`review-guidelines`. Obtain missing coverage or report a blocker.
 
-Provide the request, requirements, diff, base and head commits, validation results
-and base review rules. Include earlier reports and subsequent commits.
-The reviewer independently applies `review-guidelines`.
+The required independent fresh-eyes review checks the operator request,
+requirements, linked issue, PR metadata, validation evidence and all prior
+review findings. Hand over these sources, the diff, base and head commits,
+base review rules and any commits since earlier reports. The reviewer
+independently applies `review-guidelines` to the full handoff. Native local
+kit checks take the committed diff as their review input.
+
+Use the trusted base to verify whether gh-agent-kit is installed and to
+determine its criteria and native local checks for the selected runtime.
+If the base verifiably has no installed kit, including on first-install PRs,
+run standard checks and independent fresh-eyes review without running the
+proposed head kit. If base kit information is unreadable or incomplete,
+obtain verified coverage or report a blocker.
+
+With gh-agent-kit installed on the trusted base, also complete its local review
+and security scan before opening a PR. Follow the trusted repository and kit
+launch instructions for which command to use, where to obtain it and where to
+run it. Run each native check on all supported inputs, using supported
+partitions when the whole change exceeds a documented input limit.
+Before running a check, classify unsupported inputs or runtimes only by
+the trusted base kit's documented support boundaries.
+
+Assign a separate read-only local agent for each check with a documented
+support gap, an explicit unsupported-input result from the trusted kit, or
+multiple native partitions. Keep the review and scan agents independent of
+each other and of fresh-eyes review. Each applies the trusted base's installed
+kit criteria and repository rules to the listed coverage gaps, including any
+unreviewed prior findings, and to behaviour that crosses coverage boundaries.
+For every partitioned check, review interactions between partitions even when
+every path is natively supported. Complete any required specialist visual and
+privacy checks. Verify scan candidates independently as the kit requires.
+
+Record coverage, findings and limits for every run on the same base and head.
+Before reporting clean, verify complete coverage for each check across the
+full change. Missing coverage blocks readiness. This fallback cannot replace
+a failed native run or any hosted check.
 
 ## Handling findings
 
 Reproduce or trace each finding on the current code before changing anything.
 Apply this to every reviewer, including bots.
 
-- **Valid.** Fix the cause and check sibling sites. Add a regression test
-  that fails before the fix or explain why it cannot be automated. Reply
-  by ID with commit and evidence.
+- **Valid and in scope.** Fix the cause regardless of severity and check
+  sibling sites. Add a regression test that fails before the fix or explain
+  why it cannot be automated. Reply by ID with commit and evidence.
 - **Unfounded.** Reply by ID with the guard, test or documented trade-off.
   Never change code solely to satisfy a reviewer.
-- **Disputed.** Challenge severity with evidence. Never downgrade silently.
-  You may decline P2 or P3 when cost outweighs risk, giving the reason.
-  Only the operator can accept or defer a P0 or P1.
+- **Disputed.** Resolve with evidence and explain severity changes. Ask the
+  operator to decide unresolved disputes over blockers and any risk acceptance
+  or deferral. Handle out-of-scope findings through repository rules.
 
-Use `review-guidelines` for blocking status and round counting. After three
-review rounds with blocking findings still open, stop. Give the operator
-the open findings, changes per round and your recommendation.
-
-OpenCode's free-tier models on its own provider currently refuse an agent whose
-shell is denied, as this repository's OpenCode reviewer's is, with "can only be
-used from within OpenCode" (OpenCode issue 49723, open on 2026-10-22). Run that
-reviewer with another model or use another reviewer; don't loosen its
-permissions.
+After fixes, rerun affected local tests, reviews and scans on the revision
+to be opened. Repeat until all required coverage is complete and clean.
+Local rounds have no fixed limit and do not count as hosted rounds.
+Apply the hosted verdicts and three-round cap for open blockers in
+`review-guidelines`. For a genuine blocker or operator decision, give the
+findings, changes per round, options and recommendation. Recover from
+reviewer failures using permitted tools and permissions.
 
 ## Optional cross-family review recipe
 

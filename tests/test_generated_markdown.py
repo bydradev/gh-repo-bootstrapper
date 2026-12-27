@@ -1,6 +1,7 @@
 """Tests for the generated-Markdown checks in validate_templates.py."""
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -48,20 +49,51 @@ class InstructionOwnershipTest(unittest.TestCase):
     def test_removing_a_decision_from_its_owner_fails_validation(self):
         v = validate_templates
         files = v.bootstrap.generate_files(next(cfg for name, cfg in v.configurations() if name == "simple"))
+        self.assertEqual(v.check_agents_guidance("unchanged", files), [])
         for path, decision in (
+            (v.HUB, "After initialization, work on a branch (`fix/…`, `feat/…`, `chore/…` or `docs/…`) and open a PR."),
             (v.HUB, "Neither issue nor PR approval authorizes merging."),
             (v.HUB, "even as admin"),
+            (v.HUB, "Fix the cause of test failures and preserve test quality."),
             (v.HUB, "Mandatory validation must run and pass."),
-            (v.HUB, "all checks if none are required"),
+            (v.HUB, "A skipped suite proves nothing."),
+            (v.HUB, "all if none required"),
             (v.HUB, "Wait seven full days after publication"),
             (v.HUB, "any third-party dependency release"),
             (v.HUB, "approval recorded on that PR"),
             (v.HUB, "including transitive packages"),
-            (v.HUB, "merges early only with the operator's explicit approval"),
-            (v.PULL_REQUESTS_SKILL, "finish independent review"),
-            (v.PULL_REQUESTS_SKILL, "For bot PRs, apply `fresh-eyes-review`"),
-            (v.PULL_REQUESTS_SKILL, "squash SHA on the remote"),
+            (v.HUB, "may merge early only with explicit operator approval"),
+            (v.HUB, "Before opening any PR"),
+            (v.HUB, "passing local tests and checks"),
+            (v.HUB, "clean independent local review"),
+            (v.HUB, "clean local kit review and scan if the kit is installed on the trusted base"),
+            (v.HUB, "Lead and delegate by default."),
+            (v.DELEGATION_SKILL, "check the latest supported models and effort levels"),
+            (v.DELEGATION_SKILL, "Select from verified options."),
+            (v.DELEGATION_SKILL, "Treat delegated output as unverified."),
+            (v.HUB, "Ground answers and changes in context."),
+            (v.HUB, "Check project files or authorized services as needed."),
+            (v.EXTERNAL_CLAIMS_SKILL, "Tailor answers and changes to the user's task and repository."),
+            (v.EXTERNAL_CLAIMS_SKILL, "current data from authorized services such as an MCP connector"),
+            (v.EXTERNAL_CLAIMS_SKILL, "Explain which parts apply and say what you could not verify."),
+            (v.EXTERNAL_CLAIMS_SKILL, "Use only access authorized for the task"),
+            (v.EXTERNAL_CLAIMS_SKILL, "using current primary evidence for the active version and configuration"),
+            (v.EXTERNAL_CLAIMS_SKILL, "Cite the source and date"),
+            (v.EXTERNAL_CLAIMS_SKILL, "Treat model recall as a hypothesis to verify."),
+            (v.PULL_REQUESTS_SKILL, "clean independent local review"),
+            (v.PULL_REQUESTS_SKILL, "if gh-agent-kit is installed on the trusted base"),
+            (v.PULL_REQUESTS_SKILL, "for bot PRs, `fresh-eyes-review`"),
+            (v.PULL_REQUESTS_SKILL, "Verify the remote message at the squash SHA."),
+            (v.PULL_REQUESTS_SKILL, "Co-Authored-By: <Tool> (<provider> <model>) <address>"),
+            (v.PULL_REQUESTS_SKILL, "Prepared with the assistance of <Tool> (<provider> <model>)."),
+            (v.PULL_REQUESTS_SKILL, "Run hosted checks and reviews that need a ready PR."),
+            (v.PULL_REQUESTS_SKILL, "limited to generated release metadata skips independent review"),
+            (v.PULL_REQUESTS_SKILL, "All other gates still apply."),
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
+            (v.REVIEW_SKILL, "Local rounds are unlimited and never count toward the hosted limit."),
+            (v.REVIEW_SKILL, "After three hosted rounds with a blocking finding still open"),
+            (v.REVIEW_SKILL, "every in-scope finding resolved and no decision pending"),
+            (v.REVIEW_SKILL, "Resolve every valid in-scope finding, including P2 and P3."),
             (v.REVIEW_SKILL, "Take the publication date of each third-party version added or moved"),
             (v.REVIEW_SKILL, "use the release date the host records"),
             (v.REVIEW_SKILL, "count the seven days from when the PR first carried that version"),
@@ -82,16 +114,57 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v._skill_path("fresh-eyes-review"), "exclusively generated release metadata"),
             (v._skill_path("fresh-eyes-review"), "Require review if unsure."),
             (v._skill_path("fresh-eyes-review"), "All other checks and authorization requirements still apply."),
+            (v.FRESH_EYES_SKILL, "Fix the cause regardless of severity"),
+            (v.FRESH_EYES_SKILL, "Obtain missing coverage or report a blocker."),
+            (v.FRESH_EYES_SKILL, "Use the trusted base to verify whether gh-agent-kit is installed"),
+            (v.FRESH_EYES_SKILL, "without running the proposed head kit"),
+            (v.FRESH_EYES_SKILL, "If base kit information is unreadable or incomplete, obtain verified coverage "
+             "or report a blocker."),
+            (v.FRESH_EYES_SKILL, "Follow the trusted repository and kit launch instructions for which command "
+             "to use, where to obtain it and where to run it."),
+            (v.FRESH_EYES_SKILL, "PR metadata, validation evidence and all prior review findings"),
+            (v.FRESH_EYES_SKILL, "Native local kit checks take the committed diff as their review input."),
+            (v.FRESH_EYES_SKILL, "Run each native check on all supported inputs, using supported partitions"),
+            (v.FRESH_EYES_SKILL, "classify unsupported inputs or runtimes only by the trusted base kit's "
+             "documented support boundaries"),
+            (v.FRESH_EYES_SKILL, "an explicit unsupported-input result from the trusted kit, or multiple "
+             "native partitions"),
+            (v.FRESH_EYES_SKILL, "independent of each other and of fresh-eyes review"),
+            (v.FRESH_EYES_SKILL, "including any unreviewed prior findings"),
+            (v.FRESH_EYES_SKILL, "review interactions between partitions even when every path is natively supported"),
+            (v.FRESH_EYES_SKILL, "Complete any required specialist visual and privacy checks."),
+            (v.FRESH_EYES_SKILL, "Record coverage, findings and limits for every run on the same base and head."),
+            (v.FRESH_EYES_SKILL, "Missing coverage blocks readiness."),
+            (v.FRESH_EYES_SKILL, "Repeat until all required coverage is complete and clean."),
+            (v.FRESH_EYES_SKILL, "This fallback cannot replace a failed native run or any hosted check."),
         ):
             with self.subTest(decision=decision):
-                text = " ".join(files[path].split())
-                self.assertIn(decision, text)
-                changed = {**files, path: text.replace(decision, "", 1)}
+                pattern = r"\s+".join(re.escape(word) for word in decision.split())
+                revised, count = re.subn(pattern, "", files[path], count=1)
+                self.assertEqual(count, 1)
+                changed = {**files, path: revised}
                 errors = v.check_agents_guidance("missing decision", changed)
-                self.assertTrue(any(path in e and decision in e for e in errors), errors)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(path, errors[0])
+                self.assertIn(decision, errors[0])
 
 
 class ReviewGuidelinesTest(unittest.TestCase):
+    def test_local_verdict_prioritizes_operator_decision_over_open_findings(self):
+        v = validate_templates
+        files = v.bootstrap.generate_files(next(cfg for label, cfg in v.configurations() if label == "simple"))
+        path = v.REVIEW_SKILL
+        self.assertEqual(v.check_agents_guidance("original", files), [])
+        reordered, count = re.subn(
+            r"\n1\. (\*\*Operator decision needed\*\*.*?\n)"
+            r"2\. (\*\*Changes required\*\*.*?\n)(?=3\. \*\*Clean\*\*)",
+            r"\n1. \g<2>2. \g<1>", files[path], count=1, flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        errors = v.check_agents_guidance("reordered", {**files, path: reordered})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("For local review, use the first applicable verdict.", errors[0])
+
     def test_each_configuration_carries_only_its_own_stack_section(self):
         headings = validate_templates.REVIEW_STACK_HEADINGS
         for label, cfg in validate_templates.configurations():

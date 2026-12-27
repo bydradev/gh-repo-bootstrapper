@@ -1441,10 +1441,15 @@ land, push it.
 
     def test_adopt_refuses_differing_generated_sections_unless_asked(self):
         files = _render()
+        owned = (
+            "\n<!-- gh-agent-kit:work-tracking:start -->\n\n"
+            "### Work tracking\n\nUse the repository backlog.\n\n"
+            "<!-- gh-agent-kit:work-tracking:end -->\n"
+        )
         edited = files["AGENTS.md"].replace(
             "## Definition of done\n\n", "## Definition of done\n\nLocal edit.\n\n", 1
-        )
-        self.assertNotEqual(edited, files["AGENTS.md"])
+        ) + owned
+        self.assertNotEqual(edited, files["AGENTS.md"] + owned)
         self._write("AGENTS.md", edited)
         self._commit_all()
         actions = bootstrap.adopt_repository(self.repo, files)
@@ -1457,7 +1462,7 @@ land, push it.
         row = next(a for a in actions if a[1] == "AGENTS.md")
         self.assertEqual(row[0], "updated")
         self.assertIn("replaced: ## Definition of done", row[2])
-        self.assertEqual((self.repo / "AGENTS.md").read_text(), files["AGENTS.md"])
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), files["AGENTS.md"] + owned)
 
     def test_adopt_refuses_to_modify_files_outside_a_clean_git_tree(self):
         files = _render()
@@ -4245,11 +4250,13 @@ class CheckReportWordingTests(unittest.TestCase):
         # Only a file whose every line ends in CRLF or CR gets the collapse. With a bare LF line the sections that
         # hold no carriage return still compare, and a stray carriage return is not one a CRLF-to-LF converter removes.
         text = self.files["AGENTS.md"]
-        self.assertIn("Check status and read", text)
-        stray = text.replace("Check status and read", "Check status\rand read", 1)
+        phrase = "check status and read"
+        with_carriage_return = phrase.replace(" and", "\rand", 1)
+        self.assertIn(phrase, text)
+        stray = text.replace(phrase, with_carriage_return, 1)
         mixed = text.replace("\n", "\r\n", 5)  # a few CRLF lines among LF ones
         mostly_crlf = text.replace("\n", "\r\n")[:-2] + "\n"  # CRLF everywhere but the last line
-        both = mixed.replace("Check status and read", "Check status\rand read", 1)
+        both = mixed.replace(phrase, with_carriage_return, 1)
         cases = {
             "a carriage return inside a line": (stray, [self.STRAY_ROW]),
             "a few CRLF lines among LF ones": (mixed, [self.MIXED_ROW]),

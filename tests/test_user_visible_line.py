@@ -303,6 +303,22 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertFails("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"),
                          "cannot parse line 4 of the body")
 
+    def test_repair_indents_breaking_marker_lines_only_after_a_parser_error(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\nRefs: x\n"
+            "{}BREAKING-CHANGE(foo(bar\nAction: y\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertFails("chore: x", override.format("foo(bar\n") + "\n\nUser-visible: no",
+                         "cannot read the version in the Release-As footer")
+        self.assertDoesNotRelease("chore: x", override.format(""))
+
+    def test_release_as_is_ignored_when_the_repaired_message_still_cannot_parse(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\u1680foo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertDoesNotRelease("chore: x", override)
+
     def test_a_valid_footer_exposed_by_a_repaired_continuation_releases(self):
         footer = "Release-As: 1.2.3\nRefs: x\nfoo(bar\nAction: y"
         self.assertFooterRelease("chore: x", footer, "the body has a Release-As footer")

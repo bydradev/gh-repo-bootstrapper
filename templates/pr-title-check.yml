@@ -129,9 +129,10 @@ jobs:
           # Keep characters such as NEL in the text when modelling GitHub's wrap.
           WRAP_SPACE = re.compile(rf"[{JS_SPACE}]+")
           ANSWER = re.compile(r"user-visible:\s*(.*?)\s*", re.IGNORECASE)
-          # Release Please repairs unterminated body scopes using JavaScript
-          # whitespace, which differs from the Conventional Commits scanner.
-          UNPARSABLE = re.compile(rf"(?!BREAKING[ -]CHANGE)[^(){JS_SPACE}!:]+[(][^()\r\n]*(?:[(]|$)")
+          # The scanner recognizes breaking markers before attempting a scope.
+          UNPARSABLE = re.compile(rf"(?!BREAKING[ -]CHANGE){TOKEN_TYPE}[(][^()\r\n]*(?:[(]|$)")
+          # On failure, Release Please indents every match of its JS pattern.
+          REPAIR_SCOPE = re.compile(rf"[^(){JS_SPACE}!:]+[(][^()\r\n]*(?:[(]|\r?$)")
           # A header whose scope is empty or holds a parenthesis.
           SCOPED = re.compile(rf"({TOKEN_TYPE})[(].*[)](!?)(:| #)(.*)")
           # The changelog keeps code spans in a subject, as its HTML escape
@@ -428,8 +429,10 @@ jobs:
                   # each recovered message can still add a changelog entry.
                   candidates = made
                   if broken is not None:
-                      repaired = [lines[0], *(f" {line}" if UNPARSABLE.match(line) else line for line in lines[1:])]
-                      candidates = commits(header, repaired, first, origin)
+                      repaired = [lines[0], *(f" {line}" if REPAIR_SCOPE.match(line) else line for line in lines[1:])]
+                      candidates = (
+                          [] if any(map(UNPARSABLE.match, repaired[1:])) else commits(header, repaired, first, origin)
+                      )
                   message_version = next((text for _, text, *_ in candidates if text is not None), None)
                   if version is None:
                       version = message_version

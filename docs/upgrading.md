@@ -54,6 +54,16 @@ intact. Update kit-owned skills separately. While versions differ, respect
 stricter local rules and ask about conflicts, including any older prohibition
 on merging. The bootstrapper never updates the kit.
 
+For the shortened generated skills, use `--check` to identify stale copies
+and `--adopt` to refresh clean, tracked copies. Review any refusals and
+preserve local guidance in a repository-owned skill before reconciling the
+generated copy. For Next.js and Android, compare your existing `README.md`
+with the current template and reconcile setup and validation guidance by hand.
+For Next.js, also reconcile the lint policy and advisory review process in
+`docs/lint-baseline.md` and `docs/advisory-baseline.md`, preserving local
+rows and their review dates. Adoption keeps these existing README and
+baseline files.
+
 Python's formatting check now uses `--check`. For Next.js, follow the
 local validation skill when the framework guides are absent. Existing
 Cloudflare sections and Actions minutes text remain recognizable.

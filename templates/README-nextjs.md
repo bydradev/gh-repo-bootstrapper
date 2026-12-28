@@ -15,7 +15,7 @@ The bootstrapper supplies repository automation but does not create or patch
 instructions before shipping.
 
 The scaffold's `lint` script must run `eslint --max-warnings=0` and ESLint must report unused disable directives.
-Match the [lint baseline's file coverage](docs/lint-baseline.md#lint-policy).
+Match the [lint baseline's file coverage](docs/lint-baseline.md).
 
 ## Local development
 

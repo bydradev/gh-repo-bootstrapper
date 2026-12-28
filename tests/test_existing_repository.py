@@ -445,6 +445,24 @@ class ExistingRepositoryTests(unittest.TestCase):
         self.assertEqual((self.repo / "README.md").read_text(), "# Mine\n")
         self.assertEqual((self.repo / bootstrap.CURRENT_WORK).read_text(), "# Current work\n\nOurs.\n")
 
+    def test_adopt_nextjs_readme_links_to_a_preserved_older_lint_baseline(self):
+        files = _render("nextjs")
+        baseline = "docs/lint-baseline.md"
+        older_baseline = (
+            "# Lint Baseline\n\n"
+            "## Policy: the baseline is zero\n\n"
+            "Cover every file the baseline verifier scans.\n"
+        )
+        self._write(baseline, older_baseline)
+        actions = bootstrap.adopt_repository(self.repo, files)
+        self.assertIn(("wrote", "README.md", ""), actions)
+        self.assertIn(("kept", baseline, "differs from the template; not overwritten"), actions)
+        self.assertEqual((self.repo / baseline).read_text(), older_baseline)
+        self.assertIn(
+            f"[lint baseline's file coverage]({baseline})",
+            (self.repo / "README.md").read_text(),
+        )
+
     def test_claude_settings_are_written_when_missing_and_judged_on_session_url_alone(self):
         files = _render()
         rel = bootstrap.CLAUDE_SETTINGS

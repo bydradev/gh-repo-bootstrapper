@@ -1,51 +1,37 @@
 # Advisory Baseline
 
-## What this document covers
+Record accepted third-party dependency advisories here. Use the
+[lint baseline](lint-baseline.md) for code suppressions.
 
-This is the baseline for **third-party dependencies**: security advisories we have consciously
-accepted rather than fixed. It is deliberately separate from
-[`docs/lint-baseline.md`](lint-baseline.md), which records inline suppressions in our own code.
+## Production audit
 
-The lint baseline is mostly self-cleaning because ESLint reports unused disable directives. An
-accepted dependency advisory is not self-cleaning: it can remain accepted silently after its rationale has
-expired. Every row here therefore has a concrete re-check trigger and review date.
+CI enforces zero undocumented findings at any severity. `npm run audit:production`
+checks the JSON report from `npm audit --omit=dev --json` against the runtime
+rows below and fails if the table is missing or malformed. Severity guides
+urgency. npm's `--audit-level` changes the npm exit code without filtering
+the report. Development-only rows cannot satisfy the production gate.
 
-## Policy: enforced production audit floor
+## Accepting an advisory
 
-The enforced production dependency floor is **zero undocumented findings at any severity**:
+Fix the source or upgrade past the advisory first. Accept it only when neither
+path is currently safe or compatible. Record its GitHub advisory ID
+(`GHSA-xxxx-xxxx-xxxx`), package, severity, `runtime` or `dev` scope, reason,
+concrete re-check trigger and ISO review date (`YYYY-MM-DD`).
 
-```sh
-npm audit --omit=dev
-```
+## Dependabot alerts
 
-Note the absence of `--audit-level`. CI runs `npm run audit:production`, which reads
-`npm audit --omit=dev --json` and requires a row in the table below for **every** reported
-advisory: a `low` finding blocks the build exactly as a `critical` one does. `--audit-level`
-sets only npm's own exit code and does not filter the JSON report, and the checker gates on that
-report rather than on npm's exit code, so a threshold in this command would describe a gate that
-does not exist.
+Dismiss an alert only once its matching advisory row is on `main`, and cite
+this document and the row's re-check trigger in the dismissal comment.
+Reassess the evidence and scope before dismissing an open alert. For example,
+a dependency moving to runtime scope can reopen an automatically dismissed
+alert. Keep the preset that dismisses low-impact development alerts off. If
+it is already on, record any unfixable advisory even when it auto-dismisses.
 
-The checker derives its runtime allowlist from this table and fails closed if the document is
-missing or malformed. A row in this document is therefore the only way an accepted runtime
-advisory can pass the production audit.
-
-Severity still governs *urgency* (how fast a finding must be fixed rather than accepted), but it
-does not govern whether the finding needs a row. Everything does.
-
-A row in this document must never be used to accept a production finding before the fix and upgrade
-paths have been tried. Development-only advisories are recorded here when accepted, but do not gate
-production CI.
-
-## Decision procedure
-
-For every advisory, decide in this order:
-
-1. **Fix it** in the direct dependency or source that introduces it.
-2. **Upgrade past it** when a compatible fixed release exists.
-3. **Accept it here** only when the first two options are not currently safe or compatible. Add the
-   advisory, package, scope, reason, re-check trigger, and review date to the table below.
-
-Reaching for an accepted-advisory row before trying the first two options is a process failure.
+Accepted advisories are not self-cleaning. The weekly Baseline review flags
+manual dismissals without rows and rows
+with open alerts. An alert that is fixed, automatically dismissed or absent
+needs no dismissal. Revisit acceptance whenever its trigger occurs or its
+review date arrives.
 
 ## Accepted advisories
 
@@ -53,16 +39,3 @@ There are currently no accepted dependency advisories.
 
 | GHSA | Package | Severity | Scope (runtime/dev) | Why not fixed | Re-check trigger | Review date |
 | ---- | ------- | -------- | ------------------- | ------------- | ---------------- | ----------- |
-
-If a Dependabot alert is dismissed, its dismissal comment must cite this document and the row’s
-re-check trigger. A dismissal without a matching row here is not accepted risk; it is an
-undocumented dismissal.
-
-## Considered alternatives (not adopted)
-
-- **Dismiss the Dependabot alert without a documented row**: rejected because its rationale and
-  expiry condition disappear from review.
-- **Accept a production finding rather than fixing or upgrading it**: rejected because the
-  production audit floor admits no undocumented finding at any severity.
-- **Record every development advisory indefinitely**: rejected; record only decisions that cannot
-  currently be fixed, with a trigger that forces the decision to be revisited.

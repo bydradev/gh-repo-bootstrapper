@@ -1,22 +1,18 @@
 ---
 name: screenshot-review
-description: >-
-  Use when a change affects tracked screenshots, captured views, or other user-facing visuals, before committing regenerated screenshot assets, or when generating, reviewing, or promoting images from a repository's deterministic capture lane. Covers routing to the repository's own screenshot skill, keeping screenshot generation and visual approval as separate gates, privacy of captured data, image classes and review strength, the complete-set review process, acceptance criteria, promotion safety, and verifying the rendered product.
+description: "Use before generating, reviewing or promoting screenshots, or changing tracked screenshots, captured views or other user-facing visuals."
 ---
 
 # Screenshot review
 
-Screenshot guidance is capability-conditional: do not assume browser or native
-capture tooling exists in this repository. A successful screenshot-generation
-workflow proves capture only; it does not approve visual fidelity or privacy.
-
 If `## Project specifics` in `AGENTS.md` names a repository-owned skill, or a
-section of one, for screenshot or visual-review work, load it first. It holds
-this repository's capability boundaries and procedures, and baseline pointers
-where present. Where it is narrower than this skill, it governs.
+section of one, for screenshot or visual-review work, load it first. Follow its
+narrower procedures and use [the platform guidance](../../../docs/screenshot-review.md)
+for the capture capabilities already provided by this repository.
 
-The hub's screenshot gates in *Definition of done* apply to every change
-below; this skill adds the review process.
+Screenshot guidance is capability-conditional: do not assume browser or native
+capture tooling exists. Follow the unconditional privacy and approval gates in
+[Definition of done](../../../AGENTS.md#definition-of-done).
 
 ## When the repository has a deterministic capture lane
 

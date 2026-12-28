@@ -7,24 +7,14 @@ local or fictional fixture data and follow its existing setup instructions.
 Do not assume a particular native capture tool, command, device, or dependency:
 this template does not create any of them.
 
-Review the rendered result for layout, content, and sensitive-data boundaries
-before adding an image to version control:
-
-- **Formatter:** Source code formatters (such as Spotless `ktfmt`, run via
-  `./gradlew spotlessCheck` or `./gradlew spotlessApply`) format Kotlin and
-  Gradle files, not image assets or capture outputs. Formatter checks must pass
-  cleanly without corrupting test data fixtures or baseline manifests.
-- **Emulator selection:** When connected captures run against a virtual
-  device, select a pinned, deterministic AVD (a named device profile and system
-  image API level, run headless) with known screen dimensions, density, and
-  system settings (theme, font scale). Avoid testing against unpinned or ad-hoc
-  physical devices whose system state differs.
-- **Fixture isolation:** Drive captures from reproducible, synthetic
-  in-memory or sandbox fixture data. Never run captures against live user
-  accounts or data, production credentials, or real personal information.
-- **Artifact-review boundaries:** Screenshot generation and visual approval are
-  separate gates. A passing capture command or `./gradlew connectedCheck` proves
-  only that artifacts were produced; it is not visual or privacy approval. Keep
-  temporary captures outside version control until visual and privacy review is
-  complete. Keep accepted workflow commands and repository-specific launch
-  details in the application repository.
+- **Formatter:** Keep source formatting checks passing. Run tasks such as
+  `./gradlew spotlessCheck` or `./gradlew spotlessApply` on Kotlin and Gradle
+  sources without altering image assets, capture fixtures or baseline manifests.
+- **Emulator selection:** For emulator captures, use a pinned, deterministic
+  Android Virtual Device (AVD) that runs headless. Record the device profile,
+  system image API level, dimensions, density, theme and font scale. Avoid
+  unpinned or ad hoc physical devices whose system state can change between runs.
+- **Fixture isolation:** Use reproducible, synthetic in-memory or sandbox data.
+- **Artifact-review boundaries:** A successful capture or
+  `./gradlew connectedCheck` does not grant visual or privacy approval.
+  Document the project's capture commands and launch details in the application repository.

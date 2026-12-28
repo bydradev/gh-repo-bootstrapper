@@ -1,37 +1,28 @@
 ---
 name: baseline-process
-description: "Use before adding an inline lint suppression, accepting a dependency advisory, dismissing a Dependabot alert, or editing `docs/lint-baseline.md` or `docs/advisory-baseline.md`. Explains the baseline rows, what `npm run audit:production`, `npm run verify:baselines` and `npm run review:baselines` check, and why review dates are not a merge gate."
+description: "Use before adding an inline suppression, accepting an advisory, dismissing a Dependabot alert or editing either baseline."
 ---
 
 # Baseline process
 
-- **Add a row** to `docs/lint-baseline.md` or `docs/advisory-baseline.md`
-  (repository root) before landing an inline suppression or accepted
-  dependency advisory. Dismiss a Dependabot alert only after its advisory row
-  is on `main`.
-- **Auto-triage:** keep the GitHub preset that dismisses low-impact alerts
-  for development-scoped dependencies off, so an unfixable development
-  advisory stays an open alert until its row exists. Where it is on, nothing
-  checks an advisory whose alert it dismissed: record an unfixable one anyway.
-- **`npm run audit:production`** checks runtime dependencies against only
-  runtime-scope advisory rows; a dev row cannot permit a runtime advisory.
-- **`npm run verify:baselines`** checks suppression parity both ways, so
-  undocumented suppressions and orphaned lint-baseline rows both fail; it
-  checks advisory rows only for table shape and an ISO review date. As
-  generated, both commands are blocking steps in `test.yml`.
-- **`npm run review:baselines`** runs weekly and deliberately does not gate
-  PRs. Its Baseline review workflow summary reports overdue and near-due
-  reviews, orphaned advisory rows (an advisory no longer in `npm audit`),
-  Dependabot alerts a person dismissed without a row (auto-triage dismissals
-  are not checked), rows whose alert is still open, and the `Expires` field of
-  `public/.well-known/security.txt` when the repository has one (expired,
-  missing or unreadable is actionable; RFC 9116 makes the field mandatory).
-  Reassess a row whose alert is still open against its alert, scope
-  included, before dismissing the alert: auto-triage can reopen an alert it
-  dismissed, for example when the dependency moves from development to
-  production scope (GitHub Docs, *Dependabot auto-triage rules*, checked
-  2026-10-21). A row with no alert is listed but not flagged,
-  and a row whose alert auto-triage dismissed or Dependabot marked fixed
-  passes: neither has anything to dismiss.
-- **Review dates are not a merge gate:** a calendar-only failure would make
-  changing the date easier than performing the review.
+Follow the [lint baseline](../../../docs/lint-baseline.md) for suppression
+acceptance and the [advisory baseline](../../../docs/advisory-baseline.md) for
+the row format and re-check triggers.
+
+Fix the issue or upgrade first. Document unavoidable suppressions and accepted
+advisories before landing. Dismiss a Dependabot alert only after its matching
+row is on `main`. Check that the row still matches the alert and its scope,
+and cite the row and its re-check trigger in the dismissal comment. Keep the
+low-impact development alert auto-dismiss preset off. Record unfixable
+advisories even when GitHub has auto-dismissed them.
+
+For ESLint configuration and coverage, see `local-validation-nextjs`.
+
+GitHub Docs, *Dependabot auto-triage rules*, checked 2026-10-21, documents
+that changes in dependency scope can reopen auto-dismissed alerts.
+
+| Check | What it checks |
+| --- | --- |
+| `npm run audit:production` | Blocks test CI when a runtime advisory at any severity lacks a matching runtime row. |
+| `npm run verify:baselines` | Blocks test CI on missing or orphaned suppression rows, malformed baseline rows or invalid ISO review dates. |
+| `npm run review:baselines` | Weekly **Baseline review** reports upcoming and overdue reviews, orphaned advisories, Dependabot alert discrepancies, release pipeline health and expiry of `public/.well-known/security.txt` when present. Review-date expiry never blocks a PR. |

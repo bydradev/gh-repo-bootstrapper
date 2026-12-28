@@ -30,17 +30,21 @@ Each type generates these skills:
 | `baseline-process`, `public-site-indexing` | `nextjs` |
 | `local-validation-<type>` | `nextjs`, `swift`, `rust`, `python`, `android` |
 
-`screenshot-review` carries the shared review process for a deterministic
-capture lane (image classes, complete-set review, acceptance criteria, promotion
-safety) without naming any capture tool. A repository with its own capture lane
-or visual-verification procedure keeps those facts in a repository-owned skill,
-or a section of one, and names it in `## Project specifics`;
-`screenshot-review` tells agents to load that skill first. The skill and
-`docs/screenshot-review.md` are generated only with `--screenshots`. Every hub
-keeps the screenshot gates in *Definition of done*: generation is not visual
-approval, no live or private data, and no regenerated assets committed before
-review. Without the skill, that bullet sends agents to the repository's own
-screenshot-review process when it has one.
+Load `screenshot-review` before generating, reviewing or promoting screenshots,
+or changing captured views or other user-facing visuals. Load any repository-owned
+visual guidance named in `## Project specifics` first, then use the generated
+`docs/screenshot-review.md` for the repository's platform. The shared skill and
+platform doc come with `--screenshots`. Follow the repository's documented
+process for tracked screenshots and captured views even without the shared
+skill. Use optional inspection tools only when available. Every hub requires
+visual and privacy review before committing regenerated assets and excludes
+live or private data from capture.
+
+In Next.js, the hub points to `baseline-process` for inline suppressions,
+advisory acceptance, Dependabot alert dismissal and baseline edits. The skill
+routes to `docs/lint-baseline.md` and `docs/advisory-baseline.md`. The weekly
+Baseline review reports drift and review dates. Use `npm run audit:production`
+and `npm run verify:baselines` for pre-push validation.
 
 Each skill is mirrored as a relative symlink,
 `.claude/skills/<name>` to `../../.agents/skills/<name>`, because Claude Code

@@ -73,13 +73,13 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.DELEGATION_SKILL, "Treat delegated output as unverified."),
             (v.HUB, "Ground answers and changes in context."),
             (v.HUB, "Check project files or authorized services as needed."),
-            (v.EXTERNAL_CLAIMS_SKILL, "Tailor answers and changes to the user's task and repository."),
+            (v.EXTERNAL_CLAIMS_SKILL, "Ground answers and changes in the user's task and repository."),
             (v.EXTERNAL_CLAIMS_SKILL, "current data from authorized services such as an MCP connector"),
-            (v.EXTERNAL_CLAIMS_SKILL, "Explain which parts apply and say what you could not verify."),
+            (v.EXTERNAL_CLAIMS_SKILL, "Explain what applies and what you could not verify."),
             (v.EXTERNAL_CLAIMS_SKILL, "Use only access authorized for the task"),
             (v.EXTERNAL_CLAIMS_SKILL, "using current primary evidence for the active version and configuration"),
             (v.EXTERNAL_CLAIMS_SKILL, "Cite the source and date"),
-            (v.EXTERNAL_CLAIMS_SKILL, "Treat model recall as a hypothesis to verify."),
+            (v.EXTERNAL_CLAIMS_SKILL, "Treat model recall as a hypothesis to verify"),
             (v.PULL_REQUESTS_SKILL, "clean independent local review"),
             (v.PULL_REQUESTS_SKILL, "if gh-agent-kit is installed on the trusted base"),
             (v.PULL_REQUESTS_SKILL, "for bot PRs, `fresh-eyes-review`"),
@@ -87,7 +87,7 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.PULL_REQUESTS_SKILL, "Co-Authored-By: <Tool> (<provider> <model>) <address>"),
             (v.PULL_REQUESTS_SKILL, "Prepared with the assistance of <Tool> (<provider> <model>)."),
             (v.PULL_REQUESTS_SKILL, "Run hosted checks and reviews that need a ready PR."),
-            (v.PULL_REQUESTS_SKILL, "limited to generated release metadata skips independent review"),
+            (v.PULL_REQUESTS_SKILL, "with exclusively generated release metadata skip independent review"),
             (v.PULL_REQUESTS_SKILL, "All other gates still apply."),
             (v.REVIEW_SKILL, "Never report a clean verdict on a partial review."),
             (v.REVIEW_SKILL, "Local rounds are unlimited and never count toward the hosted limit."),
@@ -98,7 +98,7 @@ class InstructionOwnershipTest(unittest.TestCase):
             (v.REVIEW_SKILL, "use the release date the host records"),
             (v.REVIEW_SKILL, "count the seven days from when the PR first carried that version"),
             (v.REVIEW_SKILL, "Code the operator wrote and publishes is exempt"),
-            (v.REVIEW_SKILL, "a fork or mirror of third-party code is not"),
+            (v.REVIEW_SKILL, "Forks and mirrors of third-party code must meet the wait."),
             (v.REVIEW_SKILL, "from the operator's account records an early approval"),
             (v.REVIEW_SKILL, "the identifier of the published advisory the release fixes"),
             (v.REVIEW_SKILL, "Approval never carries to another PR or version."),
@@ -305,7 +305,14 @@ class RenderMarkdownTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             validate_templates.render_markdown(Path(tmp))
             simple = Path(tmp) / "simple"
-            self.assertTrue((simple / ".agents/skills/pull-requests/SKILL.md").is_file())
+            path = simple / ".agents/skills/pull-requests/SKILL.md"
+            self.assertTrue(path.is_file())
+            skill = path.read_text(encoding="utf-8")
+            text = " ".join(skill.split())
+            self.assertIn("the tool's attribution address for its trailer", text)
+            self.assertIn(
+                "If you add your own sign-off, use only your personal noreply address", text
+            )
             self.assertTrue((simple / ".claude/agents/fresh-eyes-reviewer.md").is_file())
             self.assertTrue((simple / ".opencode/agents/fresh-eyes-reviewer.md").is_file())
 

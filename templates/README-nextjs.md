@@ -14,45 +14,37 @@ The bootstrapper supplies repository automation but does not create or patch
 `package.json`. Add the application scaffold and its project-specific setup
 instructions before shipping.
 
-The scaffold's `lint` script must run `eslint --max-warnings=0`, so that any
-warning fails `npm run lint`, and ESLint must report unused disable directives,
-which is the default since ESLint 9 (`reportUnusedDisableDirectives: "warn"`).
-The [lint baseline](docs/lint-baseline.md) relies on both to fail CI on a stale
-`eslint-disable` directive; without either, a stale baseline row only surfaces
-at its review date. The script's file target must cover every file
-`scripts/verify-baselines.mjs` scans (the JavaScript and TypeScript files
-outside `node_modules`, `.next` and the other directories it excludes): a
-narrowed target such as `eslint src` leaves a stale directive elsewhere
-unreported.
+The scaffold's `lint` script must run `eslint --max-warnings=0` and ESLint must report unused disable directives.
+Match the [lint baseline's file coverage](docs/lint-baseline.md).
 
 ## Local development
 
-Once the application scaffold is in place, install its locked dependencies and
-start the local server:
+Once the application scaffold is in place, install its locked dependencies:
 
 ```sh
 npm ci
-npm run dev
 ```
 
-On macOS, use a temporary per-shell descriptor limit before starting a Next.js
-development server to avoid Watchpack `EMFILE` failures:
+On macOS, start the development server with a temporary limit in the current
+shell to avoid Watchpack `EMFILE` errors. Keep shell profiles and system
+settings unchanged.
 
 ```sh
 ulimit -n 10240 && npm run dev
 ```
 
-Do not add this setting to a shell profile or make a persistent system-limit
-change. Browser-test commands, ports, and server lifecycle are application
-specific; document them with the application scaffold.
+On other platforms, start the server with `npm run dev`.
+
+For local browser troubleshooting, see
+[local-validation-nextjs](.agents/skills/local-validation-nextjs/SKILL.md).
 
 ## Verification
 
-Once the application scaffold is in place, install Chromium once per machine,
-then run these checks locally before pushing:
+Install Chromium for the local Playwright suite, plus any other browsers
+required by the repository's projects. Run applicable checks before pushing:
 
 ```sh
-npx playwright install chromium  # CI adds --with-deps for the bare Linux runner
+npx playwright install chromium  # CI adds --with-deps
 npm run audit:production
 npm run verify:baselines
 npm run lint
@@ -63,13 +55,10 @@ npm run build
 npm run test:e2e
 ```
 
-CI runs them in two tiers. Pull requests and ordinary pushes to `main` run
-every check above except the browser suite. The Release Please merge, and a
-manual dispatch of `release-please.yml`, run the full suite, including every
-Playwright project. A newer push to `main` cancels the tests of an ordinary
-push still running, never those of a release merge or a dispatch. A green pull
-request or `main` commit therefore does not mean the browser suite passed; run
-`npm run test:e2e` locally for changes to browser-facing UI or interactions.
+Generated CI runs browser E2E on release merges and manual release workflow
+dispatches. Run `npm run test:e2e` locally for UI or interaction changes.
+See [local-validation-nextjs](.agents/skills/local-validation-nextjs/SKILL.md#ci-validation-tiers)
+for both CI tiers.
 
 `npm run lint:fix` and `npm run format` fix lint and formatting.
 
@@ -88,10 +77,10 @@ configuration have been reviewed.
 
 ## Quality baselines
 
-The [lint baseline](docs/lint-baseline.md) records justified code suppressions; the
-[advisory baseline](docs/advisory-baseline.md) records accepted dependency advisories with reasons
-and review dates. Both are automatically enforced as blocking checks; see [AGENTS.md](AGENTS.md) for
-the contribution process.
+The [lint baseline](docs/lint-baseline.md) records code suppressions and the
+[advisory baseline](docs/advisory-baseline.md) records accepted advisories.
+Test CI checks suppression parity, baseline row format and runtime advisory
+coverage. The weekly Baseline review reports overdue review dates.
 
 ## Project guide
 

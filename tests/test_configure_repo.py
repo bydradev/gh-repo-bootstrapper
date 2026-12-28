@@ -1876,6 +1876,46 @@ class PythonManifestGuardTests(unittest.TestCase):
         self.assertEqual(yaml.safe_load(block.group(1))[0], snippet["updates"][0])
 
 
+class SwiftWorkflowTests(unittest.TestCase):
+    def test_xcodegen_adds_two_full_suite_steps_before_destination_selection(self):
+        path = ".github/workflows/test.yml"
+        scheme = 'My "Test" App'
+        for destination in ("iphone", "ipad", "macos"):
+            cfg = {
+                "name": "example",
+                "repo_type": "swift",
+                "postgres": False,
+                "scheme": scheme,
+                "destination": destination,
+            }
+            with self.subTest(destination=destination):
+                plain = bootstrap.generate_files(cfg)[path]
+                generated = bootstrap.generate_files(dict(cfg, xcodegen=True))[path]
+                self.assertNotIn("xcodegen", plain.lower())
+                self.assertNotIn("<<XCODEGEN_BLOCK>>", plain + generated)
+
+                plain_workflow = yaml.safe_load(plain)
+                workflow = yaml.safe_load(generated)
+                steps = workflow["jobs"]["test"]["steps"]
+                self.assertEqual(steps[1]["name"], "Check formatting")
+                self.assertEqual(steps[4]["name"], "Select destination")
+                self.assertEqual(steps[4]["env"]["DESTINATION_KIND"], destination)
+                self.assertEqual(steps[5]["env"]["XCODE_SCHEME"], scheme)
+                install, generate = steps[2:4]
+                self.assertTrue(install["name"].startswith("Install XcodeGen "))
+                self.assertEqual(install["if"], "${{ inputs.full }}")
+                self.assertRegex(install["env"]["XCODEGEN_SHA256"], r"^[a-f0-9]{64}$")
+                self.assertIn("shasum -a 256 --check", install["run"])
+                self.assertEqual(generate, {
+                    "name": "Generate project",
+                    "if": "${{ inputs.full }}",
+                    "run": "xcodegen generate",
+                })
+
+                del steps[2:4]
+                self.assertEqual(workflow, plain_workflow)
+
+
 class ReleasePleaseConfigTests(unittest.TestCase):
     """A generated repository starts at 0.1.0, so its first breaking change must not propose 1.0.0."""
 

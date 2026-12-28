@@ -50,7 +50,11 @@ sandbox policy, Playwright config, default E2E commands, CI configuration
   Check the flaky count even on a green run. `failOnFlakyTests` makes these
   results fail the run.
 
-## Agent browser checks
+## Optional agent browser inspection
+
+Run the Playwright suite for UI or interaction changes as required by
+`AGENTS.md`. CLI inspection is optional and provides separate exploratory
+evidence. If the CLI is unavailable, continue running the required tests.
 
 With `@playwright/test` installed, use the CLI it ships, `npx --no-install playwright cli`.
 Read `node_modules/playwright-core/lib/tools/skills/playwright-cli/SKILL.md`.
@@ -96,8 +100,9 @@ As generated:
 
 The baseline requires the `lint` script in `package.json` to run `eslint --max-warnings=0`
 with unused disable directives reported across every file
-`scripts/verify-baselines.mjs` scans. Check the scaffold's script and ESLint
-config. For ESLint 8, add `--report-unused-disable-directives`.
+`scripts/verify-baselines.mjs` scans. ESLint 8 needs
+`--report-unused-disable-directives` or equivalent configuration. See the
+[lint baseline](../../../docs/lint-baseline.md).
 
 ## Worktrees
 
@@ -116,7 +121,5 @@ into a verification copy.
   (no `lib/tools/skills/`), present from 1.62.0, checked 2026-10-22.
 - Trace modes, `outputDir`, flaky status and `failOnFlakyTests`: Playwright
   1.64.1 `playwright test --help` and type docs, checked 2026-10-22.
-- The `lint` script `create-next-app` writes: `create-next-app` 16.4.2,
-  checked 2026-10-22.
-- `--max-warnings` and the unused-directive default: ESLint v9 docs and v9.0.0
-  release post, and ESLint 10.13.0's default config, checked 2026-10-22.
+- `create-next-app` 16.4.2's generated lint script, ESLint 9 docs and
+  v9.0.0 release post, and ESLint 10.13.0's default config, checked 2026-10-22.

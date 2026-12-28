@@ -1807,7 +1807,7 @@ _DESTINATION_EXAMPLES = {
 _TYPE_SKILL_ROWS = {
     "nextjs": (
         "| run local validation | `local-validation-nextjs` |\n",
-        "| touch lint or audit baselines | `baseline-process` |\n",
+        "| suppress lint, accept an advisory, dismiss an alert or edit a baseline | `baseline-process` |\n",
         "| change robots, sitemaps or indexing | `public-site-indexing` |\n",
     ),
     "swift": ("| run local validation | `local-validation-swift` |\n",),

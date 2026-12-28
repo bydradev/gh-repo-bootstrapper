@@ -1,6 +1,6 @@
 ---
 name: local-validation-swift
-description: "Use before running local validation in this Swift repository: `xcodebuild test`, simulator destinations, `swift-format`, derived data in a worktree, or result bundles. Covers how CI picks a simulator, which CI runs test and which only lint, project and dependency setup, the fixed `-derivedDataPath` rule, what Release Please does and does not version, and the formatter rules."
+description: "Use before local Swift formatting, Xcode tests, simulator selection or Swift worktree setup."
 ---
 
 # Local validation for Swift
@@ -8,7 +8,7 @@ description: "Use before running local validation in this Swift repository: `xco
 If `## Project specifics` in `AGENTS.md` names a repository-owned validation
 skill, load it first; where it is narrower, it governs.
 
-The commands to run before pushing are in the `## Tooling` section of `AGENTS.md`. This skill covers the detail behind them.
+For pre-push commands, see `## Tooling` in `AGENTS.md`.
 
 ## Simulator destinations
 

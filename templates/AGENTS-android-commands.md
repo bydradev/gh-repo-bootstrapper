@@ -12,5 +12,5 @@ Run affected checks before pushing.
 
 The application scaffold and wrapper are repository-owned. Keep local SDK
 paths in `local.properties` (uncommitted) and run via `./gradlew`.
-When Compose Preview is used under AGP 9.5.1, see `README.md` and
-`local-validation-android` for local testing workaround settings.
+See `local-validation-android` for device checks and the AGP 9.5.1 Compose
+Preview workaround.

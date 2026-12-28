@@ -160,14 +160,12 @@ checking that scaffold separately.
 
 One assumption is about what a script does, not only its name: `lint` must run
 `eslint --max-warnings=0`, with unused disable directives reported. The
-generated `docs/lint-baseline.md` relies on both to fail CI on an unused
-`eslint-disable` directive and calls the baseline mostly self-cleaning on that
-condition; without either, a stale baseline row only surfaces at its review date.
-Nothing the bootstrapper generates checks either: `test.yml` runs
-`npm run lint` as the scaffold defines it, `scripts/verify-baselines.mjs` does
-not read `package.json` or the ESLint configuration, and the generated
-`README.md`, `docs/lint-baseline.md` and `local-validation-nextjs` skill state
-them as requirements. `create-next-app` does not set the flag: its generated
+generated `docs/lint-baseline.md` explains how both settings and full file
+coverage let CI flag unused `eslint-disable` directives. The scaffold
+provides the settings: `test.yml` runs `npm run lint` as defined by the
+application, and `scripts/verify-baselines.mjs` checks baseline rows against
+source files. The generated `README.md` and `local-validation-nextjs` skill
+state the requirements and link to the policy. `create-next-app` does not set the flag: its generated
 `lint` script is `eslint` (`create-next-app` 16.4.2, `dist/index.js`, checked
 2026-10-22), and ESLint exits with an error status on warnings only when
 `--max-warnings` is given ([ESLint v9.x command-line reference](https://eslint.org/docs/v9.x/use/command-line-interface#--max-warnings),

@@ -1,6 +1,6 @@
 ---
 name: public-site-indexing
-description: "Use before adding or changing `robots.ts`, `robots.txt`, `sitemap.ts` or the sitemap, a page's metadata `robots` setting or `noindex`, the site's hostname or canonical URL, or its AI crawler policy in this Next.js repository. Covers what a public site serves to crawlers, which pages stay out of the index and the sitemap, where AI crawler policy lives, and keeping default and per-deployment hostnames out of search results."
+description: "Use before changing a public Next.js site’s robots rules, sitemap, noindex, hostnames, canonical URLs or AI crawler policy."
 ---
 
 # Public-site indexing

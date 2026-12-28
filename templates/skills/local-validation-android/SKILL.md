@@ -40,8 +40,8 @@ testing found that task realization requires setting:
 - `android.onlyEnableUnitTestForTheTestedBuildType=false` in `gradle.properties`
 - `testOptions.unitTests.isIncludeAndroidResources = true` in `app/build.gradle.kts`
 
-This pair is an isolated workaround finding from local testing rather than official
-guidance. Other AGP versions should verify their own task realization behavior.
+Verify task realization with the project's AGP version before applying
+this locally observed workaround.
 
 ## Worktrees and Gradle daemon
 

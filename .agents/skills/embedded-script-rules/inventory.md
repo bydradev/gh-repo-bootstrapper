@@ -116,7 +116,7 @@
 | 338 | and operand 3 -> True | Not a rule: which of two errors is reported; both fail the check and the suite asserts the first. |
 | 340 | if condition -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
 | 346 | continue -> pass | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 355 | if condition -> True | Equivalent: when no body line needs repair, reparsing reads identical text. |
+| 355 | if condition -> True | Caught by `test_repair_indents_breaking_marker_lines_only_after_a_parser_error` |
 | 356 | ifexp condition -> True | Caught by `test_a_valid_footer_exposed_by_a_repaired_continuation_releases` |
 | 358 | ifexp condition -> True | Caught by `test_release_as_is_checked_when_release_please_repairs_a_body_line` |
 | 361 | if condition -> True | Caught by `test_a_release_as_footer_releases` |

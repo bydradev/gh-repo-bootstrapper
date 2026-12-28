@@ -254,6 +254,40 @@ class UserVisibleLineTests(unittest.TestCase):
                 body = f"BEGIN_COMMIT_OVERRIDE\nfeat: x\n\nRelease-As: {version}\nEND_COMMIT_OVERRIDE"
                 self.assertFails("feat: x", body + "\n\nUser-visible: yes", "Give the footer a complete SemVer version")
 
+    def test_release_as_preserves_non_javascript_whitespace(self):
+        for footer in ("Release-As: \u00851.2.3", "Release-As: 1.2.3\u0085",
+                       "Release-As:\n  \u00851.2.3", "Release-As:\n  1.2.3\u0085",
+                       "Release-As: 1.2.3\u0085\nRefs: x"):
+            with self.subTest(footer=footer):
+                override = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\n{footer}\nEND_COMMIT_OVERRIDE"
+                for body in (footer, override):
+                    self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_continuation_uses_conventional_commit_indentation(self):
+        for indent in ("\u0085", "\u1680"):
+            with self.subTest(indent=indent):
+                body = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As:\n{indent}1.2.3\nEND_COMMIT_OVERRIDE"
+                self.assertDoesNotRelease("chore: x", body)
+        self.assertFooterRelease("chore: x", "Release-As:\n\ufeff1.2.3", "the body has a Release-As footer")
+
+    def test_release_as_preserves_non_javascript_whitespace_when_github_wraps(self):
+        # Padding triggers the rewrap. It must leave NEL next to the version.
+        body = "Release-As: 1.2.3\u0085" + " " * 80
+        self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_is_checked_when_release_please_repairs_a_body_line(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+        self.assertFails("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"),
+                         "cannot parse line 4 of the body")
+
+    def test_a_valid_footer_exposed_by_a_repaired_continuation_releases(self):
+        footer = "Release-As: 1.2.3\nRefs: x\nfoo(bar\nAction: y"
+        self.assertFooterRelease("chore: x", footer, "the body has a Release-As footer")
+
     def test_invalid_unselected_release_as_does_not_add_a_changelog_entry(self):
         # The first footer supplies the version. A later commit with a
         # valid footer would also enter the changelog and expose its <details>.
@@ -263,6 +297,23 @@ class UserVisibleLineTests(unittest.TestCase):
         )
         self.assertPasses("chore: x", override.format("pkg@2.0.0"))
         self.assertFails("chore: x", override.format("2.0.0"), "could not read back its release pull request")
+
+    def test_release_as_recovery_leaves_unrelated_malformed_entries_alone(self):
+        # Repairing the body would turn Fix into a trailing footer. The
+        # Release-As recovery rule does not change that unrelated reading.
+        self.assertDoesNotRelease("chore: x", "Fix: y\nRefs: x\nfoo(bar\nAction: y")
+
+    def test_repaired_later_release_as_can_add_a_changelog_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: 1.2.3\n\n"
+            "chore(<details>): y\n\n{}\nRefs: x\nfoo(bar\nAction: y\n"
+            "END_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        invalid = "Release-As: pkg@2.0.0"
+        self.assertPasses("chore: x", override.format(invalid))
+        for footer in ("Release-As: 2.0.0", invalid + "\nRelease-As: 2.0.0"):
+            with self.subTest(footer=footer):
+                self.assertFails("chore: x", override.format(footer), "could not read back its release pull request")
 
     def test_override_and_nested_commits_count(self):
         self.assertDoesNotRelease("feat: x", "BEGIN_COMMIT_OVERRIDE\ndocs: y\nEND_COMMIT_OVERRIDE")

@@ -58,6 +58,11 @@ Python's formatting check now uses `--check`. For Next.js, follow the
 local validation skill when the framework guides are absent. Existing
 Cloudflare sections and Actions minutes text remain recognizable.
 
+For Swift repositories generated with `--xcodegen`, the new render of
+`.github/workflows/test.yml` changes only comments. `--check` reports the
+previous render as `differs` and exits 1. `--adopt` keeps the repository-owned
+workflow. No functional update is needed.
+
 Every type: the shared `.gitignore` now ignores Wrangler's local development
 secrets files with `.dev.vars*`, covering both `.dev.vars` and
 environment-specific `.dev.vars.<environment-name>` files. For an existing

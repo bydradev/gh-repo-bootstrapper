@@ -23,9 +23,9 @@ def _script(text):
 
 
 # Each releasable case here was checked against release-please 17.6.0's own
-# parseConventionalCommits and DefaultChangelogNotes, each Release-As version
-# against its Version.parse, and each <details> case against its
-# PullRequestBody, on 2026-10-18 or 2026-10-19.
+# parseConventionalCommits and DefaultChangelogNotes and each <details>
+# case against its PullRequestBody on 2026-10-18 or 2026-10-19.
+# Release-As uses 17.13.1's Version.parseReleaseAs and DefaultChangelogNotes.
 @unittest.skipUnless(shutil.which("bash") and shutil.which("python3"), "needs bash and python3")
 class UserVisibleLineTests(unittest.TestCase):
     SCRIPT = _script(TEMPLATE.read_text())
@@ -215,7 +215,7 @@ class UserVisibleLineTests(unittest.TestCase):
                             "the body has a Release-As footer")
         self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: 1.0.0\n\nThen prose.")
         # The version is the footer's value or its last continuation line.
-        for body in ("Release-As #1.0.0", "Release-As:\n  1.0.0", "Release-As: pkg@1.0.0",
+        for body in ("Release-As #1.0.0", "Release-As:\n  1.0.0",
                      "Release-As: 1.0.0\nRelease-As: next", "Prose.\n\nExample:\n  Release-As: 2.0.0"):
             with self.subTest(body=body):
                 self.assertFooterRelease("chore: release 1.0.0", body, "the body has a Release-As footer")
@@ -224,7 +224,6 @@ class UserVisibleLineTests(unittest.TestCase):
         # (release-please 17.6.0 keeps the RELEASE AS note, checked 2026-10-22).
         self.assertReleases("chore: release 1.0.0", "Release-As: 2.0.0\n\nchore: y\n\nRelease-As: next",
                             "the body has a Release-As footer")
-        self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: @scope/pkg@1.0.0")
         self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: 1.2.x\n\nThen prose.")
 
     def test_a_release_as_version_release_please_cannot_read_fails(self):
@@ -237,6 +236,119 @@ class UserVisibleLineTests(unittest.TestCase):
                 with self.subTest(body=body, title=title):
                     self.assertFails(title, f"{body}\n\nUser-visible: {answer}",
                                      "cannot read the version in the Release-As footer")
+
+    def test_release_as_accepts_complete_semver(self):
+        for version in ("0.0.0", "v1.2.3-RC.1+007.sha-ab", "1.2.3-01a.0+00", "1.2.3+007",
+                        "9007199254740991.9007199254740991.9007199254740991",
+                        "1.2.3-9007199254740993", "1.2.3+" + "a" * 250, "1.2.3\ufeff"):
+            with self.subTest(version=version):
+                body = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: {version}\nEND_COMMIT_OVERRIDE"
+                self.assertReleases("chore: x", body, "the commit override has a Release-As footer")
+
+    def test_release_as_rejects_values_with_a_valid_looking_fragment(self):
+        for version in ("pkg@1.2.3", "@scope/pkg@1.2.3", "v 1.2.3", "V1.2.3", "=1.2.3", "1.2.3 extra",
+                        "1.2.3.4", "01.2.3", "1.02.3", "1.2.03", "1.2.3-01", "1.2.3-", "1.2.3+",
+                        "1.2.3+foo..bar", "1.2.3+é", "1.2.3-rc_1", "9007199254740992.2.3",
+                        "1.9007199254740992.3", "1.2.9007199254740992", "1.2.3+" + "a" * 251):
+            with self.subTest(version=version):
+                body = f"BEGIN_COMMIT_OVERRIDE\nfeat: x\n\nRelease-As: {version}\nEND_COMMIT_OVERRIDE"
+                self.assertFails("feat: x", body + "\n\nUser-visible: yes", "Give the footer a complete SemVer version")
+
+    def test_release_as_preserves_non_javascript_whitespace(self):
+        for footer in ("Release-As: \u00851.2.3", "Release-As: 1.2.3\u0085",
+                       "Release-As:\n  \u00851.2.3", "Release-As:\n  1.2.3\u0085",
+                       "Release-As: 1.2.3\u0085\nRefs: x"):
+            with self.subTest(footer=footer):
+                override = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\n{footer}\nEND_COMMIT_OVERRIDE"
+                for body in (footer, override):
+                    self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_continuation_uses_conventional_commit_indentation(self):
+        for indent in ("\u0085", "\u1680"):
+            with self.subTest(indent=indent):
+                body = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As:\n{indent}1.2.3\nEND_COMMIT_OVERRIDE"
+                self.assertDoesNotRelease("chore: x", body)
+        self.assertFooterRelease("chore: x", "Release-As:\n\ufeff1.2.3", "the body has a Release-As footer")
+
+    def test_release_as_preserves_non_javascript_whitespace_when_github_wraps(self):
+        # Padding triggers the rewrap. It must leave NEL next to the version.
+        body = "Release-As: 1.2.3\u0085" + " " * 80
+        self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_is_checked_before_footer_types_with_unicode_characters(self):
+        for character in ("\u0085", "\u1680"):
+            for header in ("chore: x", f"chore{character}: x"):
+                with self.subTest(character=character, header=header):
+                    body = (
+                        f"BEGIN_COMMIT_OVERRIDE\n{header}\n\nRelease-As: pkg@1.2.3\n"
+                        f"{character}Refs: x\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+                    )
+                    self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+                    valid = body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes")
+                    self.assertPasses("chore: x", valid)
+
+    def test_release_as_is_checked_when_repaired_scope_type_contains_nel(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\n"
+            "Refs: x\n\u0085foo(bar\nAction: y\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+
+    def test_release_as_is_checked_when_release_please_repairs_a_body_line(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+        self.assertFails("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"),
+                         "cannot parse line 4 of the body")
+
+    def test_repair_indents_breaking_marker_lines_only_after_a_parser_error(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\nRefs: x\n"
+            "{}BREAKING-CHANGE(foo(bar\nAction: y\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertFails("chore: x", override.format("foo(bar\n") + "\n\nUser-visible: no",
+                         "cannot read the version in the Release-As footer")
+        self.assertDoesNotRelease("chore: x", override.format(""))
+
+    def test_release_as_is_ignored_when_the_repaired_message_still_cannot_parse(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\u1680foo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertDoesNotRelease("chore: x", override)
+
+    def test_a_valid_footer_exposed_by_a_repaired_continuation_releases(self):
+        footer = "Release-As: 1.2.3\nRefs: x\nfoo(bar\nAction: y"
+        self.assertFooterRelease("chore: x", footer, "the body has a Release-As footer")
+
+    def test_invalid_unselected_release_as_does_not_add_a_changelog_entry(self):
+        # The first footer supplies the version. A later commit with a
+        # valid footer would also enter the changelog and expose its <details>.
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: 1.2.3\n\n"
+            "chore(<details>): example\n\nRelease-As: {}\nEND_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        self.assertPasses("chore: x", override.format("pkg@2.0.0"))
+        self.assertFails("chore: x", override.format("2.0.0"), "could not read back its release pull request")
+
+    def test_release_as_recovery_leaves_unrelated_malformed_entries_alone(self):
+        # Repairing the body would turn Fix into a trailing footer. The
+        # Release-As recovery rule does not change that unrelated reading.
+        self.assertDoesNotRelease("chore: x", "Fix: y\nRefs: x\nfoo(bar\nAction: y")
+
+    def test_repaired_later_release_as_can_add_a_changelog_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: 1.2.3\n\n"
+            "chore(<details>): y\n\n{}\nRefs: x\nfoo(bar\nAction: y\n"
+            "END_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        invalid = "Release-As: pkg@2.0.0"
+        self.assertPasses("chore: x", override.format(invalid))
+        for footer in ("Release-As: 2.0.0", invalid + "\nRelease-As: 2.0.0"):
+            with self.subTest(footer=footer):
+                self.assertFails("chore: x", override.format(footer), "could not read back its release pull request")
 
     def test_override_and_nested_commits_count(self):
         self.assertDoesNotRelease("feat: x", "BEGIN_COMMIT_OVERRIDE\ndocs: y\nEND_COMMIT_OVERRIDE")

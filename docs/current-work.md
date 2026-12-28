@@ -13,6 +13,14 @@ the shared review gates for
 See [Reviews](agent-layout.md#reviews) for independent review and local kit
 coverage, and [Upgrading](upgrading.md#upgrading-to-the-next-release) for adoption.
 
+## Release-As validation (2026-12-28)
+
+The generated title check follows Release Please 17.13.1's strict
+`Release-As:` footer parsing. All release workflow templates pin
+release-please-action v5.0.4. See
+[Release-As validation](upgrading.md#release-as-validation) for rollout
+guidance for repositories with an older action pin.
+
 ## Rule inventory of the embedded scripts (2026-12-08)
 
 Issue #307: the templates' two embedded Python programs (the title check's

@@ -261,14 +261,24 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         nested = "Release-As: 1.0.0\n\nBEGIN_NESTED_COMMIT\nchore: y\n\nRelease-As: 2.0.0\nEND_NESTED_COMMIT"
         self.assertFails("feat: x", f"{nested}\n\nUser-visible: yes", "proposes another version")
 
-    def test_the_messages_print_no_footer_text_but_the_version(self):
-        body = "Release-As: 1.0.0 <b>arbitrary PR text</b>\n\nUser-visible: yes"
-        for title, version in (("feat: x", "as 1.0.0 because"), ("chore: x", "Release-As footer")):
-            with self.subTest(title=title):
-                code, out = self._run(title, body)
-                self.assertNotEqual(code, 0, out)
-                self.assertIn(version, out)
-                self.assertNotIn("arbitrary", out)
+    def test_the_block_compares_the_full_normalized_version(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: y\n\nRelease-As: {}\nEND_NESTED_COMMIT"
+        body = "Release-As: v1.0.0-rc.1+alpha\n\n" + nested + "\n\nUser-visible: yes"
+        for version in ("1.0.0-rc.2+alpha", "1.0.0-rc.1+beta"):
+            with self.subTest(version=version):
+                self.assertFails("feat: x", body.format(version), "proposes another version")
+        self.assertPasses("feat: x", body.format("1.0.0-rc.1+alpha"))
+
+    def test_the_messages_print_no_footer_text_but_the_version_numbers(self):
+        for title, lost in (("feat: x", "as 1.0.0 because"), ("chore: x", "has a Release-As footer")):
+            for version, expected in (("1.0.0 <b>arbitrary PR text</b>", "cannot read the version"),
+                                      ("1.0.0-arbitrary+build123", lost)):
+                with self.subTest(title=title, version=version):
+                    code, out = self._run(title, f"Release-As: {version}\n\nUser-visible: yes")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn(expected, out)
+                    self.assertNotIn("arbitrary", out)
+                    self.assertNotIn("build123", out)
 
     def test_both_copies_of_the_workflow_carry_the_check(self):
         template = (ROOT / "templates" / "pr-title-check.yml").read_bytes()

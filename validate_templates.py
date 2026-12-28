@@ -214,6 +214,7 @@ README_REQUIREMENTS = {
         # the flag fails a stale directive only while ESLint reports them.
         "must run `eslint --max-warnings=0`",
         "ESLint must report unused disable directives",
+        "ulimit -n 10240 && npm run dev",
     ),
     "python": (
         "## Local development",
@@ -1688,8 +1689,13 @@ def check_screenshot_guidance(label: str, repo_type: str, files: dict, screensho
                 f"[{label}] {bootstrap.SCREENSHOT_REVIEW} leaks {phrase!r} into {repo_type} guidance"
             )
 
-    if repo_type == "android" and not _contains_prose(document, "use a pinned, deterministic Android Virtual Device"):
-        errors.append(f"[{label}] {bootstrap.SCREENSHOT_REVIEW} is missing the pinned Android AVD constraint")
+    if repo_type == "android":
+        for phrase, constraint in (
+            ("use a pinned, deterministic Android Virtual Device", "pinned Android AVD constraint"),
+            ("Avoid unpinned or ad hoc physical devices", "Android physical-device warning"),
+        ):
+            if not _contains_prose(document, phrase):
+                errors.append(f"[{label}] {bootstrap.SCREENSHOT_REVIEW} is missing the {constraint}")
 
     for phrase in (
         "does not create any of them",
@@ -4102,11 +4108,16 @@ def run_self_tests() -> list:
                 errors.append(f"self-test '{repo_type} screenshot link {target}' did not fail: {result}")
 
         if repo_type == "android":
-            unpinned = dict(files)
-            unpinned[bootstrap.SCREENSHOT_REVIEW] = files[bootstrap.SCREENSHOT_REVIEW].replace("pinned, ", "", 1)
-            result = check_screenshot_guidance("self-test:unpinned screenshot emulator", repo_type, unpinned, True)
-            if not any("missing the pinned Android AVD constraint" in error for error in result):
-                errors.append(f"self-test 'unpinned screenshot emulator' did not fail: {result}")
+            for name, old, replacement, constraint in (
+                ("unpinned screenshot emulator", "pinned, ", "", "pinned Android AVD constraint"),
+                ("physical-device warning omitted", "Avoid\n  unpinned or ad hoc physical devices",
+                 "Use physical devices", "Android physical-device warning"),
+            ):
+                mutated = dict(files)
+                mutated[bootstrap.SCREENSHOT_REVIEW] = files[bootstrap.SCREENSHOT_REVIEW].replace(old, replacement, 1)
+                result = check_screenshot_guidance(f"self-test:{name}", repo_type, mutated, True)
+                if not any(f"missing the {constraint}" in error for error in result):
+                    errors.append(f"self-test '{name}' did not fail: {result}")
 
         heading = dict(files)
         heading[bootstrap.SCREENSHOT_REVIEW] = files[bootstrap.SCREENSHOT_REVIEW].replace(
@@ -4923,6 +4934,15 @@ def run_self_tests() -> list:
     result = check_sha_pinned_actions("self-test:tag reintroduced", files)
     if not any("not pinned to a full 40-character commit SHA" in e for e in result):
         errors.append(f"self-test 'tag reintroduced' did not fail as expected: {result}")
+
+    cfg = next(cfg for _, cfg in configurations() if cfg["repo_type"] == "nextjs")
+    files = bootstrap.generate_files(dict(cfg))
+    generic_dev = dict(files)
+    macos_command = "ulimit -n 10240 && npm run dev"
+    generic_dev[bootstrap.README] = files[bootstrap.README].replace(macos_command, "npm run dev", 1)
+    result = check_readme("self-test:missing Next.js macOS startup command", cfg, generic_dev)
+    if not any(f"README.md is missing {macos_command!r}" in error for error in result):
+        errors.append(f"self-test 'missing Next.js macOS startup command' did not fail: {result}")
 
     # Case 35: a Swift README must retain the safe formatter invocation and
     # the configured local xcodebuild destination. Omitting the formatter's

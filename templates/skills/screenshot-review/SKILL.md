@@ -10,7 +10,8 @@ section of one, for screenshot or visual-review work, load it first. Follow its
 narrower procedures and use [the platform guidance](../../../docs/screenshot-review.md)
 for the capture capabilities already provided by this repository.
 
-Screenshot guidance is capability-conditional. Follow the unconditional privacy and approval gates in
+Screenshot guidance is capability-conditional: do not assume browser or native
+capture tooling exists. Follow the unconditional privacy and approval gates in
 [Definition of done](../../../AGENTS.md#definition-of-done).
 
 ## When the repository has a deterministic capture lane

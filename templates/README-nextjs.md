@@ -19,13 +19,21 @@ Match the [lint baseline's file coverage](docs/lint-baseline.md#lint-policy).
 
 ## Local development
 
-Once the application scaffold is in place, install its locked dependencies and
-start the local server:
+Once the application scaffold is in place, install its locked dependencies:
 
 ```sh
 npm ci
-npm run dev
 ```
+
+On macOS, start the development server with a temporary limit in the current
+shell to avoid Watchpack `EMFILE` errors. Keep shell profiles and system
+settings unchanged.
+
+```sh
+ulimit -n 10240 && npm run dev
+```
+
+On other platforms, start the server with `npm run dev`.
 
 For local browser troubleshooting, see
 [local-validation-nextjs](.agents/skills/local-validation-nextjs/SKILL.md).

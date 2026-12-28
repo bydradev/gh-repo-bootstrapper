@@ -12,7 +12,8 @@ this template does not create any of them.
   sources without altering image assets, capture fixtures or baseline manifests.
 - **Emulator selection:** For emulator captures, use a pinned, deterministic
   Android Virtual Device (AVD) that runs headless. Record the device profile,
-  system image API level, dimensions, density, theme and font scale.
+  system image API level, dimensions, density, theme and font scale. Avoid
+  unpinned or ad hoc physical devices whose system state can change between runs.
 - **Fixture isolation:** Use reproducible, synthetic in-memory or sandbox data.
 - **Artifact-review boundaries:** A successful capture or
   `./gradlew connectedCheck` does not grant visual or privacy approval.

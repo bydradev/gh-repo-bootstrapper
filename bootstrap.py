@@ -4129,6 +4129,16 @@ def _replace_anchored(parent: int, name: str, text: str, identity: tuple) -> Non
         raise
 
 
+_HUB_SKILL_SECTIONS = {
+    ".agents/skills/pull-requests/SKILL.md": "## Commits",
+    ".agents/skills/fresh-eyes-review/SKILL.md": "## Definition of done",
+    ".agents/skills/review-guidelines/SKILL.md": "## Definition of done",
+}
+_HUB_MIRROR_SKILLS = {
+    f".claude/skills/{Path(skill).parent.name}": skill for skill in _HUB_SKILL_SECTIONS
+}
+
+
 def adopt_repository(
     repo_dir: Path, files: dict, replace_generated: bool = False, confirm=None, links: dict = None
 ) -> list:
@@ -4174,31 +4184,35 @@ def adopt_repository(
         return [("refused", TYPE_MISMATCH, report[TYPE_MISMATCH][1] + "; nothing was changed")]
     seeds = _seed_actions(repo_dir, report, files)
     missing_hub = "AGENTS.md" in report and report["AGENTS.md"][0] == "missing"
-    # Both skill paths sort before the hub and its CLAUDE.md import.
-    commit_skill_blocker = None
+    # Skills sort before mirrors, and both sort before the hub and its CLAUDE.md import.
+    refused_skills = set()
+    blocked_sections = {}
     for rel, (status, detail) in sorted(report.items()):
+        mirrored_skill = _HUB_MIRROR_SKILLS.get(rel)
         try:
             if status == "dangling":
                 action = _adopt_dangling_mirror(repo_dir, rel)
-            elif rel == ".claude/skills/pull-requests" and status == "missing" and commit_skill_blocker:
-                action = ("refused", rel, f"mirror needs {commit_skill_blocker} to be adopted first")
+            elif status == "missing" and mirrored_skill in refused_skills:
+                action = ("refused", rel, f"mirror needs {mirrored_skill} to be adopted first")
             elif rel in mirrors:
                 action = _adopt_link(repo_dir, rel, status, detail, mirrors[rel])
             elif rel in seeds:
                 action = seeds[rel] or _adopt_seed(repo_dir, rel, files[rel])
-            elif missing_hub and commit_skill_blocker and status == "missing" and rel in ("AGENTS.md", "CLAUDE.md"):
-                action = ("refused", rel, f"AGENTS.md needs {commit_skill_blocker} to be adopted first")
+            elif missing_hub and blocked_sections and status == "missing" and rel in ("AGENTS.md", "CLAUDE.md"):
+                blocker = next(iter(blocked_sections.values()))
+                action = ("refused", rel, f"AGENTS.md needs {blocker} to be adopted first")
             else:
                 action = _adopt_file(repo_dir, rel, status, detail, files.get(rel), replace_generated,
-                                     confirm, commit_skill_blocker)
+                                     confirm, blocked_sections)
         except OSError as exc:
             action = ("refused", rel, f"{type(exc).__name__}: {exc.strerror or exc}")
         if action:
             actions.append(action)
-            if not commit_skill_blocker and action[0] == "refused" and rel in (
-                ".agents/skills/pull-requests/SKILL.md", ".claude/skills/pull-requests",
-            ):
-                commit_skill_blocker = rel
+            section = _HUB_SKILL_SECTIONS.get(mirrored_skill or rel)
+            if section and action[0] == "refused":
+                blocked_sections.setdefault(section, rel)
+                if mirrored_skill is None:
+                    refused_skills.add(rel)
     actions.extend(_adopt_emptied_skills(repo_dir, actions, report, mirrors))
     return actions
 
@@ -4439,7 +4453,7 @@ def _adopt_link(repo_dir: Path, rel: str, status: str, detail, target: str):
 
 def _adopt_file(
     repo_dir: Path, rel: str, status: str, detail, expected: str, replace_generated: bool,
-    confirm=None, commit_skill_blocker=None,
+    confirm=None, blocked_sections=None,
 ):
     """The adopt action for one file, or None when it is already aligned.
 
@@ -4612,10 +4626,10 @@ def _adopt_file(
                 "edit; move local rules under ## Project specifics, then re-run with "
                 "--replace-generated-sections: " + "; ".join(differing),
             )
-        if commit_skill_blocker and any(
-            heading == "## Commits" and status in ("missing", "differs") for status, heading in rows
-        ):
-            return ("refused", rel, f"AGENTS.md needs {commit_skill_blocker} to be adopted first")
+        if blocked_sections:
+            for row_status, heading in rows:
+                if row_status in ("missing", "differs") and heading in blocked_sections:
+                    return ("refused", rel, f"AGENTS.md needs {blocked_sections[heading]} to be adopted first")
         added = [f"{heading} (missing; will be added)" for row_status, heading in rows
                  if row_status == "missing" and heading != NEXTJS_RULES_BEGIN]
         if differing and confirm is not None and not confirm(differing + added):

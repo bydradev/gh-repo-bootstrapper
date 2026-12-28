@@ -39,6 +39,13 @@ finding. A genuine operator decision takes priority in the local verdict.
 The three-round limit for open hosted blockers counts hosted rounds only.
 Commit and PR attribution credits the actual AI model and provider.
 
+If adoption refuses `fresh-eyes-review`, `review-guidelines` or either Claude
+mirror, it holds back a new `AGENTS.md` and its new `CLAUDE.md` import, or a
+rebuild that would add or replace `## Definition of done`. Local changes and
+`## Project specifics` are preserved and unrelated adoption continues.
+Use the read-only `--check` to see the mismatched paths and sections, resolve
+the conflicts and rerun adoption.
+
 Run `--check` with the original type and options. Review differing generated
 sections, move local rules to `## Project specifics` and confirm replacements
 before using `--adopt --replace-generated-sections`. Inspect refusals and

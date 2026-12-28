@@ -1907,9 +1907,9 @@ def generate_files(cfg: dict) -> dict:
     elif repo_type == "swift":
         files[".github/workflows/release-please.yml"] = _load("release-please-gated.yml")
         files[".github/workflows/ci.yml"] = _load("ci.yml")
-        swift_test_template = "test-swift-xcodegen.yml" if xcodegen else "test-swift.yml"
+        xcodegen_block = _load("test-swift-xcodegen-block.yml") if xcodegen else ""
         files[".github/workflows/test.yml"] = (
-            _load(swift_test_template)
+            _compose(_load("test-swift.yml"), "XCODEGEN_BLOCK", xcodegen_block)
             .replace("__SCHEME_JSON__", json.dumps(cfg["scheme"]))
             .replace("__DESTINATION_KIND__", destination)
         )

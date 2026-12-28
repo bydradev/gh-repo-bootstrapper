@@ -296,7 +296,7 @@ class StalePinTests(unittest.TestCase):
         # An empty match set would make the warning silently useless.
         far_future = validate_templates.datetime.date(2100, 1, 1)
         warnings = validate_templates.stale_pin_warnings(today=far_future)
-        for name in ("test-python.yml", "test-swift-xcodegen.yml"):
+        for name in ("test-python.yml", "test-swift-xcodegen-block.yml"):
             self.assertTrue(any(f"templates/{name}:" in w for w in warnings), warnings)
 
     def test_a_stale_pin_warns_without_failing_the_run(self):

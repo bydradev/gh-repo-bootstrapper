@@ -45,6 +45,16 @@ The rule inventory of the Python the templates embed, with the test that
 catches each rule, is in
 [the `embedded-script-rules` skill](../.agents/skills/embedded-script-rules/SKILL.md).
 
+## Swift workflow template
+
+Both Swift variants render from [`templates/test-swift.yml`](../templates/test-swift.yml).
+With `--xcodegen`, the bootstrapper inserts
+[`templates/test-swift-xcodegen-block.yml`](../templates/test-swift-xcodegen-block.yml)
+after the format check and before destination selection. Update the pinned
+XcodeGen version and checksum in that block. Existing Swift repositories own
+their generated `.github/workflows/test.yml`. The XcodeGen variant uses the
+shared workflow comments and requires no update in existing repositories.
+
 ## What CI runs
 
 `.github/workflows/validate.yml` runs on every pull request and on pushes to

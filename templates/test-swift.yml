@@ -35,6 +35,7 @@ jobs:
           persist-credentials: false
       - name: Check formatting
         run: xcrun swift-format lint --recursive --strict .
+# <<XCODEGEN_BLOCK>>
       - name: Select destination
         if: ${{ inputs.full }}
         id: destination

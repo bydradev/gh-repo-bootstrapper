@@ -305,7 +305,14 @@ class RenderMarkdownTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             validate_templates.render_markdown(Path(tmp))
             simple = Path(tmp) / "simple"
-            self.assertTrue((simple / ".agents/skills/pull-requests/SKILL.md").is_file())
+            path = simple / ".agents/skills/pull-requests/SKILL.md"
+            self.assertTrue(path.is_file())
+            skill = path.read_text(encoding="utf-8")
+            text = " ".join(skill.split())
+            self.assertIn("the tool's attribution address for its trailer", text)
+            self.assertIn(
+                "If you add your own sign-off, use only your personal noreply address", text
+            )
             self.assertTrue((simple / ".claude/agents/fresh-eyes-reviewer.md").is_file())
             self.assertTrue((simple / ".opencode/agents/fresh-eyes-reviewer.md").is_file())
 

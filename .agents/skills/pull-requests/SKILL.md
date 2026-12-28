@@ -2,7 +2,7 @@
 name: pull-requests
 description: Use before committing or preparing, opening, editing, readying, unblocking or merging a PR.
 ---
-<!-- gh-repo-bootstrapper: template-owned; sha256=6a6d77b732c5dbcda8d1b5a918889eb694b072869c4c4278b2033edbd01e72a1 -->
+<!-- gh-repo-bootstrapper: template-owned; sha256=6141cfa8b02bb3835e13a5fd21693674c0ae4a57eeaccfdb615a9144c9897ce3 -->
 
 # Commits and pull requests
 
@@ -58,9 +58,10 @@ Pass multiline bodies with `gh ... --body-file` and read them back with
 - **Standard squash.** Preserve the commits' trailers and addresses. Add a
   trailer only for material contributions to the change.
 
-Use a tool address or your own personal noreply address for your own sign-off
-(`ID+login@users.noreply.github.com`). Never take the address from the merge
-account. Resolve privacy conflicts before publishing.
+Use the tool's attribution address for its trailer. If you add your own sign-off,
+use only your personal noreply address (`ID+login@users.noreply.github.com`).
+Never take the address from the merge account. Resolve privacy conflicts before
+publishing.
 
 Tool addresses are Codex `noreply@openai.com`, Antigravity CLI
 `224641728+gemini-cli-robot@users.noreply.github.com`, OpenCode

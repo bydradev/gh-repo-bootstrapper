@@ -57,9 +57,10 @@ Pass multiline bodies with `gh ... --body-file` and read them back with
 - **Standard squash.** Preserve the commits' trailers and addresses. Add a
   trailer only for material contributions to the change.
 
-Use a tool address or your own personal noreply address for your own sign-off
-(`ID+login@users.noreply.github.com`). Never take the address from the merge
-account. Resolve privacy conflicts before publishing.
+Use the tool's attribution address for its trailer. If you add your own sign-off,
+use only your personal noreply address (`ID+login@users.noreply.github.com`).
+Never take the address from the merge account. Resolve privacy conflicts before
+publishing.
 
 Tool addresses are Codex `noreply@openai.com`, Antigravity CLI
 `224641728+gemini-cli-robot@users.noreply.github.com`, OpenCode

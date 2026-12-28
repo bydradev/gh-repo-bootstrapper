@@ -213,6 +213,15 @@ preserves an existing `AGENTS.md` if the rebuild would add or replace its
 `## Commits` section. A new hub and its `CLAUDE.md` import also wait.
 Resolve the reported conflict and rerun adoption to finish the update.
 
+The `fresh-eyes-review` and `review-guidelines` skills and their Claude mirrors
+have the same safeguard for `## Definition of done`. If adoption refuses any
+of those paths, it waits before creating `AGENTS.md` and its new `CLAUDE.md`
+import, or rebuilding an existing `AGENTS.md` to add or replace that section.
+A missing mirror waits for its skill. Local changes and `## Project specifics`
+are preserved, and unrelated files and the other review skill can still be
+adopted. Use the read-only `--check` to see which paths and sections differ,
+resolve the reported conflicts, then rerun adoption.
+
 ### The `nextjs` baseline scripts
 
 The `nextjs` baseline scripts, `scripts/audit-production.mjs`,

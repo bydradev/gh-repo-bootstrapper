@@ -2740,6 +2740,136 @@ land, push it.
                 self.assertEqual(os.readlink(self.repo / mirror), "../../.agents/skills/pull-requests")
                 self.assertEqual(bootstrap.adopt_repository(self.repo, files, replace), [])
 
+    def test_hub_waits_for_each_review_skill_and_mirror_then_adopts_on_retry(self):
+        files = _render("simple")
+        names = ("fresh-eyes-review", "review-guidelines")
+        section = dict(bootstrap._agents_sections(files["AGENTS.md"])[1])["## Definition of done"]
+        old_section = "## Definition of done\n\nStop after three rounds of review.\n\n"
+        ours = "\nKeep our local rules.  \n"
+        original = files["AGENTS.md"].replace(section, old_section, 1) + ours
+        gitignore = files[".gitignore"]
+        for name, case, existing in itertools.product(names, ("modified", "shadowed", "ignored", "mirror"), (True, False)):
+            with self.subTest(skill=name, conflict=case, existing_hub=existing):
+                self.repo = Path(self._tmp.name) / f"{name}-{case}-{existing}"
+                skill = f".agents/skills/{name}/SKILL.md"
+                mirror = f".claude/skills/{name}"
+                other, = (other for other in names if other != name)
+                other_skill = f".agents/skills/{other}/SKILL.md"
+                other_mirror = f".claude/skills/{other}"
+                self._write(other_skill, bootstrap.stamp("# Earlier review skill\n"))
+                if existing:
+                    self._write("AGENTS.md", original)
+                blocked = mirror if case == "mirror" else skill
+                obstruction = blocked
+                if case == "ignored":
+                    obstruction = ".gitignore"
+                    local = gitignore + "\n" + skill + "\n"
+                elif case == "shadowed":
+                    obstruction = ".agents/skills/local-review/SKILL.md"
+                    local = f"---\nname: {name}\n---\n# Our review rules\n"
+                elif case == "modified":
+                    local = bootstrap.stamp("# Earlier review skill\n") + "Keep our changes.\n"
+                else:
+                    local = "Our mirror path.\n"
+                self._write(obstruction, local)
+                self._commit_all()
+
+                actions = {path: (action, why) for action, path, why in
+                           bootstrap.adopt_repository(self.repo, files, replace_generated=True)}
+                self.assertEqual(actions[blocked][0], "refused")
+                self.assertEqual(actions["AGENTS.md"][0], "refused")
+                self.assertIn(blocked, actions["AGENTS.md"][1])
+                if existing:
+                    self.assertEqual((self.repo / "AGENTS.md").read_bytes(), original.encode())
+                    self.assertEqual(actions["CLAUDE.md"][0], "wrote")
+                else:
+                    self.assertEqual(actions["CLAUDE.md"][0], "refused")
+                    self.assertFalse((self.repo / "AGENTS.md").exists())
+                    self.assertFalse((self.repo / "CLAUDE.md").exists())
+                if case != "mirror":
+                    self.assertEqual(actions[mirror][0], "refused")
+                    self.assertFalse(os.path.lexists(self.repo / mirror))
+                else:
+                    self.assertEqual(actions[skill][0], "wrote")
+                self.assertEqual((self.repo / obstruction).read_bytes(), local.encode())
+                self.assertEqual(actions["README.md"][0], "wrote")
+                self.assertEqual(actions[other_skill][0], "updated")
+                self.assertEqual((self.repo / other_skill).read_text(), files[other_skill])
+                self.assertEqual((self.repo / other_mirror).readlink(), Path(f"../../.agents/skills/{other}"))
+
+                if case == "ignored":
+                    self._write(obstruction, gitignore)
+                else:
+                    (self.repo / obstruction).unlink()
+                bootstrap.adopt_repository(self.repo, files, replace_generated=True)
+                self.assertEqual((self.repo / "AGENTS.md").read_bytes(),
+                                 (files["AGENTS.md"] + (ours if existing else "")).encode())
+                self.assertEqual((self.repo / "CLAUDE.md").read_text(), files["CLAUDE.md"])
+                self.assertEqual((self.repo / skill).read_text(), files[skill])
+                self.assertEqual((self.repo / mirror).readlink(), Path(f"../../.agents/skills/{name}"))
+                self.assertEqual(bootstrap.adopt_repository(self.repo, files, replace_generated=True), [])
+
+    def test_partial_hub_waits_only_when_adding_the_missing_review_section(self):
+        files = _render("simple")
+        section = dict(bootstrap._agents_sections(files["AGENTS.md"])[1])["## Definition of done"]
+        other_section = dict(bootstrap._agents_sections(files["AGENTS.md"])[1])["## Commits"]
+        skill = ".agents/skills/fresh-eyes-review/SKILL.md"
+        self._write(".gitignore", files[".gitignore"] + "\n" + skill + "\n")
+        partial = files["AGENTS.md"].replace(section, "", 1)
+        self._write("AGENTS.md", partial)
+        self._commit_all()
+
+        actions = {path: (action, why) for action, path, why in bootstrap.adopt_repository(self.repo, files)}
+        self.assertEqual(actions["AGENTS.md"][0], "refused")
+        self.assertIn(skill, actions["AGENTS.md"][1])
+        self.assertEqual((self.repo / "AGENTS.md").read_bytes(), partial.encode())
+
+        self._write("AGENTS.md", files["AGENTS.md"].replace(other_section, "", 1))
+        self._commit_all()
+        actions = {path: action for action, path, _ in bootstrap.adopt_repository(self.repo, files)}
+        self.assertEqual(actions[skill], "refused")
+        self.assertEqual(actions["AGENTS.md"], "updated")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), files["AGENTS.md"])
+
+    def test_check_reports_review_drift_and_adopt_cli_preserves_existing_hub(self):
+        files = _render("simple")
+        bootstrap.adopt_repository(self.repo, files)
+        skill = ".agents/skills/fresh-eyes-review/SKILL.md"
+        mirror = ".claude/skills/review-guidelines"
+        section = dict(bootstrap._agents_sections(files["AGENTS.md"])[1])["## Definition of done"]
+        original = files["AGENTS.md"].replace(
+            section, "## Definition of done\n\nStop after three rounds of review.\n\n", 1
+        ) + "\nKeep our own rules.\n"
+        local_skill = bootstrap.stamp("# Earlier review skill\n") + "Keep our changes.\n"
+        self._write("AGENTS.md", original)
+        self._write(skill, local_skill)
+        (self.repo / mirror).unlink()
+        self._write(mirror, "Our mirror path.\n")
+        self._commit_all()
+
+        def snapshot():
+            return {path.relative_to(self.repo): ("link", path.readlink()) if path.is_symlink()
+                    else ("file", path.read_bytes())
+                    for path in self.repo.rglob("*") if ".git" not in path.parts
+                    and (path.is_symlink() or path.is_file())}
+
+        before = snapshot()
+        args = [sys.executable, str(Path(bootstrap.__file__))]
+        target = [str(self.repo), "--type", "simple", "--non-interactive"]
+        check = subprocess.run([*args, "--check", *target], capture_output=True, text=True)
+        self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+        self.assertRegex(check.stdout, r"local-modified\s+\.agents/skills/fresh-eyes-review/SKILL\.md")
+        self.assertRegex(check.stdout, r"differs\s+\.claude/skills/review-guidelines")
+        self.assertRegex(check.stdout, r"differs\s+## Definition of done")
+        self.assertEqual(snapshot(), before)
+
+        adopt = subprocess.run(
+            [*args, "--adopt", *target, "--replace-generated-sections"], capture_output=True, text=True,
+        )
+        self.assertEqual(adopt.returncode, 1, adopt.stdout + adopt.stderr)
+        self.assertRegex(adopt.stdout, r"refused\s+AGENTS\.md")
+        self.assertEqual(snapshot(), before)
+
     def test_unstamped_template_skill_is_shadowed(self):
         files = _render()
         rel = ".agents/skills/pull-requests/SKILL.md"

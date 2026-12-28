@@ -275,6 +275,25 @@ class UserVisibleLineTests(unittest.TestCase):
         body = "Release-As: 1.2.3\u0085" + " " * 80
         self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
 
+    def test_release_as_is_checked_before_footer_types_with_unicode_characters(self):
+        for character in ("\u0085", "\u1680"):
+            for header in ("chore: x", f"chore{character}: x"):
+                with self.subTest(character=character, header=header):
+                    body = (
+                        f"BEGIN_COMMIT_OVERRIDE\n{header}\n\nRelease-As: pkg@1.2.3\n"
+                        f"{character}Refs: x\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+                    )
+                    self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+                    valid = body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes")
+                    self.assertPasses("chore: x", valid)
+
+    def test_release_as_is_checked_when_repaired_scope_type_contains_nel(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\n"
+            "Refs: x\n\u0085foo(bar\nAction: y\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+
     def test_release_as_is_checked_when_release_please_repairs_a_body_line(self):
         body = (
             "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\n"

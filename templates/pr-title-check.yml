@@ -102,14 +102,15 @@ jobs:
           RELEASED = {"feat", "feature", "fix", "perf", "revert"}
           TYPES = "feat, fix, perf or revert"
           SPLIT = re.compile(r"\n\n(?=(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:[(].*?[)])?: )")
-          HEADER = re.compile(r"([^()\s!:]+)(?:[(][^()]+[)])?(!?)(?::| #)(.*)")
+          # The scanner uses these characters for type boundaries and indentation.
+          PARSER_SPACE = "\t\v\f \xa0\ufeff"
+          INDENT = tuple(PARSER_SPACE)
+          TOKEN_TYPE = rf"[^(){PARSER_SPACE}\r\n!:]+"
+          HEADER = re.compile(rf"({TOKEN_TYPE})(?:[(][^()]+[)])?(!?)(?::| #)(.*)")
           WORD = re.compile(r"\w*", re.ASCII)
           # A footer is a token (a breaking-change marker, "!", or a type with
           # an optional scope and "!"), then ":" or " #", then its value.
-          # Footer indentation uses the Conventional Commits scanner's whitespace.
-          PARSER_SPACE = "\t\v\f \xa0\ufeff"
-          INDENT = tuple(PARSER_SPACE)
-          FOOTER = re.compile(rf"(?:BREAKING[ -]CHANGE|!|(?!BREAKING[ -]CHANGE)([^()\s!:]+)(?:[(][^()]+[)])?(!?))(:| #)[{PARSER_SPACE}]*(.*)")
+          FOOTER = re.compile(rf"(?:BREAKING[ -]CHANGE|!|(?!BREAKING[ -]CHANGE)({TOKEN_TYPE})(?:[(][^()]+[)])?(!?))(:| #)[{PARSER_SPACE}]*(.*)")
           MARKERS = ("BREAKING CHANGE", "BREAKING-CHANGE")
           BREAKING = re.compile(r"BREAKING-CHANGE:\s*(.*)")
           NUMBER = r"(?:0|[1-9][0-9]*)"
@@ -128,12 +129,11 @@ jobs:
           # Keep characters such as NEL in the text when modelling GitHub's wrap.
           WRAP_SPACE = re.compile(rf"[{JS_SPACE}]+")
           ANSWER = re.compile(r"user-visible:\s*(.*?)\s*", re.IGNORECASE)
-          # The parser reads a line that starts with a word and "(" as a
-          # footer token with a scope, and throws when another parenthesis
-          # or the line's end comes before ")".
-          UNPARSABLE = re.compile(r"(?!BREAKING[ -]CHANGE)[^()\s!:]+[(][^()\n]*(?:[(]|$)")
+          # Release Please repairs unterminated body scopes using JavaScript
+          # whitespace, which differs from the Conventional Commits scanner.
+          UNPARSABLE = re.compile(rf"(?!BREAKING[ -]CHANGE)[^(){JS_SPACE}!:]+[(][^()\r\n]*(?:[(]|$)")
           # A header whose scope is empty or holds a parenthesis.
-          SCOPED = re.compile(r"([^()\s!:]+)[(].*[)](!?)(:| #)(.*)")
+          SCOPED = re.compile(rf"({TOKEN_TYPE})[(].*[)](!?)(:| #)(.*)")
           # The changelog keeps code spans in a subject, as its HTML escape
           # skips them, and scopes and breaking-change notes as written.
           SPAN = re.compile(r"``[^`].*[^`]``|`[^`]*`")

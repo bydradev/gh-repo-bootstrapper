@@ -96,6 +96,26 @@ Next.js repositories that kept the weekly baseline review on `ubuntu-latest`
 can [record that choice](existing-repositories.md#weekly-baseline-runner)
 before running `--check` or `--adopt`. The default remains `ubuntu-slim`.
 
+### Release-As validation
+
+Every type's title check requires a `Release-As:` footer to give a complete
+SemVer version, optionally prefixed with `v`, such as `1.2.3` or
+`v1.2.3-rc.1+build.4`. The first parsed footer sets the version. The changelog
+can include a commit through any of its valid `Release-As:` footers.
+The title check compares the complete version across GitHub's possible
+squash messages, while diagnostics print only the three core numbers.
+
+The generated release workflow pins release-please-action v5.0.4, which
+bundles Release Please 17.13.1. Strict footer parsing and changelog filtering
+landed in Release Please 17.13.0. The title check applies the stricter syntax
+even with an older pin. For full changelog parity, merge the release action
+bump before adopting the updated title check. `--adopt` updates
+`pr-title-check.yml` and preserves the repository's existing action pins.
+[Release Please 17.13.0](https://github.com/googleapis/release-please/releases/tag/v17.13.0),
+[release-please-action v5.0.4](https://github.com/googleapis/release-please-action/releases/tag/v5.0.4),
+[action lockfile](https://github.com/googleapis/release-please-action/blob/27f1e904f8f8f51ba798e71484ab92895a74d0dc/package-lock.json)
+(checked 2026-12-28).
+
 ## Upgrading to 0.29.0
 
 Every repository type now includes the shared `## Actions minutes` section

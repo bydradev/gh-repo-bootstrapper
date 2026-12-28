@@ -92,13 +92,13 @@ jobs:
           # read stops it with an error. A <details> tag that the changelog
           # keeps as HTML makes it throw when it reads back the release pull
           # request.
-          # Mirrors release-please 17.6.0 (commit.js, base.js for the
-          # Release-As version, and changelog-notes/default.js and
-          # util/pull-request-body.js with node-html-parser 6.1.11, the
-          # version release-please-action v5.0.0 bundles, for the release pull
-          # request), its @conventional-commits/parser 0.4.1 and the
-          # conventionalcommits preset 6.1.0, checked 2026-10-19 (the
-          # node-html-parser version and its reading re-checked 2026-10-22).
+          # Commit and changelog parsing are modelled on release-please
+          # 17.6.0 (commit.js, changelog-notes/default.js and util/pull-request-body.js)
+          # with @conventional-commits/parser 0.4.1, the conventionalcommits
+          # preset 6.1.0 and node-html-parser 6.1.11 (checked 2026-10-22).
+          # Release-As follows release-please 17.13.1 (version.js,
+          # strategies/base.js and changelog-notes/default.js) and its
+          # semver 7.8.6, checked 2026-12-28.
           RELEASED = {"feat", "feature", "fix", "perf", "revert"}
           TYPES = "feat, fix, perf or revert"
           SPLIT = re.compile(r"\n\n(?=(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:[(].*?[)])?: )")
@@ -109,8 +109,19 @@ jobs:
           FOOTER = re.compile(r"(?:BREAKING[ -]CHANGE|!|(?!BREAKING[ -]CHANGE)([^()\s!:]+)(?:[(][^()]+[)])?(!?))(:| #)\s*(.*)")
           MARKERS = ("BREAKING CHANGE", "BREAKING-CHANGE")
           BREAKING = re.compile(r"BREAKING-CHANGE:\s*(.*)")
-          RELEASE_AS = re.compile(r"release-as:\s*\w*@?[0-9]+[.][0-9]+[.][0-9a-z]", re.IGNORECASE | re.ASCII)
-          VERSION = re.compile(r"[0-9]+[.][0-9]+[.][0-9]+")
+          NUMBER = r"(?:0|[1-9][0-9]*)"
+          PRERELEASE_ID = rf"(?:[0-9]*[A-Za-z-][0-9A-Za-z-]*|{NUMBER})"
+          BUILD_ID = r"[0-9A-Za-z-]+"
+          SEMVER = re.compile(
+              rf"v?({NUMBER}[.]{NUMBER}[.]{NUMBER})"
+              rf"(?:-{PRERELEASE_ID}(?:[.]{PRERELEASE_ID})*)?"
+              rf"(?:[+]{BUILD_ID}(?:[.]{BUILD_ID})*)?"
+          )
+          # ECMAScript String.trim() whitespace, as used by Release Please.
+          VERSION_SPACE = (
+              "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
+              "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+          )
           ANSWER = re.compile(r"user-visible:\s*(.*?)\s*", re.IGNORECASE)
           # The parser reads a line that starts with a word and "(" as a
           # footer token with a scope, and throws when another parenthesis
@@ -253,7 +264,13 @@ jobs:
               return note, kept, hyphen[1] if hyphen else ""
 
 
-          def commit_releases(header, body, found, title, origin):
+          def valid_release_as(text):
+              # node-semver limits the total length and the three core numbers.
+              version = SEMVER.fullmatch(text) if len(text) <= 256 else None
+              return version is not None and all(int(part) <= 2**53 - 1 for part in version[1].split("."))
+
+
+          def commit_releases(header, body, found, versions, title, origin):
               # "!" makes the subject a breaking-change note, and each footer
               # marker's text replaces the note, so an empty one leaves the
               # commit with none (release-please 17.6.0's commit.js, checked
@@ -276,9 +293,8 @@ jobs:
                   return f"{origin} has a {header[1].lower()} entry"
               if note or hyphen:
                   return f"{origin} has a breaking-change note"
-              for footer, text, _ in found:
-                  if (footer[1] or "").lower() == "release-as" and RELEASE_AS.search(f"Release-As: {text}"):
-                      return f"{origin} has a Release-As footer"
+              if any(map(valid_release_as, versions)):
+                  return f"{origin} has a Release-As footer"
               return None
 
 
@@ -338,8 +354,11 @@ jobs:
                       again = [footer.string[:footer.start(3)] + (": " if footer[3] == ":" else "") + footer[4], *more]
                       if (inner := HEADER.fullmatch(again[0])) and not any(map(UNPARSABLE.match, again[1:])):
                           made += commits(inner, again, False, origin)
-              version = next((text for footer, text, _ in found if (footer[1] or "").lower() == "release-as"), None)
-              why = commit_releases(header, body, found, title, origin)
+              versions = [
+                  text.strip(VERSION_SPACE) for footer, text, _ in found if (footer[1] or "").lower() == "release-as"
+              ]
+              version = next(iter(versions), None)
+              why = commit_releases(header, body, found, versions, title, origin)
               subject = header[3].strip()
               marked = header[2] and subject and WORD.fullmatch(header[1])
               entry = (header[1], header[2], subject) if header[1].lower() in RELEASED or marked else None
@@ -407,11 +426,11 @@ jobs:
                       # stops with an error when it cannot.
                       if version is None:
                           version = next((text for _, text, *_ in made if text is not None), None)
-                          if version is not None and not VERSION.search(version) and problem is None:
+                          if version is not None and not valid_release_as(version) and problem is None:
                               problem = (
                                   "Release Please cannot read the version in the Release-As footer, so it would "
-                                  "stop with an error and open no release pull request. Write the version as "
-                                  "numbers on the footer's own line, such as Release-As: 1.2.0."
+                                  "stop with an error and open no release pull request. Give the footer a complete "
+                                  "SemVer version, such as Release-As: 1.2.0 or Release-As: 1.2.0-rc.1."
                               )
                       if any(why and html for why, _, html, *_ in made) and problem is None:
                           problem = (
@@ -478,8 +497,7 @@ jobs:
               fail(problem)
           # The messages print only the version's numbers, none of the
           # footer's other text.
-          shown = (VERSION.search(version) or [None])[0] if version is not None else None
-          moved = (VERSION.search(kept_version) or [None])[0] if kept_version is not None else None
+          shown = SEMVER.fullmatch(version)[1] if version is not None else None
           block = (
               "GitHub's default squash commit can add a line of dashes and the commits' "
               "Signed-off-by and Co-authored-by trailers after the body, and Release Please then "
@@ -487,7 +505,7 @@ jobs:
           )
           # A version only such a footer sets is lost or changed after the
           # block; the override keeps it.
-          lost = version is not None and moved != shown
+          lost = version is not None and version.removeprefix("v") != (kept_version or "").removeprefix("v")
           if reason and not kept:
               fail(
                   f"Release Please releases this change because {reason}, which it reads as a footer "
@@ -502,7 +520,7 @@ jobs:
               )
           if reason and lost:
               fail(
-                  f"Release Please releases this change as {shown or 'the Release-As version'} because "
+                  f"Release Please releases this change as {shown} because "
                   "of its Release-As footer, which it reads as a footer only while it ends the squash "
                   f"commit. {block} and proposes another version. Put the whole commit message with "
                   "its Release-As footer in a BEGIN_COMMIT_OVERRIDE block."

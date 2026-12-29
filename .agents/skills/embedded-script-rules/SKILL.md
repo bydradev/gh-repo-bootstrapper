@@ -6,7 +6,7 @@ description: >-
   mutation that switches it off, and the test that catches it or why none does.
 ---
 
-# Embedded script rules (2026-12-28)
+# Embedded script rules (2026-12-29)
 
 Do the tests of the Python the templates embed fail when one rule alone is
 switched off? The two programs are the title check's `User-visible` line
@@ -61,7 +61,7 @@ the structural tests of the same file were excluded, since they compare the
 template with `.github/workflows/pr-title-check.yml` and would fail for every
 mutation. The companion `tests/test_squash_co_author_block.py` was run
 separately (its structural test deselected) against the rules it catches.
-For the 2026-12-28 title-check refresh, the Bash workflow tests established
+For the 2026-12-29 title-check refresh, the Bash workflow tests established
 the baseline. The mutation harness also passed the baseline, then ran both
 test classes against each mutant in-process with the same JSON event
 payload and captured output.
@@ -72,8 +72,8 @@ macOS ships.
 
 ## In short
 
-- **Title check, 181 rules:** 166 are caught by a test. The 15 left:
-  - 7 Equivalent: switching the rule off changes nothing the code can do.
+- **Title check, 174 rules:** 160 are caught by a test. The 14 left:
+  - 6 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 4 Not a rule: only which of two errors is reported changes; both fail.
 - **Pyproject reader, 40 rules:** 37 are caught by a test and 2 by a time

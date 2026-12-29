@@ -37,7 +37,9 @@ on the same base and head. Native failures and hosted checks still require resol
 Local review has unlimited rounds and follows up on every valid in-scope
 finding. A genuine operator decision takes priority in the local verdict.
 The three-round limit for open hosted blockers counts hosted rounds only.
-Commit and PR attribution credits the actual AI model and provider.
+Before delegating material work, confirm that you can verify the model
+and provider. If either is unknown after the run, ask the operator before
+using the contribution.
 
 If adoption refuses `fresh-eyes-review`, `review-guidelines` or either Claude
 mirror, it holds back a new `AGENTS.md` and its new `CLAUDE.md` import, or a
@@ -92,9 +94,17 @@ dates from the registry or the upstream release page. For an action,
 reusable workflow, image, vendored skill or other pin they use the release
 date the host records, or count the seven days from when the pull request
 first carried the version where the pin has no release, because tag and
-commit dates are set by their author. They report a younger release as a blocking finding with the
-earliest merge time. Code the operator wrote and publishes is exempt, but a
-fork or mirror of third-party code is not. An early approval is a comment
+commit dates are set by their author.
+
+Record any pending wait during local review. The PR can open or leave
+draft once all other local checks pass. For example, a pin without a
+release first added to a PR on Monday at 10:00 UTC becomes eligible
+the following Monday at 10:00 UTC. Verify the host timestamp for the PR
+revision carrying that exact pin. Recheck eligibility on the current head
+before merging.
+
+The wait exempts code the operator wrote and publishes. It still applies
+to forks and mirrors of third-party code. An early approval is a comment
 from the operator's account that quotes the operator's dated approval and
 names the pull request, each early version and the identifier of the
 published advisory the release fixes. It never carries to another pull
@@ -118,7 +128,11 @@ SemVer version, optionally prefixed with `v`, such as `1.2.3` or
 `v1.2.3-rc.1+build.4`. The first parsed footer sets the version. The changelog
 can include a commit through any of its valid `Release-As:` footers.
 The title check compares the complete version across GitHub's possible
-squash messages, while diagnostics print only the three core numbers.
+squash messages. Diagnostics identify a lost override without printing its value.
+When Release Please recovers a malformed body line by indenting it, the
+check uses the recovered message for release and changelog decisions,
+including entries without a version override. After adopting, recheck the
+visibility answer on PRs that mix code examples and release footers.
 
 The generated release workflow pins release-please-action v5.0.4, which
 bundles Release Please 17.13.1. Strict footer parsing and changelog filtering

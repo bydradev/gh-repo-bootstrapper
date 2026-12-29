@@ -25,7 +25,8 @@ def _script(text):
 # Each releasable case here was checked against release-please 17.6.0's own
 # parseConventionalCommits and DefaultChangelogNotes and each <details>
 # case against its PullRequestBody on 2026-10-18 or 2026-10-19.
-# Release-As uses 17.13.1's Version.parseReleaseAs and DefaultChangelogNotes.
+# Recovery and Release-As were checked against the pinned v5.0.4 action,
+# bundling Release Please 17.13.1, on 2026-12-29.
 @unittest.skipUnless(shutil.which("bash") and shutil.which("python3"), "needs bash and python3")
 class UserVisibleLineTests(unittest.TestCase):
     SCRIPT = _script(TEMPLATE.read_text())
@@ -300,8 +301,7 @@ class UserVisibleLineTests(unittest.TestCase):
             "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
         )
         self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
-        self.assertFails("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"),
-                         "cannot parse line 4 of the body")
+        self.assertPasses("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"))
 
     def test_repair_indents_breaking_marker_lines_only_after_a_parser_error(self):
         override = (
@@ -333,10 +333,20 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertPasses("chore: x", override.format("pkg@2.0.0"))
         self.assertFails("chore: x", override.format("2.0.0"), "could not read back its release pull request")
 
-    def test_release_as_recovery_leaves_unrelated_malformed_entries_alone(self):
-        # Repairing the body would turn Fix into a trailing footer. The
-        # Release-As recovery rule does not change that unrelated reading.
-        self.assertDoesNotRelease("chore: x", "Fix: y\nRefs: x\nfoo(bar\nAction: y")
+    def test_repair_can_expose_a_fix_in_trailing_footers(self):
+        # The repaired line becomes a continuation of Refs, allowing the
+        # preceding Fix to count. NEL is part of the token in JavaScript.
+        for prefix in ("", "\u0085"):
+            with self.subTest(prefix=prefix):
+                footer = f"Fix: y\nRefs: x\n{prefix}foo(bar\nAction: y"
+                self.assertFooterRelease("chore: x", footer, "the body has a fix entry")
+
+    def test_repair_can_expose_a_changelog_entry_with_an_html_tag(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nFix(<details>): y\nRefs: x\nfoo(bar\nAction: y\n"
+            "END_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        self.assertFails("chore: x", body, "could not read back its release pull request")
 
     def test_repaired_later_release_as_can_add_a_changelog_entry(self):
         override = (
@@ -362,82 +372,79 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertReleases("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfix #12 y\nEND_NESTED_COMMIT",
                             "the body has a fix entry")
 
-    def test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change(self):
-        # Release Please drops the whole commit, so the title's entry is lost.
-        for body in ("Prose.\n\nz.array(z.boolean())", "Prose.\n\n`f(g(x))`   ", "Prose.\n\nf(x\n\nMore."):
-            with self.subTest(body=body):
-                for answer in ("yes", "no"):
-                    self.assertFails("feat: x", f"{body}\n\nUser-visible: {answer}",
-                                     "Release Please cannot parse line 3 of the body")
-        # Code in a pull request body is the usual source.
+    def test_a_repaired_body_line_preserves_the_title_and_extra_entries(self):
+        for line in ("z.array(z.boolean())", "`f(g(x))`   ", "f(x\n\nMore.", "print(len(x))"):
+            with self.subTest(line=line):
+                self.assertReleases("fix: x", f"Prose.\n\n{line}", "the title type is fix")
         for code in ("useEffect(() => {\n  load();\n}, []);", 'describe("x", () => {', "print(len(x))",
                      "subprocess.run(\n    [\"x\"],\n)"):
             with self.subTest(code=code):
-                self.assertFails("fix: x", f"Prose.\n\n```\n{code}\n```\n\nUser-visible: yes", "cannot parse line 4")
-        # A dropped entry part loses only that entry, which still fails.
-        self.assertFails("feat: x", "Prose.\n\nfix: y\nf(a(b))\n\nUser-visible: yes", "cannot parse line 4")
-        # The line named is the one that drops the change, not one like it.
-        self.assertFails("fix: x", "Prose.\n\n```\ndef f():\n    print(len(x))\nprint(len(x))\n```\n\n"
-                         "User-visible: yes", "cannot parse line 6")
-        self.assertFails("docs: x", "Prose.\n\n```\nf(g(x))\n```\n\nfix: y\nf(g(x))\n\nUser-visible: yes",
+                self.assertPasses("fix: x", f"Prose.\n\n```\n{code}\n```\n\nUser-visible: yes")
+        self.assertReleases("docs: x", "Prose.\n\nfix: y\nf(a(b))", "the body has a fix entry")
+        self.assertReleases("docs: x", "BEGIN_NESTED_COMMIT\nfix: y\nf(a(b))\nEND_NESTED_COMMIT",
+                            "the body has a fix entry")
+
+    def test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change(self):
+        # The parser treats Ogham space as part of the token, but the
+        # recovery regex treats it as whitespace and cannot indent the line.
+        broken = "\u1680f(g(x))"
+        for answer in ("yes", "no"):
+            self.assertFails("fix: x", f"Prose.\n\n{broken}\n\nUser-visible: {answer}",
+                             "Release Please cannot parse line 3 of the body")
+        self.assertFails("feat: x", f"Prose.\n\nfix: y\n{broken}\n\nUser-visible: yes", "cannot parse line 4")
+        # The line named is the remaining error after the repair.
+        self.assertFails("fix: x", f"Prose.\n\n```\nf(g(x))\n{broken}\n```\n\nUser-visible: yes",
+                         "cannot parse line 5")
+        self.assertFails("docs: x", f"Prose.\n\n```\nf(g(x))\n```\n\nfix: y\n{broken}\n\nUser-visible: yes",
                          "cannot parse line 8")
-        self.assertFails("docs: x", "Intro.\n\nBEGIN_COMMIT_OVERRIDE\nfix: y\nf(g(x))\nEND_COMMIT_OVERRIDE\n\n"
+        self.assertFails("docs: x", f"Intro.\n\nBEGIN_COMMIT_OVERRIDE\nfix: y\n{broken}\nEND_COMMIT_OVERRIDE\n\n"
                          "User-visible: yes", "cannot parse line 5")
-        self.assertFails("docs: x", "User-visible: yes\n\n```\nfix: y\nf(g(x))\n```\n\nfix: y\nf(g(x))",
+        self.assertFails("docs: x", f"User-visible: yes\n\n```\nfix: y\nf(g(x))\n```\n\nfix: y\n{broken}",
                          "cannot parse line 9")
-        self.assertFails("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\nf(g(x))\nEND_NESTED_COMMIT\n\nfeat: z\n\n"
-                         "User-visible: yes", "cannot parse line 5")
-        self.assertFails("docs: x", "Prose.\n\n```\nfix: y\nf(g(x))\n```\n\nBEGIN_NESTED_COMMIT\nfix: y\nf(g(x))\n"
-                         "END_NESTED_COMMIT\n\nfeat: z\n\nUser-visible: yes", "cannot parse line 10")
-        self.assertFails("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n\nfix: y\nf(g(x))\n\n"
+        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{broken}\nEND_NESTED_COMMIT\n\n"
+                         "feat: z\n\nUser-visible: yes", "cannot parse line 5")
+        self.assertFails("docs: x", "Prose.\n\n```\nfix: y\nf(g(x))\n```\n\n"
+                         f"BEGIN_NESTED_COMMIT\nfix: y\n{broken}\nEND_NESTED_COMMIT\n\nfeat: z\n\nUser-visible: yes",
+                         "cannot parse line 10")
+        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n\nfix: y\n{broken}\n\n"
                          "User-visible: yes", "cannot parse line 8")
-        self.assertFails("fix: x", "Prose.\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\nf(g(x))\n\nUser-visible: yes",
-                         "cannot parse a line of the body")
-        # Nothing that would release is lost, or the line parses.
-        self.assertPasses("docs: x", "Prose.\n\n```\nf(a(b))\n```\n\nUser-visible: no")
+        self.assertFails("fix: x", f"Prose.\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n{broken}\n\n"
+                         "User-visible: yes", "cannot parse a line of the body")
+        self.assertPasses("docs: x", f"Prose.\n\n```\n{broken}\n```\n\nUser-visible: no")
         for line in ("  z.array(z.boolean())", "- f(g(x))", "f (g(x))", "f(x)(y)", "f()", "Prose ending f(g(x",
-                     "BREAKING-CHANGE(x("):
+                     "BREAKING-CHANGE(x(", f" {broken}"):
             with self.subTest(line=line):
                 self.assertPasses("feat: x", f"Prose.\n\n{line}\n\nUser-visible: yes")
 
-    def test_a_line_github_wraps_into_one_release_please_cannot_parse_fails(self):
-        # GitHub refills a body line over 72 characters for the squash
-        # commit, which here starts a line with "f(x," that it does not close.
+    def test_partial_repair_identifies_the_footer_lost_to_a_remaining_error(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\n\u1680f(g(x))\n\n"
+            "Fix: y\nRefs: x\nfoo(bar\nAction: y\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertFails("chore: x", body + "\n\nUser-visible: yes",
+                         "Release Please cannot parse line 4 of the body, so it would drop a change")
+        self.assertReleases("chore: x", body.replace("\u1680", " \u1680"), "the commit override has a fix entry")
+
+    def test_release_please_can_repair_a_line_github_wraps(self):
+        # The wrapped line starts with a call whose parenthesis stays open.
         long = "w " * 35 + "f(x, " + "y " * 34 + "z)"
-        wrapped = "Release Please cannot parse line 3 of the body once GitHub wraps it"
-        for answer in ("yes", "no"):
-            self.assertFails("feat: x", f"Prose.\n\n{long}\n\nUser-visible: {answer}", wrapped)
-        # The shape that dropped #147's entry: a code span wrapped open.
         span = "Keys the cache on " + "the lockfile " * 3 + "with `hashFiles('**/package-lock.json', " + "'x' " * 12 + "'y')`."
-        self.assertFails("fix: x", f"Prose.\n\n{span}\n\nUser-visible: yes", wrapped)
-        # GitHub leaves a line of at most 72 characters as written.
-        self.assertPasses("feat: x", "Prose.\n\n" + "w " * 34 + "f(x,\n\nUser-visible: yes")
-        self.assertFails("feat: x", "Prose.\n\n" + "w " * 34 + "f(xy,\n\nUser-visible: yes", wrapped)
-        self.assertPasses("feat: x", "Prose.\n\n" + "w " * 30 + "f(x, y\ny y z)\n\nUser-visible: yes")
-        # It splits at any run of whitespace and joins with one space.
-        self.assertPasses("feat: x", "Prose.\n\n" + "x" * 64 + "      f(x, " + "y " * 34 + "z)\n\nUser-visible: yes")
-        # A word too long for a line starts a line of its own.
-        self.assertFails("feat: x", "Prose. f(" + "x" * 80 + "\n\nUser-visible: yes",
-                         "cannot parse line 1 of the body once GitHub wraps it")
-        # A long line in a code fence and indented four spaces is left as
-        # written. Whether a fence or the indent alone keeps it is not known,
-        # so either alone still fails.
-        self.assertPasses("feat: x", f"Prose.\n\n```\n    {long}\n```\n\nUser-visible: yes")
-        self.assertFails("feat: x", f"Prose.\n\n```\n{long}\n```\n\nUser-visible: yes",
-                         "cannot parse line 4 of the body once GitHub wraps it")
-        self.assertFails("feat: x", f"Prose.\n\n    {long}\n\nUser-visible: yes", wrapped)
-        # Lines after a wrapped one keep their own numbers.
-        self.assertFails("feat: x", f"Prose.\n\n{'w ' * 50}\n\nf(g(x))\n\nUser-visible: yes",
+        for body in (f"Prose.\n\n{long}", f"Prose.\n\n{span}", "Prose. f(" + "x" * 80,
+                     f"Prose.\n\n```\n{long}\n```", f"Prose.\n\n    {long}", f"Prose.\r\n\r\n{long}"):
+            with self.subTest(body=body):
+                self.assertReleases("fix: x", body, "the title type is fix")
+        self.assertReleases("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{long}\nEND_NESTED_COMMIT",
+                            "the body has a fix entry")
+        self.assertReleases("docs: x", f"BEGIN_COMMIT_OVERRIDE\nfix: y\n\n{long}\nEND_COMMIT_OVERRIDE",
+                            "the commit override has a fix entry")
+
+    def test_a_wrap_outside_a_fence_can_expose_a_footer_in_an_indented_line(self):
+        body = "Prose.\n\n    " + "x" * 70 + " fix: y\n\nUser-visible: no"
+        self.assertFails("chore: x", body, "because the body has a fix entry, which it reads as a footer")
+
+    def test_an_unrepairable_line_after_a_wrap_keeps_its_body_line_number(self):
+        self.assertFails("feat: x", f"Prose.\n\n{'w ' * 50}\n\n\u1680f(g(x))\n\nUser-visible: yes",
                          "cannot parse line 5 of the body, so it")
-        self.assertFails("feat: x", f"Prose.\r\n\r\n{long}\r\n\r\nUser-visible: yes", wrapped)
-        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{long}\nEND_NESTED_COMMIT\n\n"
-                         "User-visible: yes", "cannot parse line 5 of the body once GitHub wraps it")
-        # A line that starts that way is named as such, wrapped or not.
-        self.assertFails("feat: x", "Prose.\n\nf(g(x)) is called " + "word " * 15 + "\n\nUser-visible: yes",
-                         "cannot parse line 3 of the body, so it")
-        # A commit override is read as the body holds it, unwrapped.
-        self.assertPasses("docs: x", f"BEGIN_COMMIT_OVERRIDE\nfix: y\n\n{long}\nEND_COMMIT_OVERRIDE\n\n"
-                          "User-visible: yes")
 
     def test_fences_github_leaves_alone_are_found_at_any_indent(self):
         long = "    " + "w " * 35 + "f(x, " + "y " * 34 + "z)"

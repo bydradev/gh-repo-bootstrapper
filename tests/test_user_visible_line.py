@@ -192,9 +192,7 @@ class UserVisibleLineTests(unittest.TestCase):
             "Prose.\n\nFeat: y\n  continued\nnot a footer",
             "Prose.\n\nFix #12",
             "Prose.\n\nRefs #12\n  feat: y",
-            "Prose.\n\nFix: y\n  f(g(x))",
             "Prose.\n\nOutput:\n  fix: y\n\n  More output.",
-            "Prose.\n\nFix: y\n  ok\n  f(g(x))",
         ):
             with self.subTest(body=body):
                 self.assertDoesNotRelease("docs: x", body)
@@ -384,6 +382,56 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertReleases("docs: x", "BEGIN_NESTED_COMMIT\nfix: y\nf(a(b))\nEND_NESTED_COMMIT",
                             "the body has a fix entry")
 
+    def test_a_footer_reparse_drops_an_entry_with_a_malformed_continuation(self):
+        # The v5.0.4 action retries the surrounding message and strips
+        # existing and repaired indentation from continuations. The
+        # recursive footer parser drops the entry without retrying.
+        for entry in ("feat: add a flag", "Fix: stop crashing", "chore!: remove the old flag",
+                      "Refs: follow up\n BREAKING CHANGE: remove the flag"):
+            for continuation in ("f(g(x))", "  f(g(x))", "  example\n  f(g(x))"):
+                with self.subTest(entry=entry, continuation=continuation):
+                    message = f"fix: primary\n\nWhy\n{entry}\n{continuation}"
+                    for start, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                       ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                        body = f"User-visible: yes\n\n{start}\n{message}\n{end}"
+                        self.assertFails("fix: primary", body, "cannot parse an extra changelog entry")
+                    self.assertFails("fix: primary", f"User-visible: yes\n\nWhy\n{entry}\n{continuation}",
+                                     "cannot parse an extra changelog entry")
+        for body in ("Prose.\n\nFix: y\n  f(g(x))", "Prose.\n\nFix: y\n  ok\n  f(g(x))"):
+            with self.subTest(body=body):
+                self.assertFails("docs: x", f"{body}\n\nUser-visible: no",
+                                 "cannot parse an extra changelog entry")
+
+    def test_a_dropped_footer_can_be_the_only_release_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\ndocs: primary\n\nWhy\nfeature: add a flag\n{}\n"
+            "END_COMMIT_OVERRIDE"
+        )
+        for answer in ("yes", "no"):
+            self.assertFails("docs: x", f"{override.format('f(g(x))')}\n\nUser-visible: {answer}",
+                             "cannot parse an extra changelog entry")
+        self.assertReleases("docs: x", override.format(" f (g(x))"), "the commit override has a feature entry")
+
+    def test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse(self):
+        for header, failure in (("docs(a(b)): primary", 2), ("docs: primary", 4)):
+            body = (
+                f"BEGIN_COMMIT_OVERRIDE\n{header}\n\n\u1680f(g(x))\n\n"
+                "feature: add a flag\n  f(g(x))\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+            )
+            self.assertFails("docs: x", body, f"cannot parse line {failure} of the body, so it would drop a change")
+
+    def test_a_footer_with_a_parseable_continuation_keeps_its_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nfix: primary\n\nWhy\nfeat: add a flag\n f (g(x))\n"
+            "END_COMMIT_OVERRIDE"
+        )
+        self.assertReleases("docs: x", override, "the commit override has a feat entry")
+
+    def test_a_malformed_prose_footer_drops_no_release_entry(self):
+        for footer in ("Refs: follow up", "Docs: document the syntax", "Fix #12", "Refs #12\n  feat: y"):
+            with self.subTest(footer=footer):
+                self.assertDoesNotRelease("docs: x", f"Prose.\n\n{footer}\n  f(g(x))")
+
     def test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change(self):
         # The parser treats Ogham space as part of the token, but the
         # recovery regex treats it as whitespace and cannot indent the line.
@@ -524,9 +572,6 @@ class UserVisibleLineTests(unittest.TestCase):
                             ("fix: x", "Prose.\n\nBREAKING CHANGE: a.\n\nThe page uses a `<details>` element."),
                             ("fix: x", "BREAKING CHANGE: a\n\n<details><summary>Log</summary>\n\nok\n\n</details>"),
                             ("fix: x", "BREAKING CHANGE:\n<details> is gone"),
-                            ("fix: x", "BREAKING CHANGE: drop <details> support\n  and more"),
-                            ("fix: x", "Prose.\n\nBREAKING CHANGE: first <details>\nBREAKING CHANGE: second"),
-                            ("fix: x", "Prose.\n\nBREAKING CHANGE: a <details>\n\nRefs: #1\nBREAKING CHANGE: b"),
                             ("fix: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfeat!: drop <details>\n\n"
                              "BREAKING CHANGE: b\nEND_NESTED_COMMIT")):
             with self.subTest(title=title, body=body):
@@ -538,6 +583,31 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertReleases("fix: keep `<details>` open", "BEGIN_COMMIT_OVERRIDE\nfix: y\nEND_COMMIT_OVERRIDE",
                             "the commit override has a fix entry")
         self.assertDoesNotRelease("docs: keep `<details>` open", "Prose.")
+
+    def test_trailers_can_expose_a_details_tag_in_a_breaking_change_note(self):
+        # The pinned action reads only the last line of a BREAKING CHANGE
+        # footer without trailers. With trailers it keeps the earlier tag
+        # in the body note, and PullRequestBody fails to read the release.
+        for body in (
+            "BREAKING CHANGE: <details>\nf(g(x))",
+            "BREAKING CHANGE: drop <details> support\n  and more",
+            "Prose.\n\nBREAKING CHANGE: first <details>\nBREAKING CHANGE: second",
+            "Prose.\n\nBREAKING CHANGE: a <details>\n\nRefs: #1\nBREAKING CHANGE: b",
+        ):
+            with self.subTest(body=body):
+                for answer in ("yes", "no"):
+                    for placement in (f"User-visible: {answer}\n\n{body}", f"{body}\n\nUser-visible: {answer}"):
+                        self.assertFails("fix: x", placement, "could not read back its release pull request")
+                override = f"BEGIN_COMMIT_OVERRIDE\nfix: x\n\n{body}\nEND_COMMIT_OVERRIDE"
+                self.assertReleases("fix: x", override, "the commit override has a fix entry")
+
+    def test_trailers_can_expose_a_details_tag_after_a_squash_rewrap(self):
+        # The marker reaches column zero only on one wrap model each time.
+        line = "w " * 36 + "BREAKING CHANGE: <details>\nf(g(x))"
+        for body in (f"```\n{line}\n    ```", f"    {line}"):
+            with self.subTest(body=body):
+                self.assertFails("fix: x", f"User-visible: yes\n\n{body}",
+                                 "could not read back its release pull request")
 
     def test_a_title_release_please_cannot_parse_releases_nothing(self):
         for title in ("feat(): x", "feat(a(b)): x"):

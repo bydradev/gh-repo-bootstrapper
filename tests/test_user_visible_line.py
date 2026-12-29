@@ -599,6 +599,12 @@ class UserVisibleLineTests(unittest.TestCase):
                     for placement in (f"User-visible: {answer}\n\n{body}", f"{body}\n\nUser-visible: {answer}"):
                         self.assertFails("fix: x", placement, "could not read back its release pull request")
                 override = f"BEGIN_COMMIT_OVERRIDE\nfix: x\n\n{body}\nEND_COMMIT_OVERRIDE"
+                if "f(g(x))" in body:
+                    self.assertFails("fix: x", override + "\n\nUser-visible: yes",
+                                     "replace the breaking-change note with a continuation")
+                    # A deliberately indented continuation is already the
+                    # selected note, so scope recovery never replaces it.
+                    override = override.replace("\nf(g(x))", "\n f(g(x))")
                 self.assertReleases("fix: x", override, "the commit override has a fix entry")
 
     def test_trailers_can_expose_a_details_tag_after_a_squash_rewrap(self):

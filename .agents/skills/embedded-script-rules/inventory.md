@@ -128,12 +128,8 @@
 | 384 | if condition -> True | Caught by `test_repair_indents_breaking_marker_lines_only_after_a_parser_error` |
 | 386 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
 | 388 | and operand 1 -> True | Not a rule: the unresolved scope error already fails before a note diagnosis. |
-| 388 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
-| 388 | and operand 2 -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
-| 388 | or operand 1 -> False | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
-| 388 | or operand 2 -> False | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
-| 388 | or operand 3 -> False | Equivalent: only the reading without trailers supplies the note warning. |
-| 392 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 388 | if condition -> True | Not a rule: the scope error takes precedence, and the trailer-bearing reading does not supply the note warning. |
+| 388 | and operand 2 -> True | Equivalent: only the reading without trailers supplies the note warning. |
 | 393 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 393 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 393 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |

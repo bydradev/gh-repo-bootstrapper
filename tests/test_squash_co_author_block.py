@@ -317,6 +317,15 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     self.assertIn("replace the breaking-change note with a continuation", out)
                     self.assertNotIn("keep the migration guidance", out)
 
+    def test_scope_recovery_can_replace_a_migration_note_in_explicit_commit_messages(self):
+        for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                           ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+            for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+                with self.subTest(begin=begin, marker=marker):
+                    message = f"{begin}\nfix: x\n\n{marker}: keep the migration guidance\nf(g(x))\n{end}"
+                    self.assertFails("fix: x", f"User-visible: yes\n\n{message}",
+                                     "replace the breaking-change note with a continuation")
+
     def test_scope_recovery_can_replace_a_migration_note_after_wrapping(self):
         for prefix, end in (("    ", ""), ("```\n", "\n    ```")):
             line = "BREAKING CHANGE: " + "w " * 25 + "end f(g(x))"
@@ -335,8 +344,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             f"{note}\n f(g(x))\nf(g(x))",
             f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))",
             f"{note}\nf(g(x))\nBREAKING CHANGE: use the new API",
-            self._override("fix: x", f"{note}\nf(g(x))"),
-            f"BEGIN_NESTED_COMMIT\nfix: x\n\n{note}\nf(g(x))\nEND_NESTED_COMMIT",
+            self._override("fix: x", f"f(g(x))\n\n{note}"),
+            f"BEGIN_NESTED_COMMIT\nfix: x\n\n{note}\n f(g(x))\nEND_NESTED_COMMIT",
         ):
             with self.subTest(body=body):
                 self.assertPasses("fix: x", f"User-visible: yes\n\n{body}")
@@ -344,6 +353,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
     def test_scope_recovery_reports_a_release_error_before_note_replacement(self):
         self.assertFails("fix: x", "User-visible: yes\n\nBREAKING CHANGE: <details>\nf(g(x))",
                          "could not read back its release pull request")
+        body = self._override("fix: keep `<details>` open", "BREAKING CHANGE: keep the migration guidance\nf(g(x))")
+        self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
 
     def test_a_release_as_version_must_survive_trailers_in_each_wrap_reading(self):
         version = "1.2.3-rc.1+alpha"

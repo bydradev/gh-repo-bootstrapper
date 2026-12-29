@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=16c20ce72c0da2543971bef10c7ffc062d9a5742da310bbac82c930fa076fc5a
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=fd03b6fdb977eb43c65b87d6a614e79bd1792e6a3af2a2dda16566e14f753a9e
 name: pr-title-check
 
 on:
@@ -195,14 +195,14 @@ jobs:
 
 
           def messages(text):
-              # Each commit message, with its offset in the text (-1 when
-              # split by a nested commit block) and whether it is nested.
+              # Each commit message, with its offset in the text, or -1
+              # when a nested commit block splits it.
               begin, end = "BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT"
               parts = text.split(begin)
               first, pieces, nested, at = parts[0], [(0, 0)], [], len(parts[0]) + len(begin)
               for part in parts[1:]:
                   inner, *rest = part.split(end)
-                  nested.append((inner, at, True))
+                  nested.append((inner, at))
                   pieces.append((len(first), at + len(inner) + len(end)))
                   first += end.join(rest)
                   at += len(part) + len(begin)
@@ -211,7 +211,7 @@ jobs:
                   if message:
                       start, offset = max(piece for piece in pieces if piece[0] <= position)
                       stop = min((piece[0] for piece in pieces if piece[0] > position), default=len(first))
-                      found.append((message, offset + position - start if position + len(message) <= stop else -1, False))
+                      found.append((message, offset + position - start if position + len(message) <= stop else -1))
                   position += len(message) + 2
               return found + nested
 
@@ -434,7 +434,7 @@ jobs:
                   source, place = f"{title}\n\n{squash}", lambda line: numbers[line - 2]
               found, problem, title_lost, version, breaking, entries = None, None, False, None, False, Counter()
               note_overwritten = False
-              for index, (text, offset, nested) in enumerate(messages(source)):
+              for index, (text, offset) in enumerate(messages(source)):
                   lines = text.strip(JS_SPACE).split("\n")
                   header = HEADER.fullmatch(lines[0])
                   if not header:
@@ -461,7 +461,7 @@ jobs:
                       original = lines
                       lines = [lines[0], *(f" {line}" if REPAIR_SCOPE.match(line) else line for line in lines[1:])]
                       broken = next((number for number, line in enumerate(lines[1:], 1) if UNPARSABLE.match(line)), None)
-                      if broken is None and not (override or nested or co_authors):
+                      if broken is None and not co_authors:
                           note_overwritten |= recovery_overwrites_note(original, lines)
                   made, dropped = commits(header, lines, first, origin)
                   reason = next((why for why, *_ in made if why), None)

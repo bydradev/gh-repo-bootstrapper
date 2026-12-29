@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=d47541bd6fb19ed7021fd09103880525fdd3d8bd897ca3497e5fce3e9341a93b
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=4c4938c808b7fc53074bf57e5dab0395fd9664edc3c57521a5b77ed5c0937b91
 name: pr-title-check
 
 on:
@@ -495,9 +495,7 @@ jobs:
                       continue
                   first = index == 0 and not override
                   broken = next((number for number, line in enumerate(lines[1:], 1) if UNPARSABLE.match(line)), None)
-                  # Use the retry for the whole changelog. If it still
-                  # fails, the repaired lines only help identify the
-                  # change Release Please drops.
+                  # Use a successful retry for the whole changelog.
                   if broken is not None:
                       original = lines
                       lines = [lines[0], *(f" {line}" if REPAIR_SCOPE.match(line) else line for line in lines[1:])]
@@ -533,7 +531,14 @@ jobs:
                               "a breaking-change note, which is the subject itself when a ! marks the change and "
                               "no note replaces it. Write the tag without its angle brackets."
                           )
-                  elif (reason or dropped) and problem is None:
+                  elif problem is None:
+                      # An incomplete retry can reveal a footer or hide
+                      # a release signal in the original body. Check both
+                      # readings for the change Release Please drops.
+                      if not (reason or dropped):
+                          prior, prior_dropped = commits(header, original, first, origin)
+                          if not (prior_dropped or any(why for why, *_ in prior)):
+                              continue
                       where = line_of(source, place, text, offset, broken)
                       problem = (
                           f"Release Please cannot parse {where}, so it would drop a change from the changelog: "

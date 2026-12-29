@@ -473,6 +473,19 @@ class UserVisibleLineTests(unittest.TestCase):
                          "Release Please cannot parse line 4 of the body, so it would drop a change")
         self.assertReleases("chore: x", body.replace("\u1680", " \u1680"), "the commit override has a fix entry")
 
+    def test_failed_retry_does_not_hide_a_release_signal_from_the_original_body(self):
+        override = (
+            "User-visible: {}\n\nBEGIN_COMMIT_OVERRIDE\ndocs: update\n\n"
+            "x\u2002f(g(x))\n{}\nf(g(x))\nEND_COMMIT_OVERRIDE"
+        )
+        for answer in ("yes", "no"):
+            with self.subTest(answer=answer):
+                self.assertFails("docs: update", override.format(answer, "Docs: see BREAKING-CHANGE: migrate"),
+                                 "cannot parse line 6 of the body, so it would drop a change")
+        for footer in ("Docs: describe migration", "Release-As: invalid"):
+            with self.subTest(footer=footer):
+                self.assertPasses("docs: update", override.format("no", footer))
+
     def test_release_please_can_repair_a_line_github_wraps(self):
         # The wrapped line starts with a call whose parenthesis stays open.
         long = "w " * 35 + "f(x, " + "y " * 34 + "z)"

@@ -132,8 +132,10 @@ trailers within each possible wrap of GitHub's squash message. Diagnostics
 identify a lost override without printing its value.
 When Release Please recovers a malformed body line by indenting it, the
 check uses the recovered message for release and changelog decisions,
-including entries without a version override. When Release Please parses
-a trailing footer's continuation as part of a separate entry, it strips
+including entries without a version override. When the retry fails, the
+check reports a dropped change if the original or partially repaired
+message shows a release signal. When Release Please parses a trailing
+footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery

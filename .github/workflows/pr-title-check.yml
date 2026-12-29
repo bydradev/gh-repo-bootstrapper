@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=ea97ae1d18c2c6c7630804679a5021632c92b71c782b930957b5dd8cba06008c
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=a39c5070d597d6d40b400cb1db58446a8ddadcb9c651ffbb4ad3faf09dbda677
 name: pr-title-check
 
 on:
@@ -418,17 +418,23 @@ jobs:
                       continuations.append((line.lstrip(PARSER_SPACE), raw != line))
                   elif line:
                       break
-              # A populated opening can lose its paragraph when a repair
-              # first turns the marker into a footer. For a later repair,
-              # compare the authored text immediately before it instead.
-              before_repair = footer[4].strip(JS_SPACE)
-              first_repair = next((i for i, (_, automatic) in enumerate(continuations) if automatic), 0)
-              if first_repair and before_repair:
-                  before_repair = continuations[first_repair - 1][0]
-              previous = ""
-              if continuations and continuations[-1][1]:
-                  previous = next((text for text, automatic in reversed(continuations) if not automatic), "")
-              prior = (before_repair, previous, " ".join(earlier or ()))
+              prior = [" ".join(earlier or ())]
+              opening = footer[4].strip(JS_SPACE)
+              if opening:
+                  # A populated body note can lose guidance before any
+                  # repair. Without a repair in this footer, promotion by
+                  # a later footer can still remove the opening text.
+                  previous, displaced = opening, []
+                  for text, automatic in continuations:
+                      if automatic:
+                          displaced.append(previous)
+                      else:
+                          previous = text
+                  prior.extend(displaced or [opening])
+              elif continuations and continuations[-1][1]:
+                  # An empty marker has no opening note to protect. Check
+                  # the last authored text when a repair supplants it.
+                  prior.append(next((text for text, automatic in reversed(continuations) if not automatic), ""))
               return any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
 
 

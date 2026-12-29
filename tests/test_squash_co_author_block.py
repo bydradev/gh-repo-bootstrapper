@@ -460,6 +460,26 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     duplicate = self._override("fix: upgrade", f"{marker}: Initial note\n  f(g(x)){gap}f(g(x))")
                     self.assertPasses("fix: upgrade", duplicate + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_checks_each_repair_in_a_populated_note(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for gap in ("\n", "\n\n"):
+                for first, middle, fallback, retained in (
+                    ("Migrate to v2", "Move customer data.", "", False),
+                    ("Update the client.", "Move customer data.", "", False),
+                    ("Migrate to v2", "Migrate to v2", "", True),
+                    ("Migrate to v2", "Move customer data.", "Migration — BREAKING-CHANGE: Move customer data.\n", True),
+                ):
+                    with self.subTest(marker=marker, gap=gap, first=first, middle=middle, fallback=fallback):
+                        message = (
+                            f"{fallback}{marker}: Initial note\n  {first}\nf(g(x))\n"
+                            f"  {middle}{gap}h(i(j))\n  Migrate to v2"
+                        )
+                        body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                        if retained:
+                            self.assertPasses("fix: upgrade", body)
+                        else:
+                            self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
     def test_scope_recovery_keeps_the_final_authored_continuation(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for leading, between in (("f(g(x))\n", "h(i(j))\n"),
@@ -475,6 +495,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for body in (
                 f"{marker}:\nf(g(x))\nh(i(j))",
+                f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))",
                 f"{marker}:\nf(g(x))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\nh(i(j))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))\n  Migrate to v2",

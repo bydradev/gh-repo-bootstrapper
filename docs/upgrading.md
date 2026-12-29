@@ -140,8 +140,10 @@ and without the trailers GitHub can append to squash messages. If recovery
 would drop a breaking-change note or replace it with a newly indented code
 example, the check flags it in the squash message, an override or a nested
 commit. This includes inline `BREAKING-CHANGE:` guidance lost when a body
-line becomes a footer. Put a space before the code example's first
-parenthesis.
+line becomes a footer, or a continuation lost after an earlier line was
+already repaired. Put a space before the first parenthesis of each
+scope-like example line, then put the migration guidance in one nonempty
+`BREAKING CHANGE:` note after the examples.
 After adopting, recheck PRs that mix code examples and release footers.
 
 The generated release workflow pins release-please-action v5.0.4, which

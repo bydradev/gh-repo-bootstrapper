@@ -359,7 +359,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     code, out = self._run("fix: x", body + "f(g(x))" + after + suffix)
                     self.assertNotEqual(code, 0, out)
                     self.assertIn("or drop it", out)
-                    self.assertIn("Add a space before that line's first parenthesis.", out)
+                    self.assertIn("Add a space before the first parenthesis of each scope-like example line", out)
+                    self.assertIn("one nonempty BREAKING CHANGE: note after the examples.", out)
                     self.assertNotIn("Move that line", out)
                     self.assertNotIn(guidance, out)
                     self.assertPasses("fix: x", body + "f (g(x))" + after + suffix)
@@ -392,6 +393,38 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         self.assertPasses("fix: upgrade", body)
                     else:
                         self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_checks_authored_guidance_between_repairs(self):
+        guidance = "Migrate to v2"
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for value, fallback in (("", ""), (" h(i(j))", ""),
+                                    ("", "Migration — BREAKING-CHANGE: Migrate to v3\n")):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, value=value, fallback=fallback, begin=begin):
+                        wrapper = f"{begin}\nfix: upgrade\n\n" if begin else ""
+                        tail = f"\n{end}" if end else ""
+                        body = f"{wrapper}{fallback}{marker}:{value}\nf(g(x))\n  {guidance}\nh(i(j)){tail}"
+                        code, out = self._run("fix: upgrade", f"{body}\n\nUser-visible: yes")
+                        self.assertNotEqual(code, 0, out)
+                        self.assertIn(reason, out)
+                        self.assertIn("one nonempty BREAKING CHANGE: note after the examples.", out)
+                        self.assertNotIn(guidance, out)
+
+    def test_scope_recovery_keeps_selected_or_intentionally_indented_guidance(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for body in (
+                f"{marker}:\nf(g(x))\nh(i(j))",
+                f"{marker}:\nf(g(x))\n  Migrate to v2",
+                f"{marker}:\nf(g(x))\nh(i(j))\n  Migrate to v2",
+                f"{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))\n  Migrate to v2",
+                f"{marker}:\n  f(g(x))\n  Migrate to v2\n  h(i(j))",
+                f"Migration — BREAKING-CHANGE: Migrate to v2\n{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))",
+                f"f (g(x))\nh (i(j))\n\n{marker}: Migrate to v2",
+            ):
+                with self.subTest(body=body):
+                    self.assertPasses("fix: upgrade", self._override("fix: upgrade", body) + "\n\nUser-visible: yes")
 
     def test_scope_recovery_keeps_identical_earlier_notes_and_empty_bang_notes(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
@@ -426,6 +459,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         self.assertFails("fix: x", "User-visible: yes\n\nBREAKING CHANGE: <details>\nf(g(x))",
                          "could not read back its release pull request")
         body = self._override("fix: keep `<details>` open", "BREAKING CHANGE: keep the migration guidance\nf(g(x))")
+        self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
+        body = self._override("fix: keep `<details>` open", "BREAKING CHANGE:\nf(g(x))\n  Migrate to v2\nh(i(j))")
         self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
 
     def test_a_release_as_version_must_survive_trailers_in_each_wrap_reading(self):

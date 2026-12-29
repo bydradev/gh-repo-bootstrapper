@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=0576ef99231b0653b66869f970699127fb64c8e216c4764b74f86154d24785b8
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=2ec12f4850726ee9ef7075b37dac090b65696b2646743c8330c6bdf479d36a48
 name: pr-title-check
 
 on:
@@ -609,8 +609,8 @@ jobs:
                   }
                   wrapped = sorted({f"{kind}{mark}" if kind.lower() in RELEASED else "breaking" for kind, mark, _ in wrapped_entries})
                   listed = lambda items: items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
-                  # A feat's bump is lost only when no feat or breaking change
-                  # is left after the block.
+                  # A feat's bump is lost only when no feat, breaking change
+                  # or explicit version is left after the block.
                   feats = {"feat", "feature"}
                   bump = (
                       any(kind.lower() in feats for kind, *_ in lost_entries)
@@ -620,7 +620,7 @@ jobs:
                   ending = (
                       f"only while the body's trailing footers end the squash commit. {block}, so "
                       f"{'it drops' if one else 'they drop'} out of the changelog"
-                      + (", and a feat entry's bump out of the version. " if bump else ". ")
+                      + (", and a feat entry's bump out of the version. " if bump and kept_version is None else ". ")
                   )
                   rewrap = (
                       "break the long line yourself into lines of at most 72 characters, which GitHub "

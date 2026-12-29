@@ -177,7 +177,9 @@
 | 535 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 543 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
 | 546 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
-| 547 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
+| 547 | and operand 1 -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 547 | ifexp condition -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 547 | and operand 2 -> True | Caught by `test_a_retained_release_as_controls_the_version_when_a_feat_drops` (companion file) |
 | 553 | if condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
 | 556 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
 | 556 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |

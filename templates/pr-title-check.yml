@@ -608,8 +608,8 @@ jobs:
                   }
                   wrapped = sorted({f"{kind}{mark}" if kind.lower() in RELEASED else "breaking" for kind, mark, _ in wrapped_entries})
                   listed = lambda items: items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
-                  # A feat's bump is lost only when no feat or breaking change
-                  # is left after the block.
+                  # A feat's bump is lost only when no feat, breaking change
+                  # or explicit version is left after the block.
                   feats = {"feat", "feature"}
                   bump = (
                       any(kind.lower() in feats for kind, *_ in lost_entries)
@@ -619,7 +619,7 @@ jobs:
                   ending = (
                       f"only while the body's trailing footers end the squash commit. {block}, so "
                       f"{'it drops' if one else 'they drop'} out of the changelog"
-                      + (", and a feat entry's bump out of the version. " if bump else ". ")
+                      + (", and a feat entry's bump out of the version. " if bump and kept_version is None else ". ")
                   )
                   rewrap = (
                       "break the long line yourself into lines of at most 72 characters, which GitHub "

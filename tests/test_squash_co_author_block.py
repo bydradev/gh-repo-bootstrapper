@@ -277,6 +277,19 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         self.assertIn("drops out of the changelog", out)
         self.assertNotIn("bump out of the version", out)
 
+    def test_a_retained_release_as_controls_the_version_when_a_feat_drops(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for kind in ("feat", "Feat"):
+            with self.subTest(kind=kind):
+                extra = f"Why\n{kind}: dropped"
+                code, out = self._run("fix: update storage", f"User-visible: yes\n\n{nested}\n\n{extra}")
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(f"the body's {kind} entry as an extra changelog entry", out)
+                self.assertIn("drops out of the changelog", out)
+                self.assertNotIn("bump out of the version", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\n{extra}",
+                                 "and a feat entry's bump out of the version")
+
     def test_scope_recovery_does_not_silently_replace_a_migration_note(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for continuation in ("f(g(x))", "\nf(g(x))", "f(g(x))\n  last", "  prior\nf(g(x))",

@@ -13,8 +13,8 @@ check now uses recovered changelog entries, reports release entries dropped
 on footer reparse, checks squash messages with trailers for release errors
 and protects prerelease suffixes in diagnostics. It compares each wrap
 reading with its own trailer-bearing result and flags a migration note
-replaced by an automatically indented continuation, including when a later
-marker shadows a note written earlier in the same commit. Reapply the
+lost or replaced by an automatically indented continuation, including
+inline guidance lost when a body line becomes a footer. Reapply the
 template-owned skills and title workflow with `--adopt`. See
 [Upgrading](upgrading.md#upgrading-to-the-next-release).
 

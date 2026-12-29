@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.3](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.2...v0.31.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check release changes for each squash layout ([feb0e13](https://github.com/bydradev/gh-repo-bootstrapper/commit/feb0e1366059c906028e8cdf5ff1c948d0fca7c2))
+
 ## [0.31.2](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.1...v0.31.2) (2026-12-29)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.4](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.3...v0.31.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** preserve earlier migration notes during scope recovery ([40a7dbf](https://github.com/bydradev/gh-repo-bootstrapper/commit/40a7dbff0c04e3ad7c5032c16cd4c054dd6b7519))
+
 ## [0.31.3](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.2...v0.31.3) (2026-12-29)
 
 

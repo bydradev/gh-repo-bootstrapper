@@ -501,6 +501,24 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     duplicate = self._override("fix: upgrade", f"{marker}: Initial note\n  f(g(x)){gap}f(g(x))")
                     self.assertPasses("fix: upgrade", duplicate + "\n\nUser-visible: yes")
 
+    def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for guidance, detached, final, retained in (
+                ("Use v2.", "Example only.", "Use v2.", True),
+                ("Use v2.\n  Move customer data.", "Example only.", "Move customer data.", True),
+                ("Use v2.\n  Move customer data.", "Use v2.", "Use v2.", False),
+                ("Remove the old endpoint.", "Use v2.", "Use v2.", False),
+            ):
+                for example in ("f(g(x))", "  f(g(x))", "f (g(x))"):
+                    with self.subTest(marker=marker, guidance=guidance, final=final, example=example):
+                        message = f"{marker}: {guidance}\n\n  {detached}\n \t \n{example}\n  {final}"
+                        body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                        if retained or example != "f(g(x))":
+                            self.assertPasses("fix: upgrade", body)
+                        else:
+                            self.assertFails("fix: upgrade", body, reason)
+
     def test_scope_recovery_checks_each_repair_in_a_populated_note(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for gap in ("\n", "\n\n"):

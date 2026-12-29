@@ -425,15 +425,14 @@ jobs:
               prior = [" ".join(earlier or ())]
               opening = footer[4].strip(JS_SPACE)
               if opening:
-                  # Check guidance before each repair. If the repair is in
-                  # a later footer, promotion can still remove the opening
-                  # text and authored continuations in the note's first
-                  # paragraph.
+                  # A repair after the first paragraph can still displace
+                  # guidance from it. Ignore authored text outside that
+                  # paragraph when tracking what each repair displaces.
                   previous, displaced = opening, []
-                  for text, automatic in continuations:
+                  for index, (text, automatic) in enumerate(continuations):
                       if automatic:
                           displaced.append(previous)
-                      else:
+                      elif paragraph_size is None or index < paragraph_size:
                           previous = text
                   prior.extend(displaced or [opening] + [text for text, _ in continuations[:paragraph_size]])
               elif continuations and continuations[-1][1]:

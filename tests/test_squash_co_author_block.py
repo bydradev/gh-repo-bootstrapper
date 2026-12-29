@@ -4,7 +4,8 @@ GitHub's default squash commit can add a line of dashes and the commits'
 Signed-off-by and Co-authored-by trailers after the body, which ends the
 body's trailing footers and can give a breaking-change token a note it lacks.
 Each case was checked against release-please 17.6.0's parseConventionalCommits
-on 2026-10-22, with and without that block.
+on 2026-10-22, with and without that block. Paired wrap and note recovery
+were checked against release-please-action v5.0.4 on 2026-12-29.
 """
 
 import shutil
@@ -268,6 +269,135 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(version=version):
                 self.assertFails("feat: x", body.format(version), "proposes another version")
         self.assertPasses("feat: x", body.format("1.0.0-rc.1+alpha"))
+
+    def test_a_retained_mixed_case_feat_keeps_the_version_bump(self):
+        body = "BEGIN_NESTED_COMMIT\nFeat: retained\nEND_NESTED_COMMIT\n\nWhy\nfeat: dropped"
+        code, out = self._run("fix: x", f"User-visible: yes\n\n{body}")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("drops out of the changelog", out)
+        self.assertNotIn("bump out of the version", out)
+
+    def test_a_retained_release_as_controls_the_version_when_a_feat_drops(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for kind in ("feat", "Feat"):
+            with self.subTest(kind=kind):
+                extra = f"Why\n{kind}: dropped"
+                code, out = self._run("fix: update storage", f"User-visible: yes\n\n{nested}\n\n{extra}")
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(f"the body's {kind} entry as an extra changelog entry", out)
+                self.assertIn("drops out of the changelog", out)
+                self.assertNotIn("bump out of the version", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\n{extra}",
+                                 "and a feat entry's bump out of the version")
+
+    def test_a_retained_release_as_keeps_the_version_when_breaking_status_changes(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for footer, change, consequence in (
+            ("BREAKING CHANGE:", "reads this change as breaking only once", "a minor bump"),
+            ("docs!: drop API", "reads this change as breaking only while", "drops out of the version"),
+        ):
+            with self.subTest(footer=footer):
+                body = f"User-visible: yes\n\n{nested}\n\nWhy\n{footer}"
+                code, out = self._run("fix: update storage", body)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(change, out)
+                self.assertNotIn(consequence, out)
+                self.assertNotIn("the release is a plain one", out)
+                self.assertNotIn("1.2.3", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\nWhy\n{footer}", consequence)
+
+    def test_scope_recovery_does_not_silently_replace_a_migration_note(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for continuation in ("f(g(x))", "\nf(g(x))", "f(g(x))\n  last", "  prior\nf(g(x))",
+                                 "f(g(x))\nRefs: fixed"):
+                with self.subTest(marker=marker, continuation=continuation):
+                    body = f"{marker}: keep the migration guidance\n{continuation}"
+                    code, out = self._run("fix: x", f"User-visible: yes\n\n{body}")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn("replace the breaking-change note with a continuation", out)
+                    self.assertNotIn("keep the migration guidance", out)
+
+    def test_scope_recovery_can_replace_a_migration_note_in_explicit_commit_messages(self):
+        for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                           ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+            for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+                with self.subTest(begin=begin, marker=marker):
+                    message = f"{begin}\nfix: x\n\n{marker}: keep the migration guidance\nf(g(x))\n{end}"
+                    self.assertFails("fix: x", f"User-visible: yes\n\n{message}",
+                                     "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_can_replace_a_migration_note_after_wrapping(self):
+        for prefix, end in (("    ", ""), ("```\n", "\n    ```")):
+            line = "BREAKING CHANGE: " + "w " * 25 + "end f(g(x))"
+            self.assertFails("fix: x", f"User-visible: yes\n\n{prefix}{line}{end}",
+                             "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_keeps_safe_breaking_notes(self):
+        note = "BREAKING CHANGE: keep the migration guidance"
+        for body in (
+            f"{note}\n f(g(x))",
+            f"{note}\nf (g(x))",
+            f"{note}\nf(g(x))\nMore prose.",
+            f"f(g(x))\n\n{note}",
+            "BREAKING CHANGE:\nf(g(x))",
+            "BREAKING CHANGE: f(g(x))\nf(g(x))",
+            f"{note}\n f(g(x))\nf(g(x))",
+            f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))",
+            f"{note}\nf(g(x))\nBREAKING CHANGE: use the new API",
+            self._override("fix: x", f"f(g(x))\n\n{note}"),
+            f"BEGIN_NESTED_COMMIT\nfix: x\n\n{note}\n f(g(x))\nEND_NESTED_COMMIT",
+        ):
+            with self.subTest(body=body):
+                self.assertPasses("fix: x", f"User-visible: yes\n\n{body}")
+
+    def test_scope_recovery_reports_a_release_error_before_note_replacement(self):
+        self.assertFails("fix: x", "User-visible: yes\n\nBREAKING CHANGE: <details>\nf(g(x))",
+                         "could not read back its release pull request")
+        body = self._override("fix: keep `<details>` open", "BREAKING CHANGE: keep the migration guidance\nf(g(x))")
+        self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
+
+    def test_a_release_as_version_must_survive_trailers_in_each_wrap_reading(self):
+        version = "1.2.3-rc.1+alpha"
+        line = "w " * 36 + f"Release-As: {version}"
+        for earlier in (f"    {line}\n\nfix: additional", f"```\n{line}\n\nfix: additional\n```"):
+            with self.subTest(earlier=earlier):
+                body = f"User-visible: yes\n\n{earlier}\n\nRelease-As: v{version}"
+                code, out = self._run("fix: update storage", body)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn("proposes another version", out)
+                for text in ("1.2.3", "rc.1", "alpha"):
+                    self.assertNotIn(text, out)
+                # An identical version on a nested commit survives trailers
+                # in both readings. Only the optional v can differ.
+                nested = "\n\nBEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: {}\nEND_NESTED_COMMIT"
+                self.assertPasses("fix: update storage", body + nested.format(version))
+                for other in ("1.2.3-rc.2+alpha", "1.2.3-rc.1+beta"):
+                    self.assertFails("fix: update storage", body + nested.format(other), "proposes another version")
+
+    def test_scope_recovery_does_not_mask_a_version_lost_in_one_reading(self):
+        line = "    " + "w " * 35 + "Release-As: 1.2.3"
+        body = f"User-visible: yes\nf(g(x))\n\n{line}\n\nfix: additional\n\nRelease-As: 1.2.3"
+        self.assertFails("fix: update storage", body, "proposes another version")
+
+    def test_other_release_changes_are_compared_within_each_wrap_reading(self):
+        for title, earlier, footer, expected in (
+            ("docs: x", "Fix: add flag", "Fix: add flag", LOST),
+            ("docs: x", "BREAKING CHANGE: drop API", "BREAKING CHANGE:", "only once GitHub's default"),
+            ("fix: x", "Feat: add flag", "Feat: add flag", "a feat entry's bump out of the version"),
+            ("fix: x", "docs!: drop API", "docs!: drop API", "so the release is a plain one"),
+            ("fix: x", "BREAKING CHANGE: drop API", "BREAKING CHANGE:", "reads this change as breaking only once"),
+        ):
+            for indent, opening, closing in (("    ", "", ""), ("", "```\n", "\n```")):
+                with self.subTest(title=title, footer=footer, indent=indent):
+                    line = indent + "w " * 36 + earlier
+                    prior = f"{opening}BEGIN_NESTED_COMMIT\nchore: earlier\n\n{line}\nEND_NESTED_COMMIT{closing}"
+                    if footer != "BREAKING CHANGE:":
+                        # Only the opposite reading exposes the final footer.
+                        lead = "```\n" if indent else "    "
+                        tail = f"{lead}{'w ' * 36}{footer}"
+                    else:
+                        tail = footer
+                    self.assertFails(title, f"User-visible: yes\n\n{prior}\n\n{tail}", expected)
 
     def test_the_messages_print_no_footer_text(self):
         for title, lost in (("feat: x", "uses the Release-As version"), ("chore: x", "has a Release-As footer")):

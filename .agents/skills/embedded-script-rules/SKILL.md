@@ -16,7 +16,8 @@ dependencies"). Their tests are `tests/test_user_visible_line.py` and
 `tests/test_configure_repo.py` (`PythonToolInstallTests`).
 
 [`inventory.md`](inventory.md) lists every rule, the mutation that switched
-it off, and the test that catches it, or the reason none does.
+it off, and the test that catches it, or the reason none does. Line numbers
+are relative to the embedded Python programs.
 
 ## What counts as a rule
 
@@ -37,9 +38,11 @@ A rule's mutation is the value that makes it decide nothing:
 A throwaway harness outside the repository extracts each heredoc with
 `yaml`, enumerates its rules with `ast`, and splices one mutation at a time
 into the original source text (no reformatting: with no mutation the text is
-byte-identical, which was the control). It then runs the program's tests and
-records the first test that fails. A kill is a failing suite; a suite that
-never ends counts as a time limit, like the reference inventory of
+byte-identical, which was the control). A mutated assignment expression
+keeps the assignment and substitutes the new condition value. The harness
+then runs the program's tests and records the first test that fails. A kill
+is a failing suite. A suite that never ends counts as a time limit, like
+the reference inventory of
 gh-agent-kit (its `docs/reports/2026-11-26-rule-inventory.md`).
 
 The 17 tests added for previously surviving title-check rules are in
@@ -62,8 +65,8 @@ template with `.github/workflows/pr-title-check.yml` and would fail for every
 mutation. The companion `tests/test_squash_co_author_block.py` was run
 separately (its structural test deselected) against the rules it catches.
 For the 2026-12-29 title-check refresh, the Bash workflow tests established
-the baseline. The mutation harness also passed the baseline, then ran both
-test classes against each mutant in-process with the same JSON event
+the baseline. The mutation harness passed all 107 behavior tests, then ran
+both test classes against each mutant in-process with the same JSON event
 payload and captured output.
 The pyproject reader ran as `pytest tests/test_configure_repo.py
 -k PythonToolInstall` under bash 5 (in a `python:3.13-slim` container), because
@@ -72,7 +75,7 @@ macOS ships.
 
 ## In short
 
-- **Title check, 206 rules:** 187 are caught by a test. The 19 left:
+- **Title check, 207 rules:** 188 are caught by a test. The 19 left:
   - 8 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 7 Not a rule: only which of two errors is reported changes; both fail.

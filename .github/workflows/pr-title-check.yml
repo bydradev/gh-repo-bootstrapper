@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=2ec12f4850726ee9ef7075b37dac090b65696b2646743c8330c6bdf479d36a48
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=16c20ce72c0da2543971bef10c7ffc062d9a5742da310bbac82c930fa076fc5a
 name: pr-title-check
 
 on:
@@ -561,10 +561,12 @@ jobs:
                       "Release Please reads this change as breaking only once GitHub's default squash "
                       "commit adds a line of dashes and the commits' Signed-off-by and Co-authored-by "
                       "trailers after the body: a breaking-change marker in the body's last lines then "
-                      "gives a note, empty or taken from the text after it. The release becomes a breaking "
-                      "one (a minor bump before 1.0.0 with bump-minor-pre-major, a major one from 1.0.0) "
-                      "with that note as its entry. Write the note right after the marker's colon, remove "
-                      "the marker, or put the whole commit message in a BEGIN_COMMIT_OVERRIDE block."
+                      "gives a note, empty or taken from the text after it. " + (
+                          "The release becomes a breaking one (a minor bump before 1.0.0 with "
+                          "bump-minor-pre-major, a major one from 1.0.0) with that note as its entry. "
+                          if kept_version is None else ""
+                      ) + "Write the note right after the marker's colon, remove the marker, or put the whole "
+                      "commit message in a BEGIN_COMMIT_OVERRIDE block."
                   )
               # The reverse: a breaking change that only the body's trailing
               # footers give, such as an entry with a type and `!` there, which
@@ -591,9 +593,12 @@ jobs:
               if breaking and not kept_breaking:
                   fail(
                       "Release Please reads this change as breaking only while the body's trailing "
-                      f"footers end the squash commit. {block}, so the release is a plain one and the "
-                      "breaking change drops out of the version and the changelog. Write it as a "
-                      "BREAKING CHANGE: note (after an entry such as feat: subject, it marks that entry), " + (
+                      f"footers end the squash commit. {block}, so " + (
+                          "the release is a plain one and the breaking change drops out of the version "
+                          "and the changelog. " if kept_version is None else
+                          "the breaking change drops out of the changelog. "
+                      ) + "Write it as a BREAKING CHANGE: note (after an entry such as feat: subject, it marks "
+                      "that entry), " + (
                           "" if dropped else "mark the title with !, "
                       ) + "or put the whole commit message in a BEGIN_COMMIT_OVERRIDE block."
                   )

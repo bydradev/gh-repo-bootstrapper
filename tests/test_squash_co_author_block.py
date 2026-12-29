@@ -290,6 +290,22 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 self.assertFails("fix: update storage", f"User-visible: yes\n\n{extra}",
                                  "and a feat entry's bump out of the version")
 
+    def test_a_retained_release_as_keeps_the_version_when_breaking_status_changes(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for footer, change, consequence in (
+            ("BREAKING CHANGE:", "reads this change as breaking only once", "a minor bump"),
+            ("docs!: drop API", "reads this change as breaking only while", "drops out of the version"),
+        ):
+            with self.subTest(footer=footer):
+                body = f"User-visible: yes\n\n{nested}\n\nWhy\n{footer}"
+                code, out = self._run("fix: update storage", body)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(change, out)
+                self.assertNotIn(consequence, out)
+                self.assertNotIn("the release is a plain one", out)
+                self.assertNotIn("1.2.3", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\nWhy\n{footer}", consequence)
+
     def test_scope_recovery_does_not_silently_replace_a_migration_note(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for continuation in ("f(g(x))", "\nf(g(x))", "f(g(x))\n  last", "  prior\nf(g(x))",

@@ -14,9 +14,13 @@ Before assigning each task, check the latest supported models and effort
 levels using live discovery, configuration or current primary documentation
 for the active provider and runtime. Select from verified options.
 Prefer lighter options for searches and exploration and stronger reasoning
-for complex changes and independent reviews. Record the actual provider,
-model and effort where available. Report unavailable selection or attribution
-details and leave unknown values unfilled.
+for complex changes and independent reviews. Report unavailable selection
+details and record the actual effort when available.
+
+Before assigning work that may contribute materially, verify the provider and
+model or confirm that the runtime can report both for the completed task.
+Record both from verified evidence of the actual run. If either remains
+unverified, escalate to the operator before using the contribution.
 
 Give each agent its outcome, scope, constraints and checks. Isolate parallel
 edits in separate workspaces or worktrees. Otherwise sequence them with one

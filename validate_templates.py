@@ -310,8 +310,11 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Select from verified options.", DELEGATION_SKILL),
     ("Prefer lighter options for searches and exploration and stronger reasoning for complex changes "
      "and independent reviews.", DELEGATION_SKILL),
-    ("Record the actual provider, model and effort where available.", DELEGATION_SKILL),
-    ("Report unavailable selection or attribution details and leave unknown values unfilled.", DELEGATION_SKILL),
+    ("Report unavailable selection details and record the actual effort when available.", DELEGATION_SKILL),
+    ("Before assigning work that may contribute materially, verify the provider and model or confirm "
+     "that the runtime can report both for the completed task.", DELEGATION_SKILL),
+    ("Record both from verified evidence of the actual run.", DELEGATION_SKILL),
+    ("If either remains unverified, escalate to the operator before using the contribution.", DELEGATION_SKILL),
     ("Apply repository permissions and data-sharing rules to every assignment.", DELEGATION_SKILL),
     ("Treat delegated output as unverified. Review it, adjudicate findings with evidence and validate "
      "the integrated result against repository requirements.", DELEGATION_SKILL),
@@ -339,6 +342,8 @@ AGENTS_COMMON_REQUIREMENTS = (
      "is installed on the trusted base, clean local kit review and scan.",
      PULL_REQUESTS_SKILL),
     ("Before marking a draft ready, recheck these gates and the Markdown.", PULL_REQUESTS_SKILL),
+    ("Follow *Dependency updates* in `review-guidelines` to record any pending dependency-age merge "
+     "gates during local review.", PULL_REQUESTS_SKILL),
     ("For bot drafts, verify the current head with `fresh-eyes-review`. Only verified routine Release Please PRs "
      "with exclusively generated release metadata skip independent review. All other gates still apply.",
      PULL_REQUESTS_SKILL),
@@ -349,6 +354,11 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Use GitHub's default squash title and body with no custom message or added co-author trailer.",
      PULL_REQUESTS_SKILL),
     ("Verify the remote message at the squash SHA.", PULL_REQUESTS_SKILL),
+    ("Verify every third-party version added or moved on the current PR head has met the full seven-day wait "
+     "or qualifies for the recorded security exception under *Dependency updates* in `review-guidelines`. "
+     "Stop if eligibility is unverified.", PULL_REQUESTS_SKILL),
+    ("Verify both the actual provider and model for each material AI contribution. If either remains "
+     "unverified, ask the operator before committing or publishing the contribution.", PULL_REQUESTS_SKILL),
     ("Co-Authored-By: <Tool> (<provider> <model>) <address>", PULL_REQUESTS_SKILL),
     ("Prepared with the assistance of <Tool> (<provider> <model>).", PULL_REQUESTS_SKILL),
     ("Add a trailer only for material contributions to the change.", PULL_REQUESTS_SKILL),
@@ -511,14 +521,22 @@ AGENTS_COMMON_REQUIREMENTS = (
     # counts; without one the wait starts when the PR first shows the version.
     ("For an action, reusable workflow, image, vendored skill or other pin, use the release date "
      "the host records.", REVIEW_SKILL),
-    ("Where the pin has no release, count the seven days from when the PR first carried that version, "
-     "because tag and commit dates are set by their author.", REVIEW_SKILL),
+    ("Where the pin has no release, count the seven full days from when the PR first carried that version.", REVIEW_SKILL),
+    ("Verify the start with a host-recorded PR timestamp and evidence that the corresponding PR revision "
+     "carried the exact version.", REVIEW_SKILL),
     # The wait relies on other people finding a bad release, which nobody does
     # for code the operator wrote. A fork or mirror still carries upstream's.
     ("Code the operator wrote and publishes is exempt. Forks and mirrors of third-party code must meet the wait.",
      REVIEW_SKILL),
-    ("If a version is younger than seven days, report a blocking finding with the earliest merge time, "
-     "unless a comment on that PR from the operator's account records an early approval.", REVIEW_SKILL),
+    ("A version younger than seven days can merge early only if a comment on that PR from the operator's "
+     "account records an early approval.", REVIEW_SKILL),
+    ("Before opening a PR, pushing a PR update or marking a draft ready, an unmet wait is a pending "
+     "merge gate. Record the version and earliest merge time in the local review handoff.", REVIEW_SKILL),
+    ("For a verified unreleased pin awaiting its first PR appearance, record that its clock starts "
+     "when the PR first carries it.", REVIEW_SKILL),
+    ("A local verdict can be clean with these gates pending if all other review criteria pass.", REVIEW_SKILL),
+    ("In other reviews, report a blocking finding with the earliest merge time for an unmet wait without "
+     "an approved exception.", REVIEW_SKILL),
     # Agents may post through the operator's account, so the record carries the
     # operator's own words and an advisory instead of relying on its author.
     ("The comment must quote the operator's dated approval and name the PR, each early version and "

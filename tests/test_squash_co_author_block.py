@@ -61,7 +61,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         # The title still releases, but at the version Release Please
         # would propose without the footer.
         self.assertFails("feat: add a flag", "Release-As: 1.0.0\n\nUser-visible: yes",
-                         "releases this change as 1.0.0 because of its Release-As footer, " + LOST)
+                         "uses the Release-As version only while the footer ends the squash commit")
         self.assertPasses("feat: add a flag",
                           self._override("feat: add a flag", "Release-As: 1.0.0") + "\n\nUser-visible: yes")
 
@@ -269,14 +269,15 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 self.assertFails("feat: x", body.format(version), "proposes another version")
         self.assertPasses("feat: x", body.format("1.0.0-rc.1+alpha"))
 
-    def test_the_messages_print_no_footer_text_but_the_version_numbers(self):
-        for title, lost in (("feat: x", "as 1.0.0 because"), ("chore: x", "has a Release-As footer")):
+    def test_the_messages_print_no_footer_text(self):
+        for title, lost in (("feat: x", "uses the Release-As version"), ("chore: x", "has a Release-As footer")):
             for version, expected in (("1.0.0 <b>arbitrary PR text</b>", "cannot read the version"),
                                       ("1.0.0-arbitrary+build123", lost)):
                 with self.subTest(title=title, version=version):
                     code, out = self._run(title, f"Release-As: {version}\n\nUser-visible: yes")
                     self.assertNotEqual(code, 0, out)
                     self.assertIn(expected, out)
+                    self.assertNotIn("1.0.0", out)
                     self.assertNotIn("arbitrary", out)
                     self.assertNotIn("build123", out)
 

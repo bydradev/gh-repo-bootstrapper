@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=fd03b6fdb977eb43c65b87d6a614e79bd1792e6a3af2a2dda16566e14f753a9e
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=682eade36cfd252d6e6d03c6d00d61dde26efbf00c6243c07ce3ab3787bf9e5b
 name: pr-title-check
 
 on:
@@ -395,7 +395,13 @@ jobs:
               previous = footer[4]
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if raw != line:
-                      return bool(previous.strip(JS_SPACE) and previous.strip(JS_SPACE) != note.strip(JS_SPACE))
+                      # Indenting the example can also move an empty or
+                      # repeated marker into the footer, shadowing a note
+                      # written earlier in this message's body.
+                      _, earlier, _ = body_notes(original[1:start])
+                      selected = note.strip(JS_SPACE)
+                      prior = (previous.strip(JS_SPACE), " ".join(earlier or ()).strip(JS_SPACE))
+                      return any(text and text != selected for text in prior)
                   if line.startswith(INDENT):
                       previous = line.lstrip(PARSER_SPACE)
                   elif line:

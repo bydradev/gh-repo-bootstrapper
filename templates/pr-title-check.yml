@@ -394,7 +394,13 @@ jobs:
               previous = footer[4]
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if raw != line:
-                      return bool(previous.strip(JS_SPACE) and previous.strip(JS_SPACE) != note.strip(JS_SPACE))
+                      # Indenting the example can also move an empty or
+                      # repeated marker into the footer, shadowing a note
+                      # written earlier in this message's body.
+                      _, earlier, _ = body_notes(original[1:start])
+                      selected = note.strip(JS_SPACE)
+                      prior = (previous.strip(JS_SPACE), " ".join(earlier or ()).strip(JS_SPACE))
+                      return any(text and text != selected for text in prior)
                   if line.startswith(INDENT):
                       previous = line.lstrip(PARSER_SPACE)
                   elif line:

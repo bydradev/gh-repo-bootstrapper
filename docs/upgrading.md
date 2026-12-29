@@ -138,9 +138,10 @@ its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
 would replace a breaking-change note with a newly indented code example,
-the check flags it in the squash message, in an override or in a nested
-commit. Move the example before the note or put a space before its first
-parenthesis.
+the check flags it even when a later marker would shadow a note written
+earlier in the same commit. This applies in the squash message, an override
+or a nested commit. Move the example before the note or put a space before
+its first parenthesis.
 After adopting, recheck PRs that mix code examples and release footers.
 
 The generated release workflow pins release-please-action v5.0.4, which

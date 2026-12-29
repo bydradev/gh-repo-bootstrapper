@@ -326,6 +326,29 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     self.assertFails("fix: x", f"User-visible: yes\n\n{message}",
                                      "replace the breaking-change note with a continuation")
 
+    def test_scope_recovery_preserves_an_earlier_migration_note(self):
+        guidance = "keep the migration guidance"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            earlier = f"{marker}: {guidance}"
+            for gap, footer in (("\n\nWhy\n\n", ""), ("\n", ""), ("\n", " f(g(x))"),
+                                ("\n  keep these details\n", ""), ("\n\nWhy\n\n", " newer wording")):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, gap=gap, footer=footer, begin=begin):
+                        prefix = f"{begin}\nfix: x\n\n" if begin else ""
+                        suffix = f"\n{end}" if end else ""
+                        body = f"User-visible: yes\n\n{prefix}{earlier}{gap}{marker}:{footer}\n"
+                        code, out = self._run("fix: x", body + "f(g(x))" + suffix)
+                        self.assertNotEqual(code, 0, out)
+                        self.assertIn("replace the breaking-change note with a continuation", out)
+                        self.assertNotIn(guidance, out)
+                        self.assertPasses("fix: x", body + "f (g(x))" + suffix)
+
+    def test_scope_recovery_keeps_identical_earlier_notes_and_empty_bang_notes(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            self.assertPasses("fix: x", f"User-visible: yes\n\n{marker}: f(g(x))\n{marker}:\nf(g(x))")
+            self.assertPasses("fix!: x", f"User-visible: yes\n\n{marker}:\nf(g(x))")
+
     def test_scope_recovery_can_replace_a_migration_note_after_wrapping(self):
         for prefix, end in (("    ", ""), ("```\n", "\n    ```")):
             line = "BREAKING CHANGE: " + "w " * 25 + "end f(g(x))"

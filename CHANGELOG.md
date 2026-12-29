@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.6](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.5...v0.31.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check which migration instructions survive scope recovery ([c8f5f1a](https://github.com/bydradev/gh-repo-bootstrapper/commit/c8f5f1a87390d0d04485a1df39bb11a964db9b16))
+
 ## [0.31.5](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.4...v0.31.5) (2026-12-29)
 
 

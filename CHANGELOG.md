@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.5](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.4...v0.31.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check every recovered breaking-note continuation ([cdf7c25](https://github.com/bydradev/gh-repo-bootstrapper/commit/cdf7c255b301aa9751d5b80da4b90264dd7ab996))
+
 ## [0.31.4](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.3...v0.31.4) (2026-12-29)
 
 

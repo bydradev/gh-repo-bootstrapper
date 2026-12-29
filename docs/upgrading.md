@@ -137,9 +137,10 @@ a trailing footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
-would replace a breaking-change note with a newly indented code example,
-the check flags it in the squash message, in an override or in a nested
-commit. Move the example before the note or put a space before its first
+would drop a breaking-change note or replace it with a newly indented code
+example, the check flags it in the squash message, an override or a nested
+commit. This includes inline `BREAKING-CHANGE:` guidance lost when a body
+line becomes a footer. Put a space before the code example's first
 parenthesis.
 After adopting, recheck PRs that mix code examples and release footers.
 

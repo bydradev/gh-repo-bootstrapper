@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.2](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.1...v0.31.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** catch changelog errors in squash commits and footers ([bee0321](https://github.com/bydradev/gh-repo-bootstrapper/commit/bee03215164a1c59484ca672641408599c54ab38))
+
 ## [0.31.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.0...v0.31.1) (2026-12-29)
 
 

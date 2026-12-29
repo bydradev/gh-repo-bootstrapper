@@ -130,6 +130,7 @@
 | 388 | and operand 1 -> True | Not a rule: the unresolved scope error already fails before a note diagnosis. |
 | 388 | if condition -> True | Not a rule: the scope error takes precedence, and the trailer-bearing reading does not supply the note warning. |
 | 388 | and operand 2 -> True | Equivalent: only the reading without trailers supplies the note warning. |
+| 392 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
 | 393 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 393 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 393 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |

@@ -9,9 +9,11 @@ Date each entry, and delete it once it no longer applies.
 
 Verify the model and provider for attribution. Record pending dependency
 age checks before opening a PR and enforce the wait at merge. The title
-check now uses recovered changelog entries and protects prerelease suffixes
-in diagnostics. Reapply the template-owned skills and title workflow with
-`--adopt`. See [Upgrading](upgrading.md#upgrading-to-the-next-release).
+check now uses recovered changelog entries, reports release entries dropped
+on footer reparse, checks squash messages with trailers for release errors
+and protects prerelease suffixes in diagnostics. Reapply the template-owned
+skills and title workflow with `--adopt`. See
+[Upgrading](upgrading.md#upgrading-to-the-next-release).
 
 ## Generated agent instructions (2026-12-27)
 

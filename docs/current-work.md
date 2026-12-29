@@ -138,3 +138,7 @@ describes. The actionlint exceptions this file used to track, with their
 evidence from 2026-10-09 to 2026-10-16, are now in
 [Existing repositories](existing-repositories.md#prettier-and-actionlint),
 since they still apply to every repository that runs actionlint.
+
+## 2026-12-29 · Agent tooling refresh
+
+The rollout updates the repository's [gh-agent-kit installation](../.github/gh-agent-kit.lock) to [v0.13.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.13.0).

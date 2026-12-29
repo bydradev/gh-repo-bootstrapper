@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=66d7502a57b7f42f43a5e37d9f98c2527020b36182500973dd3ea2d69bc3e8df
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=c02dcc46cc40fdd4f31eacb0bb48a4b6c5436f4f7ba0de15df803ea12911d0ac
 name: pr-title-check
 
 on:
@@ -413,7 +413,7 @@ jobs:
                       # written earlier in this message's body.
                       _, earlier, _ = body_notes(original[1:start])
                       prior = (previous.strip(JS_SPACE), " ".join(earlier or ()).strip(JS_SPACE))
-                      return any(text and text != selected for text in prior)
+                      return any(text not in ("", fallback, selected) for text in prior)
                   if line.startswith(INDENT):
                       previous = line.lstrip(PARSER_SPACE)
                   elif line:

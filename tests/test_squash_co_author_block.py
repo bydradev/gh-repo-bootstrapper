@@ -377,6 +377,22 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertPasses("fix: x", self._override("fix: x", body) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_keeps_guidance_that_survives_in_the_fallback(self):
+        for earlier, footer in (("BREAKING CHANGE: Migrate to v2\n\n", "BREAKING CHANGE:"),
+                                ("", "BREAKING CHANGE: Migrate to v2"),
+                                ("", "BREAKING CHANGE:\n  Migrate to v2")):
+            for fallback_version in (2, 3):
+                with self.subTest(earlier=earlier, footer=footer, fallback_version=fallback_version):
+                    message = (
+                        f"{earlier}Migration — BREAKING-CHANGE: Migrate to v{fallback_version}\n"
+                        f"{footer}\nf(g(x))"
+                    )
+                    body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                    if fallback_version == 2:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
     def test_scope_recovery_keeps_identical_earlier_notes_and_empty_bang_notes(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             self.assertPasses("fix: x", f"User-visible: yes\n\n{marker}: f(g(x))\n{marker}:\nf(g(x))")

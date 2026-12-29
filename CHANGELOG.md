@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.0...v0.31.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** correct release detection and pre-merge checks ([339b52c](https://github.com/bydradev/gh-repo-bootstrapper/commit/339b52cdbffebce9a432fa3459d3fff7cc5e4878))
+
 ## [0.31.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.30.0...v0.31.0) (2026-12-28)
 
 

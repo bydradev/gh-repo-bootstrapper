@@ -65,7 +65,7 @@ template with `.github/workflows/pr-title-check.yml` and would fail for every
 mutation. The companion `tests/test_squash_co_author_block.py` was run
 separately (its structural test deselected) against the rules it catches.
 For the 2026-12-29 title-check refresh, the Bash workflow tests established
-the baseline. The mutation harness passed all 107 behavior tests, then ran
+the baseline. The mutation harness passed all 108 behavior tests, then ran
 both test classes against each mutant in-process with the same JSON event
 payload and captured output.
 The pyproject reader ran as `pytest tests/test_configure_repo.py
@@ -75,7 +75,7 @@ macOS ships.
 
 ## In short
 
-- **Title check, 207 rules:** 188 are caught by a test. The 19 left:
+- **Title check, 208 rules:** 189 are caught by a test. The 19 left:
   - 8 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 7 Not a rule: only which of two errors is reported changes; both fail.

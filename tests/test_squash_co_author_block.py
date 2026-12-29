@@ -413,10 +413,29 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         self.assertNotIn(guidance, out)
 
     def test_scope_recovery_detects_lost_guidance_across_a_blank_continuation(self):
+        reason = "replace the breaking-change note with a continuation"
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
-            body = self._override("fix: upgrade", f"{marker}:\n  Migrate to v2\n\nf(g(x))")
-            self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes",
-                             "replace the breaking-change note with a continuation")
+            for blank in ("", "  ", "\t", " \t "):
+                for note in (
+                    f"{marker}: Migrate to v2",
+                    f"{marker}:\n  Migrate to v2",
+                    f"{marker}: h(i(j))\nf(g(x))\n  Migrate to v2",
+                    f"{marker}:\nf(g(x))\n  Migrate to v2",
+                ):
+                    with self.subTest(note=note, blank=blank):
+                        message = f"{note}\n{blank}\nh(i(j))"
+                        body = self._override("fix: upgrade", message)
+                        self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes", reason)
+
+                for note in (
+                    f"{marker}: Migrate to v2\n  h(i(j))\n{blank}\nh(i(j))",
+                    f"{marker}: Migrate to v2\n{blank}\n  h(i(j))",
+                    f"{marker}: Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
+                    f"{marker}:\n  Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
+                ):
+                    with self.subTest(note=note, blank=blank):
+                        body = self._override("fix: upgrade", note)
+                        self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
 
     def test_scope_recovery_detects_note_promotion_under_a_following_footer(self):
         reason = "replace the breaking-change note with a continuation"
@@ -432,6 +451,12 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     self.assertFails("fix: upgrade", body(opener + rest + "f(g(x))"), reason)
                     self.assertPasses("fix: upgrade", body(opener + rest + "f (g(x))"))
                     self.assertPasses("fix: upgrade", body(opener + rest + "  f(g(x))"))
+                    repeated = f"{marker}: Use v2.\n  Move customer data.\n  Use v2.\n{following}\n"
+                    self.assertFails("fix: upgrade", body(repeated + "f(g(x))"), reason)
+                    self.assertPasses("fix: upgrade", body(repeated + "f (g(x))"))
+                    self.assertPasses("fix: upgrade", body(repeated + "  f(g(x))"))
+                    retained = "Migration — BREAKING-CHANGE: Move customer data.\n"
+                    self.assertPasses("fix: upgrade", body(retained + repeated + "f(g(x))"))
                     same = f"{marker}: Restart the service.\n"
                     self.assertPasses("fix: upgrade", body(same + rest + "f(g(x))"))
                     fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"

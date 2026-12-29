@@ -139,10 +139,11 @@ any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
 would drop a breaking-change note or replace it with a newly indented code
 example, the check flags it in the squash message, an override or a nested
-commit. Inline `BREAKING-CHANGE:` guidance or the opening text of a body
-note can be lost when recovery moves it into the footers, even if the
-repaired line follows a different footer. A repaired continuation can
-also replace authored text that precedes it.
+commit. When recovery moves a body note into the footers, the check
+flags lost inline `BREAKING-CHANGE:` guidance, opening text or authored
+continuations. This includes a repair under a later footer that leaves
+only the last line of a populated note. A repaired continuation can
+replace earlier authored guidance even across a whitespace-only line.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
 `BREAKING CHANGE:` note after the examples. Keep guidance in that note.

@@ -14,8 +14,9 @@ on footer reparse, checks squash messages with trailers for release errors
 and protects prerelease suffixes in diagnostics. It compares each wrap
 reading with its own trailer-bearing result and flags a migration note
 lost or replaced by an automatically indented continuation, including
-inline guidance lost when a body line becomes a footer. Reapply the
-template-owned skills and title workflow with `--adopt`. See
+guidance before whitespace-only lines and authored continuations lost
+when a repair under a later footer turns a body note into a footer.
+Reapply the template-owned skills and title workflow with `--adopt`. See
 [Upgrading](upgrading.md#upgrading-to-the-next-release).
 
 ## Generated agent instructions (2026-12-27)

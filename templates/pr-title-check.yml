@@ -414,22 +414,24 @@ jobs:
               continuations = []
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if line.startswith(INDENT):
-                      continuations.append((line.lstrip(PARSER_SPACE), raw != line))
+                      # A whitespace-only line carries no guidance to displace.
+                      if text := line.strip(JS_SPACE):
+                          continuations.append((text, raw != line))
                   elif line:
                       break
               prior = [" ".join(earlier or ())]
               opening = footer[4].strip(JS_SPACE)
               if opening:
-                  # A populated body note can lose guidance before any
-                  # repair. Without a repair in this footer, promotion by
-                  # a later footer can still remove the opening text.
+                  # Check guidance before each repair. If the repair is in
+                  # a later footer, promotion can still remove the opening
+                  # text and authored continuations from this body note.
                   previous, displaced = opening, []
                   for text, automatic in continuations:
                       if automatic:
                           displaced.append(previous)
                       else:
                           previous = text
-                  prior.extend(displaced or [opening])
+                  prior.extend(displaced or [opening] + [text for text, _ in continuations])
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

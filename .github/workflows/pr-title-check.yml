@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=a39c5070d597d6d40b400cb1db58446a8ddadcb9c651ffbb4ad3faf09dbda677
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=6043df6ea8d5f853a9a248891a9a24dd846cd88a0b089a0d87560b4578f30a33
 name: pr-title-check
 
 on:
@@ -415,22 +415,24 @@ jobs:
               continuations = []
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if line.startswith(INDENT):
-                      continuations.append((line.lstrip(PARSER_SPACE), raw != line))
+                      # A whitespace-only line carries no guidance to displace.
+                      if text := line.strip(JS_SPACE):
+                          continuations.append((text, raw != line))
                   elif line:
                       break
               prior = [" ".join(earlier or ())]
               opening = footer[4].strip(JS_SPACE)
               if opening:
-                  # A populated body note can lose guidance before any
-                  # repair. Without a repair in this footer, promotion by
-                  # a later footer can still remove the opening text.
+                  # Check guidance before each repair. If the repair is in
+                  # a later footer, promotion can still remove the opening
+                  # text and authored continuations from this body note.
                   previous, displaced = opening, []
                   for text, automatic in continuations:
                       if automatic:
                           displaced.append(previous)
                       else:
                           previous = text
-                  prior.extend(displaced or [opening])
+                  prior.extend(displaced or [opening] + [text for text, _ in continuations])
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

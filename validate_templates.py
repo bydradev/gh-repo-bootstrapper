@@ -390,9 +390,9 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Cite the source and date where used, including commits, PRs and docs that rely on it.",
      EXTERNAL_CLAIMS_SKILL),
     ("Check both positive and negative claims about models, effort settings", EXTERNAL_CLAIMS_SKILL),
-    ("Read the full response and current release notes when available.", EXTERNAL_CLAIMS_SKILL),
-    ("If release notes are unavailable, use equivalent current authoritative evidence, "
-     "such as pinned source or a live capability check, before declaring a capability absent.", EXTERNAL_CLAIMS_SKILL),
+    ("Read the full response and relevant release history when available.", EXTERNAL_CLAIMS_SKILL),
+    ("Before declaring a capability absent, verify it against the active version and configuration using current "
+     "authoritative evidence such as pinned source or a live capability check.", EXTERNAL_CLAIMS_SKILL),
     ("Treat model recall as a hypothesis to verify and report uncertainty.",
      EXTERNAL_CLAIMS_SKILL),
     ("Use an installed skill only when it matches the task", _skill_path("verify-external-claims")),

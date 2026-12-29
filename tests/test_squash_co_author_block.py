@@ -437,6 +437,29 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
                     self.assertPasses("fix: upgrade", body(fallback + opener + rest + "f(g(x))"))
 
+    def test_scope_recovery_retains_a_body_note_across_an_ordinary_footer(self):
+        for example in ("f(g(x))", "  f(g(x))", "f (g(x))"):
+            with self.subTest(example=example):
+                message = f"BREAKING CHANGE: Use v2\nImportant\nRefs: follow up\n{example}"
+                body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", body)
+
+    def test_scope_recovery_detects_guidance_lost_before_an_authored_final_line(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for gap in ("\n", "\n\n"):
+                with self.subTest(marker=marker, gap=gap):
+                    prefix = f"{marker}: Initial note\n  Stage 1{gap}"
+                    suffix = "\n  Stage 2"
+                    body = self._override("fix: upgrade", prefix + "f(g(x))" + suffix)
+                    self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes",
+                                     "replace the breaking-change note with a continuation")
+                    spaced = self._override("fix: upgrade", prefix + "f (g(x))" + suffix)
+                    self.assertPasses("fix: upgrade", spaced + "\n\nUser-visible: yes")
+                    empty = self._override("fix: upgrade", f"{marker}:\n  Stage 1{gap}f(g(x))" + suffix)
+                    self.assertPasses("fix: upgrade", empty + "\n\nUser-visible: yes")
+                    duplicate = self._override("fix: upgrade", f"{marker}: Initial note\n  f(g(x)){gap}f(g(x))")
+                    self.assertPasses("fix: upgrade", duplicate + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_the_final_authored_continuation(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for leading, between in (("f(g(x))\n", "h(i(j))\n"),

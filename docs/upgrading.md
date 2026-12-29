@@ -145,7 +145,9 @@ repaired line follows a different footer. A repaired continuation can
 also replace authored text that precedes it.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
-`BREAKING CHANGE:` note after the examples.
+`BREAKING CHANGE:` note after the examples. Keep guidance in that note.
+A later line like `Refs: follow up` can become a separate footer after
+recovery.
 After adopting, recheck PRs that mix code examples and release footers.
 
 The generated release workflow pins release-please-action v5.0.4, which

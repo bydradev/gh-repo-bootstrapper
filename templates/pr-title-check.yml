@@ -417,15 +417,17 @@ jobs:
                       continuations.append((line.lstrip(PARSER_SPACE), raw != line))
                   elif line:
                       break
-              repairs = [automatic for _, automatic in continuations]
-              # An intentional first continuation already supersedes the
-              # opening text, unless the whole block became a footer because
-              # recovery happened under a later marker.
-              opening = footer[4] if not any(repairs) or repairs[0] else ""
+              # A populated opening can lose its paragraph when a repair
+              # first turns the marker into a footer. For a later repair,
+              # compare the authored text immediately before it instead.
+              before_repair = footer[4].strip(JS_SPACE)
+              first_repair = next((i for i, (_, automatic) in enumerate(continuations) if automatic), 0)
+              if first_repair and before_repair:
+                  before_repair = continuations[first_repair - 1][0]
               previous = ""
-              if repairs and repairs[-1]:
+              if continuations and continuations[-1][1]:
                   previous = next((text for text, automatic in reversed(continuations) if not automatic), "")
-              prior = (opening, previous, " ".join(earlier or ()))
+              prior = (before_repair, previous, " ".join(earlier or ()))
               return any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
 
 

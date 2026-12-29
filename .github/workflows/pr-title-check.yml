@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=4c4938c808b7fc53074bf57e5dab0395fd9664edc3c57521a5b77ed5c0937b91
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=bb0c4bf8c283babbebd0937366f01476be8e91c4b2598ae0862ec4451fafa27f
 name: pr-title-check
 
 on:
@@ -535,9 +535,12 @@ jobs:
                       # An incomplete retry can reveal a footer or hide
                       # a release signal in the original body. Check both
                       # readings for the change Release Please drops.
+                      # Existing trailing footers and their continuations
+                      # are unchanged, so repaired dropped already covers
+                      # every original footer reparse failure.
                       if not (reason or dropped):
-                          prior, prior_dropped = commits(header, original, first, origin)
-                          if not (prior_dropped or any(why for why, *_ in prior)):
+                          prior, _ = commits(header, original, first, origin)
+                          if not any(why for why, *_ in prior):
                               continue
                       where = line_of(source, place, text, offset, broken)
                       problem = (

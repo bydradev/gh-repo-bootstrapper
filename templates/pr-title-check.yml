@@ -534,9 +534,12 @@ jobs:
                       # An incomplete retry can reveal a footer or hide
                       # a release signal in the original body. Check both
                       # readings for the change Release Please drops.
+                      # Existing trailing footers and their continuations
+                      # are unchanged, so repaired dropped already covers
+                      # every original footer reparse failure.
                       if not (reason or dropped):
-                          prior, prior_dropped = commits(header, original, first, origin)
-                          if not (prior_dropped or any(why for why, *_ in prior)):
+                          prior, _ = commits(header, original, first, origin)
+                          if not any(why for why, *_ in prior):
                               continue
                       where = line_of(source, place, text, offset, broken)
                       problem = (

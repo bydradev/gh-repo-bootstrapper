@@ -11,7 +11,9 @@ Verify the model and provider for attribution. Record pending dependency
 age checks before opening a PR and enforce the wait at merge. The title
 check now uses recovered changelog entries, reports release entries dropped
 on footer reparse, checks squash messages with trailers for release errors
-and protects prerelease suffixes in diagnostics. Reapply the template-owned
+and protects prerelease suffixes in diagnostics. It compares each wrap
+reading with its own trailer-bearing result and flags a migration note
+replaced by an automatically indented continuation. Reapply the template-owned
 skills and title workflow with `--adopt`. See
 [Upgrading](upgrading.md#upgrading-to-the-next-release).
 

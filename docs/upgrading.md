@@ -127,16 +127,18 @@ Every type's title check requires a `Release-As:` footer to give a complete
 SemVer version, optionally prefixed with `v`, such as `1.2.3` or
 `v1.2.3-rc.1+build.4`. The first parsed footer sets the version. The changelog
 can include a commit through any of its valid `Release-As:` footers.
-The title check compares the complete version across GitHub's possible
-squash messages. Diagnostics identify a lost override without printing its value.
+The title check compares the complete version with and without squash
+trailers within each possible wrap of GitHub's squash message. Diagnostics identify a lost override without printing its value.
 When Release Please recovers a malformed body line by indenting it, the
 check uses the recovered message for release and changelog decisions,
 including entries without a version override. When Release Please parses
 a trailing footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
-and without the trailers GitHub can append to squash messages. After
-adopting, recheck PRs that mix code examples and release footers.
+and without the trailers GitHub can append to squash messages. If recovery
+would replace a breaking-change note with a newly indented code example,
+move the example before the note or put a space before its first parenthesis.
+After adopting, recheck PRs that mix code examples and release footers.
 
 The generated release workflow pins release-please-action v5.0.4, which
 bundles Release Please 17.13.1. Strict footer parsing and changelog filtering

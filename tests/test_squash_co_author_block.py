@@ -462,6 +462,22 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
                     self.assertPasses("fix: upgrade", body(fallback + opener + rest + "f(g(x))"))
 
+    def test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for instructions, retained in (
+                ("\n  Example only.\n  Use v2.", True),
+                ("  Use v2.\n\n  Example only.\n\n  Use v2.", True),
+                ("  Move customer data.\n\n  Use v2.", False),
+                (" \t \n  Move customer data.\n  Use v2.", False),
+            ):
+                with self.subTest(marker=marker, instructions=instructions):
+                    message = f"{marker}: Use v2.\n{instructions}\nRefs: #1\nf(g(x))"
+                    body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                    if retained:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
     def test_scope_recovery_retains_a_body_note_across_an_ordinary_footer(self):
         for example in ("f(g(x))", "  f(g(x))", "f (g(x))"):
             with self.subTest(example=example):

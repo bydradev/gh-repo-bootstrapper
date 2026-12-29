@@ -411,7 +411,7 @@ jobs:
               if start >= first_body + len(original_body):
                   return False
               _, earlier, _ = body_notes(original[1:start])
-              continuations = []
+              continuations, paragraph_size = [], None
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if line.startswith(INDENT):
                       # A whitespace-only line carries no guidance to displace.
@@ -419,19 +419,23 @@ jobs:
                           continuations.append((text, raw != line))
                   elif line:
                       break
+                  elif paragraph_size is None:
+                      # Only an empty line ends the body note's paragraph.
+                      paragraph_size = len(continuations)
               prior = [" ".join(earlier or ())]
               opening = footer[4].strip(JS_SPACE)
               if opening:
                   # Check guidance before each repair. If the repair is in
                   # a later footer, promotion can still remove the opening
-                  # text and authored continuations from this body note.
+                  # text and authored continuations in the note's first
+                  # paragraph.
                   previous, displaced = opening, []
                   for text, automatic in continuations:
                       if automatic:
                           displaced.append(previous)
                       else:
                           previous = text
-                  prior.extend(displaced or [opening] + [text for text, _ in continuations])
+                  prior.extend(displaced or [opening] + [text for text, _ in continuations[:paragraph_size]])
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

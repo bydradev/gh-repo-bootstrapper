@@ -141,9 +141,10 @@ would drop a breaking-change note or replace it with a newly indented code
 example, the check flags it in the squash message, an override or a nested
 commit. When recovery moves a body note into the footers, the check
 flags lost inline `BREAKING-CHANGE:` guidance, opening text or authored
-continuations. This includes a repair under a later footer that leaves
-only the last line of a populated note. A repaired continuation can
-replace earlier authored guidance even across a whitespace-only line.
+continuations. A repair under a later footer can leave only the last
+line of a populated note, so the check looks for lost guidance in the
+note's first paragraph. A repaired continuation can replace earlier
+authored guidance even across a whitespace-only line.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
 `BREAKING CHANGE:` note after the examples. Keep guidance in that note.

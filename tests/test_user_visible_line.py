@@ -420,6 +420,14 @@ class UserVisibleLineTests(unittest.TestCase):
             )
             self.assertFails("docs: x", body, f"cannot parse line {failure} of the body, so it would drop a change")
 
+        # The last line keeps the footer in the original body, then
+        # becomes a malformed footer continuation on the failed retry.
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\ndocs: primary\n\n\u1680f(g(x))\n"
+            "Feature: add a flag\nf(g(x))\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("docs: x", body, "cannot parse line 4 of the body, so it would drop a change")
+
     def test_a_footer_with_a_parseable_continuation_keeps_its_entry(self):
         override = (
             "BEGIN_COMMIT_OVERRIDE\nfix: primary\n\nWhy\nfeat: add a flag\n f (g(x))\n"
@@ -472,6 +480,19 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertFails("chore: x", body + "\n\nUser-visible: yes",
                          "Release Please cannot parse line 4 of the body, so it would drop a change")
         self.assertReleases("chore: x", body.replace("\u1680", " \u1680"), "the commit override has a fix entry")
+
+    def test_failed_retry_does_not_hide_a_release_signal_from_the_original_body(self):
+        override = (
+            "User-visible: {}\n\nBEGIN_COMMIT_OVERRIDE\ndocs: update\n\n"
+            "x\u2002f(g(x))\n{}\nf(g(x))\nEND_COMMIT_OVERRIDE"
+        )
+        for answer in ("yes", "no"):
+            with self.subTest(answer=answer):
+                self.assertFails("docs: update", override.format(answer, "Docs: see BREAKING-CHANGE: migrate"),
+                                 "cannot parse line 6 of the body, so it would drop a change")
+        for footer in ("Docs: describe migration", "Release-As: invalid"):
+            with self.subTest(footer=footer):
+                self.assertPasses("docs: update", override.format("no", footer))
 
     def test_release_please_can_repair_a_line_github_wraps(self):
         # The wrapped line starts with a call whose parenthesis stays open.

@@ -132,17 +132,21 @@ trailers within each possible wrap of GitHub's squash message. Diagnostics
 identify a lost override without printing its value.
 When Release Please recovers a malformed body line by indenting it, the
 check uses the recovered message for release and changelog decisions,
-including entries without a version override. When Release Please parses
-a trailing footer's continuation as part of a separate entry, it strips
+including entries without a version override. When the retry fails, the
+check reports a dropped change if the original or partially repaired
+message shows a release signal. When Release Please parses a trailing
+footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
 would drop a breaking-change note or replace it with a newly indented code
 example, the check flags it in the squash message, an override or a nested
-commit. Inline `BREAKING-CHANGE:` guidance or the opening text of a body
-note can be lost when recovery moves it into the footers, even if the
-repaired line follows a different footer. A repaired continuation can
-also replace authored text that precedes it.
+commit. When recovery moves a body note into the footers, the check
+flags lost inline `BREAKING-CHANGE:` guidance, opening text or authored
+continuations. A repair under a later footer can leave only the last
+line of a populated note, so the check looks for lost guidance in the
+note's first paragraph. A repaired continuation can replace earlier
+authored guidance even across a whitespace-only line.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
 `BREAKING CHANGE:` note after the examples. Keep guidance in that note.

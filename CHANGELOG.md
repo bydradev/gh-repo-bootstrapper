@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.7](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.6...v0.31.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** preserve migration guidance across blank lines ([f2a4c4d](https://github.com/bydradev/gh-repo-bootstrapper/commit/f2a4c4db7071cb92bc38498bab0b3ffd93c0f018))
+
 ## [0.31.6](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.5...v0.31.6) (2026-12-29)
 
 

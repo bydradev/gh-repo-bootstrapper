@@ -420,6 +420,14 @@ class UserVisibleLineTests(unittest.TestCase):
             )
             self.assertFails("docs: x", body, f"cannot parse line {failure} of the body, so it would drop a change")
 
+        # The last line keeps the footer in the original body, then
+        # becomes a malformed footer continuation on the failed retry.
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\ndocs: primary\n\n\u1680f(g(x))\n"
+            "Feature: add a flag\nf(g(x))\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("docs: x", body, "cannot parse line 4 of the body, so it would drop a change")
+
     def test_a_footer_with_a_parseable_continuation_keeps_its_entry(self):
         override = (
             "BEGIN_COMMIT_OVERRIDE\nfix: primary\n\nWhy\nfeat: add a flag\n f (g(x))\n"

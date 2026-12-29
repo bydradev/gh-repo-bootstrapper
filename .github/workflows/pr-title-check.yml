@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=865d46cf03c8ac5b91e9619ecf87fa3bd7e0eddc38b663588c035ab0c621f9c2
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=e50d4bac1d2d32d655c3b0fbca12696a80980e6032c0c9c9087a4ddfcb82e56c
 name: pr-title-check
 
 on:
@@ -405,21 +405,29 @@ jobs:
                   return False
               footer, _, _ = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
-              # Recovery can also move a marker into the footer and shadow
-              # a body note. Check each repair without treating an earlier
-              # automatic indentation as authored guidance.
+              # Only compare guidance affected by recovery. A repaired line
+              # under a later, ordinary footer can also move this marker out
+              # of the body, even if none of its own continuations changed.
+              first_body = next(index for index, line in enumerate(original[1:], 1) if line)
+              if start >= first_body + len(original_body):
+                  return False
               _, earlier, _ = body_notes(original[1:start])
-              earlier = " ".join(earlier or ()).strip(JS_SPACE)
-              previous = footer[4]
+              continuations = []
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
-                  if raw != line:
-                      if any(text not in ("", fallback, selected) for text in (previous.strip(JS_SPACE), earlier)):
-                          return True
-                  elif line.startswith(INDENT):
-                      previous = line.lstrip(PARSER_SPACE)
+                  if line.startswith(INDENT):
+                      continuations.append((line.lstrip(PARSER_SPACE), raw != line))
                   elif line:
                       break
-              return False
+              repairs = [automatic for _, automatic in continuations]
+              # An intentional first continuation already supersedes the
+              # opening text, unless the whole block became a footer because
+              # recovery happened under a later marker.
+              opening = footer[4] if not any(repairs) or repairs[0] else ""
+              previous = ""
+              if repairs and repairs[-1]:
+                  previous = next((text for text, automatic in reversed(continuations) if not automatic), "")
+              prior = (opening, previous, " ".join(earlier or ()))
+              return any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
 
 
           def line_of(source, place, text, offset, number):

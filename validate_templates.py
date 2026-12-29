@@ -390,8 +390,9 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Cite the source and date where used, including commits, PRs and docs that rely on it.",
      EXTERNAL_CLAIMS_SKILL),
     ("Check both positive and negative claims about models, effort settings", EXTERNAL_CLAIMS_SKILL),
-    ("Read the full response and current release notes before declaring a capability absent.",
-     EXTERNAL_CLAIMS_SKILL),
+    ("Read the full response and current release notes when available.", EXTERNAL_CLAIMS_SKILL),
+    ("If release notes are unavailable, use equivalent current authoritative evidence, "
+     "such as pinned source or a live capability check, before declaring a capability absent.", EXTERNAL_CLAIMS_SKILL),
     ("Treat model recall as a hypothesis to verify and report uncertainty.",
      EXTERNAL_CLAIMS_SKILL),
     ("Use an installed skill only when it matches the task", _skill_path("verify-external-claims")),
@@ -419,6 +420,7 @@ AGENTS_COMMON_REQUIREMENTS = (
     ("Pin the reviewed commit in the lockfile when supported", _skill_path("verify-external-claims")),
     ("tells agents to update any skill, add a stop-and-ask line naming that command",
      _skill_path("verify-external-claims")),
+    ("Report existing omissions to the operator without changing unrelated work.", EXTERNAL_CLAIMS_SKILL),
     ("Keep secrets out of external services.", HUB),
     ("Send private source or customer data only to services the operator explicitly approved "
      "for that repository, data and purpose.", HUB),

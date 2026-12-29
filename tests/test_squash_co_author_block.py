@@ -412,6 +412,42 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         self.assertIn("one nonempty BREAKING CHANGE: note after the examples.", out)
                         self.assertNotIn(guidance, out)
 
+    def test_scope_recovery_detects_lost_guidance_across_a_blank_continuation(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            body = self._override("fix: upgrade", f"{marker}:\n  Migrate to v2\n\nf(g(x))")
+            self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes",
+                             "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_detects_note_promotion_under_a_following_footer(self):
+        reason = "replace the breaking-change note with a continuation"
+
+        def body(message):
+            return self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for following in ("Docs: example", "Refs: follow up"):
+                with self.subTest(marker=marker, following=following):
+                    opener = f"{marker}: Migrate to the replacement endpoint.\n"
+                    rest = f"  Restart the service.\n{following}\n"
+                    self.assertFails("fix: upgrade", body(opener + rest + "f(g(x))"), reason)
+                    self.assertPasses("fix: upgrade", body(opener + rest + "f (g(x))"))
+                    self.assertPasses("fix: upgrade", body(opener + rest + "  f(g(x))"))
+                    same = f"{marker}: Restart the service.\n"
+                    self.assertPasses("fix: upgrade", body(same + rest + "f(g(x))"))
+                    fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
+                    self.assertPasses("fix: upgrade", body(fallback + opener + rest + "f(g(x))"))
+
+    def test_scope_recovery_keeps_the_final_authored_continuation(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for leading, between in (("f(g(x))\n", "h(i(j))\n"),
+                                     ("  f(g(x))\n", "  h(i(j))\n"), ("", "")):
+                with self.subTest(marker=marker, leading=leading, between=between):
+                    message = (
+                        f"{marker}:\n{leading}  Example showing legacy usage.\n"
+                        f"{between}  Migrate to the replacement endpoint."
+                    )
+                    self.assertPasses("fix: upgrade", self._override("fix: upgrade", message) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_selected_or_intentionally_indented_guidance(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for body in (

@@ -55,10 +55,12 @@ mode, `security-scan` in `open` mode, `issue-triage` and the weekly
 [`kit-update-check`](../.github/workflows/kit-update-check.yml).
 Review and scan both run when a PR opens ready for review
 or leaves draft. Review also runs on subsequent pushes. The update check opens
-or updates an issue when a newer release changes the files this repository
-installs, or when the Work tracking block in `AGENTS.md` is missing or differs
-from the latest release while the lock is at or behind that release. Both the
-settings file and repository variables leave
+or updates one notice for release changes, local differences from the locked
+kit ref, missing or changed Claude Code skill links, or an unavailable locked
+ref. It also reports a missing or changed Work tracking block in `AGENTS.md`
+when the lock is at or behind the latest release. A successful comparison
+with nothing to report closes the notice after removing any `in-progress`
+label. Both the settings file and repository variables leave
 `KIT_ISSUE_LINK_CHECK` unset, so `pr-issue-link` stays off: since v0.12.0
 its one job still starts on each pull request it would check (not a
 Dependabot or Release Please one) and only says the check is off, and a
@@ -139,6 +141,6 @@ evidence from 2026-10-09 to 2026-10-16, are now in
 [Existing repositories](existing-repositories.md#prettier-and-actionlint),
 since they still apply to every repository that runs actionlint.
 
-## 2026-12-29 · Agent tooling refresh
+## 2026-12-30 · Agent tooling refresh
 
-The rollout updates the repository's [gh-agent-kit installation](../.github/gh-agent-kit.lock) to [v0.13.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.13.0).
+The rollout updates the repository's [gh-agent-kit installation](../.github/gh-agent-kit.lock) to [v0.14.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.14.0).

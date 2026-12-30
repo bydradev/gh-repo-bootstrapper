@@ -2,183 +2,218 @@
 
 | Line | Rule switched off | Test that catches it, or why none |
 | --- | --- | --- |
-| 82 | if condition -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 82 | and operand 1 -> True | Equivalent: with `fences` false, `fence` is never assigned (its one assignment is guarded by `fences`), so the operand cannot change the branch. |
-| 82 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 83 | if condition -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 83 | and operand 1 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 83 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 83 | and operand 3 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 83 | and operand 4 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 85 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 85 | and operand 1 -> True | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
-| 85 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 87 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 87 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 87 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
-| 87 | or operand 1 -> False | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 87 | or operand 2 -> False | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 90 | if condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 94 | ifexp condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 98 | continue -> pass | Caught by `test_a_wrapped_line_is_not_also_read_as_written` |
-| 101 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 118 | if condition -> True | Caught by `test_an_empty_title_is_named_as_missing` (added) |
-| 121 | ifexp condition -> True | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 123 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 136 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 136 | or operand 1 -> False | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 136 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 137 | continue -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 138 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 139 | break -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 143 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 146 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 149 | while condition -> False | Equivalent: leading blank lines are ignored by every reader (markers start the note, the hyphen search skips blanks, kept text stops at the first empty line). |
-| 149 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 149 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 151 | while condition -> False | Equivalent: trailing blank lines are ignored by every reader, for the same reason. |
-| 151 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 151 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 153 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 165 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 167 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 170 | ifexp condition -> True | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
-| 173 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 175 | ifexp condition -> True | Caught by `test_a_wrap_can_make_a_change_release` |
-| 177 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 177 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 188 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 190 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 191 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 191 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 191 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 191 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 191 | or operand 2 -> False | Caught by `test_a_title_bang_with_a_body_breaking_marker_is_breaking` |
-| 192 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 193 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 99 | and operand 1 -> True | Equivalent: With `fences` false, `fence` is never assigned, so the operand cannot change the branch. |
+| 99 | if condition -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 99 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 100 | and operand 1 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 100 | if condition -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 100 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 100 | and operand 3 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 100 | and operand 4 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 102 | and operand 1 -> True | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
+| 102 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 102 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 104 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 104 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 104 | or operand 1 -> False | Caught by `test_a_wrap_outside_a_fence_can_expose_a_footer_in_an_indented_line` |
+| 104 | and operand 2 -> True | Caught by `test_a_fence_closes_only_on_its_own_marker` |
+| 104 | or operand 2 -> False | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
+| 107 | if condition -> True | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
+| 111 | ifexp condition -> True | Caught by `test_release_as_preserves_non_javascript_whitespace_when_github_wraps` |
+| 115 | continue -> pass | Caught by `test_a_long_fence_line_is_wrapped_when_fences_are_not_honoured` (added) |
+| 118 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 135 | if condition -> True | Caught by `test_an_empty_title_is_named_as_missing` (added) |
+| 138 | ifexp condition -> True | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 140 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 153 | or operand 1 -> False | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 153 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 153 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 154 | continue -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 155 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 156 | break -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 160 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 163 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 166 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 166 | while condition -> False | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
+| 166 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 168 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 168 | while condition -> False | Equivalent: Trailing blank lines are ignored by every reader for the same reason. |
+| 168 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 170 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 182 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 184 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 187 | ifexp condition -> True | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
+| 190 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 192 | ifexp condition -> True | Caught by `test_a_footer_reparse_drops_an_entry_with_a_malformed_continuation` |
 | 194 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 195 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 195 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 195 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 195 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 195 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 198 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 199 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 194 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 199 | ifexp condition -> True | Caught by `test_release_as_rejects_values_with_a_valid_looking_fragment` |
 | 200 | return -> pass | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 201 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 201 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 201 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 202 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 204 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 204 | and operand 1 -> True | Caught by `test_a_footer_that_only_looks_like_a_version_is_no_release` |
-| 204 | and operand 2 -> True | Caught by `test_a_release_as_footer_releases` |
-| 204 | or operand 1 -> False | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 204 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 205 | return -> pass | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 206 | return -> pass | Equivalent: it is the last statement; falling through also returns None. |
-| 218 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 220 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 220 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 220 | and operand 2 -> True | Caught by `test_a_subjectless_bang_footer_is_breaking_only_after_the_block` (added) |
-| 220 | and operand 3 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 220 | and operand 4 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 221 | return -> pass | Caught by `test_a_breaking_subject_that_ends_the_body_is_breaking_only_after_the_block` (added) |
-| 222 | return -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 235 | ifexp condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 236 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 239 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 241 | if condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 241 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 241 | and operand 2 -> True | Caught by `test_a_details_tag_in_a_subject_with_an_empty_note_fails` (added) |
-| 241 | and operand 3 -> True | Equivalent: when `header[2]` is false, `subject` is empty, so adding it to the text changes no `<details>` match. |
-| 241 | and operand 4 -> True | Caught by `test_a_release_as_footer_names_a_details_tag_in_a_subject` (added) |
-| 245 | return -> pass | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 261 | if condition -> True | Caught by `test_extra_entries_count_where_release_please_reads_them` |
-| 262 | ifexp condition -> True | Caught by `test_extra_entries_count_where_release_please_reads_them` |
-| 263 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 263 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 263 | and operand 2 -> True | Caught by `test_extra_entries_count_where_release_please_reads_them` |
-| 269 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 269 | or operand 1 -> False | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
-| 269 | or operand 2 -> False | Caught by `test_a_lost_entry_that_is_named_omits_the_title_hint` |
-| 270 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 278 | if condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 279 | return -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 281 | return -> pass | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 293 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 294 | ifexp condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 295 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 300 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 308 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 313 | if condition -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 313 | and operand 1 -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 313 | and operand 2 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 313 | and operand 3 -> True | Not a rule: which of two errors is reported; both fail the check and the suite asserts the first. |
-| 313 | or operand 1 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 313 | or operand 2 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 315 | if condition -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 321 | continue -> pass | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 325 | if condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 332 | if condition -> True | Caught by `test_a_release_as_footer_releases` |
-| 334 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 334 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 334 | and operand 2 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 334 | and operand 3 -> True | Not a rule: which of two errors is reported; both fail the check. |
-| 340 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 340 | and operand 1 -> True (the `any(...) and problem is None` chain) | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 340 | and operand 2 -> True (the `any(...) and problem is None` chain) | Not a rule: which of two errors is reported; both fail the check. |
-| 340 | and operand 1 -> True (the `why and html` chain) | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 340 | and operand 2 -> True (the `why and html` chain) | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 348 | if condition -> True | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 348 | and operand 1 -> True | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 348 | and operand 2 -> True | Not a rule: which of two errors is reported; both fail the check. |
-| 352 | ifexp condition -> True | Caught by `test_a_line_github_wraps_into_one_release_please_cannot_parse_fails` |
-| 365 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 395 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 397 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 399 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 401 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 405 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 406 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 415 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 415 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 415 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 419 | ifexp condition -> True | Not a rule: a message's wording (which tail the Release-As problem ends with); both tails are errors the suite already asserts. |
-| 427 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 427 | and operand 1 -> True | Caught by `test_a_release_as_footer_releases` |
-| 427 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 434 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 434 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 434 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 447 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 447 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 447 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 477 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 479 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 479 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 479 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 485 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
-| 488 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 498 | ifexp condition -> True | Caught by `test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking` (added) |
-| 499 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 507 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 510 | ifexp condition -> True | Not a rule: a message's wording (`it drops` versus `they drop`). |
-| 511 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
-| 517 | if condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 520 | ifexp condition -> True | Not a rule: a message's wording (article, entry singular versus plural). |
-| 520 | ifexp condition -> True | Not a rule: a message's wording (article, entry singular versus plural). |
-| 525 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 529 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 533 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 533 | and operand 1 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 533 | and operand 2 -> True | Caught by `test_an_unparsable_title_passes_when_the_body_releases` |
-| 533 | and operand 3 -> True | Caught by `test_an_answer_that_disagrees_with_the_title_type_fails` |
-| 539 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 539 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 539 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 546 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 546 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 546 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 211 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 213 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 214 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 214 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 214 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 214 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 214 | or operand 2 -> False | Caught by `test_a_title_bang_with_a_body_breaking_marker_is_breaking` |
+| 215 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 216 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 217 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 218 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 218 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 218 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 218 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 218 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 221 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 222 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 223 | return -> pass | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 224 | or operand 1 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 224 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 224 | or operand 2 -> False | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 225 | return -> pass | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 226 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 227 | return -> pass | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 228 | return -> pass | Equivalent: Falling through the function also returns `None`. |
+| 240 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 242 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 242 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 242 | and operand 2 -> True | Caught by `test_a_subjectless_bang_footer_is_breaking_only_after_the_block` (added) |
+| 242 | and operand 3 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 242 | and operand 4 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 243 | return -> pass | Caught by `test_a_breaking_subject_that_ends_the_body_is_breaking_only_after_the_block` (added) |
+| 244 | return -> pass | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 257 | ifexp condition -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 258 | if condition -> True | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
+| 261 | if condition -> True | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
+| 263 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 263 | if condition -> True | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
+| 263 | and operand 2 -> True | Caught by `test_a_details_tag_in_a_subject_with_an_empty_note_fails` (added) |
+| 263 | and operand 3 -> True | Equivalent: When the title has no bang, the subject included in the text is already empty, so it cannot change the HTML match. |
+| 263 | and operand 4 -> True | Caught by `test_a_release_as_footer_names_a_details_tag_in_a_subject` (added) |
+| 267 | return -> pass | Caught by `test_a_details_tag_between_markers_is_kept_text` (added) |
+| 284 | if condition -> True | Caught by `test_extra_entries_count_where_release_please_reads_them` |
+| 285 | ifexp condition -> True | Caught by `test_a_malformed_prose_footer_drops_no_release_entry` |
+| 286 | if condition -> True | Caught by `test_a_malformed_prose_footer_drops_no_release_entry` |
+| 291 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 303 | or operand 1 -> False | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
+| 303 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 303 | or operand 2 -> False | Caught by `test_a_lost_entry_that_is_named_omits_the_title_hint` |
+| 304 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 316 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 326 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_safe_inline_migration_guidance` (companion file) |
+| 326 | if condition -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
+| 326 | and operand 2 -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
+| 327 | return -> pass | Caught by `test_scope_recovery_does_not_drop_inline_migration_guidance` (companion file) |
+| 328 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
+| 329 | return -> pass | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 336 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
+| 337 | return -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
+| 341 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 343 | if condition -> True | Caught by `test_scope_recovery_detects_lost_guidance_across_a_blank_continuation` (companion file) |
+| 345 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 346 | break -> pass | Caught by `test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion` (companion file) |
+| 347 | if condition -> True | Caught by `test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion` (companion file) |
+| 352 | if condition -> True | Caught by `test_scope_recovery_detects_guidance_lost_before_an_authored_final_line` (companion file) |
+| 358 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 360 | or operand 1 -> False | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
+| 360 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 360 | or operand 2 -> False | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 363 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_selected_or_intentionally_indented_guidance` (companion file) |
+| 363 | if condition -> True | Equivalent: Without a final automatic continuation, the last authored text is empty or already selected. |
+| 363 | and operand 2 -> True | Equivalent: When the final continuation was authored, its text is already the selected note. |
+| 367 | return -> pass | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
+| 372 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 373 | return -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 375 | return -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 388 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 389 | ifexp condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 390 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 395 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 404 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 409 | and operand 1 -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 409 | if condition -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 409 | or operand 1 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 409 | and operand 2 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 409 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 409 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 412 | or operand 1 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 412 | if condition -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 412 | or operand 2 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 418 | continue -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 422 | if condition -> True | Caught by `test_repair_indents_breaking_marker_lines_only_after_a_parser_error` |
+| 424 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 426 | and operand 1 -> True | Not a rule: the unresolved scope error already fails before a note diagnosis. |
+| 426 | if condition -> True | Not a rule: the scope error takes precedence, and the trailer-bearing reading does not supply the note warning. |
+| 426 | and operand 2 -> True | Equivalent: only the reading without trailers supplies the note warning. |
+| 430 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 431 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 431 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 431 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 438 | if condition -> True | Caught by `test_a_release_as_footer_releases` |
+| 440 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 440 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 440 | and operand 2 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 440 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 449 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 449 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 449 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 449 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 449 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 457 | if condition -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 464 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 464 | or operand 1 -> False | Caught by `test_partial_repair_identifies_the_footer_lost_to_a_remaining_error` |
+| 464 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 466 | if condition -> True | Caught by `test_failed_retry_does_not_hide_a_release_signal_from_the_original_body` |
+| 467 | continue -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 475 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 486 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 501 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 501 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 501 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 505 | ifexp condition -> True | Not a rule: changes the suggested rewrite when the trailers lose a release. Both messages fail the check. |
+| 513 | and operand 1 -> True | Equivalent: Reaching this point with a selected version implies that a valid footer supplied a release reason. |
+| 513 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 513 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 519 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 519 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 519 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 532 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 532 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 532 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 538 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
+| 564 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 566 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 566 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 566 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 570 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
+| 575 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
+| 578 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 588 | ifexp condition -> True | Caught by `test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking` (added) |
+| 589 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 597 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 600 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 601 | and operand 1 -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 601 | ifexp condition -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 601 | and operand 2 -> True | Caught by `test_a_retained_release_as_controls_the_version_when_a_feat_drops` (companion file) |
+| 607 | if condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
+| 610 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 610 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 615 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 619 | ifexp condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
+| 642 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 644 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 646 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 648 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 653 | and operand 1 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 653 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 653 | and operand 2 -> True | Caught by `test_an_unparsable_title_passes_when_the_body_releases` |
+| 653 | and operand 3 -> True | Caught by `test_an_answer_that_disagrees_with_the_title_type_fails` |
+| 659 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 659 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 659 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 666 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 666 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 666 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
 
 ### `templates/test-python.yml`
 

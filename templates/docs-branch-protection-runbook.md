@@ -10,8 +10,8 @@ checks: read it with the commands below, never from another repository.
   only checks the current CI reports. Prove the names and App IDs on a real
   pull request whose current merge result reports every required check.
 - A reusable workflow's job reports as `{caller job} / {reusable job}`:
-  `test / build` and `test / e2e` for Next.js, `test / test` for Python, Swift
-  and Rust, not the job name inside `test.yml`.
+  `test / build` and `test / e2e` for Next.js, and `test / test` for Android,
+  Python, Swift and Rust.
 - Release Please uses this repository's GitHub App token, so its PRs start
   checks without approval; the workflow's own `GITHUB_TOKEN` only reads
   (`contents: read`, plus `pull-requests: read` and `actions: read` on the

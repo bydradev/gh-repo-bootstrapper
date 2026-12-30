@@ -8,12 +8,6 @@
 | Status | Initial setup |
 | Toolchain | Android SDK (the app's own `compileSdk`, `targetSdk` and `minSdk`), JDK 17, the Gradle version the app's AGP needs |
 
-The templates were checked on 2026-11-07 against the
-[Android Gradle Plugin 9.5 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes)
-(Gradle 9.6.0 or later and JDK 17 for AGP 9.5), the
-[Android 17 SDK setup guide](https://developer.android.com/about/versions/17/setup-sdk)
-and [Gradle releases](https://services.gradle.org/versions/all).
-
 ## Start here
 
 The bootstrapper supplies repository infrastructure, but deliberately leaves
@@ -27,13 +21,6 @@ Add the Android application scaffold and Gradle wrapper before shipping:
    Gradle plugin (`com.diffplug.spotless`) with a Kotlin formatter such as
    ktfmt. CI runs `./gradlew spotlessCheck` on every pull request and stops
    with an error until the task exists.
-5. When Jetpack Compose is enabled under Android Gradle Plugin (AGP) 9.5.1,
-   local testing found that Compose Preview task realization
-   requires setting `android.onlyEnableUnitTestForTheTestedBuildType=false` in
-   `gradle.properties` and `testOptions.unitTests.isIncludeAndroidResources = true`
-   in `app/build.gradle.kts`. (This pair is an isolated workaround finding from
-   local testing rather than official guidance.) Projects adopting other AGP
-   versions should verify whether their toolchain requires these settings.
 
 ## Local development
 
@@ -43,23 +30,18 @@ Configure your Android SDK location in `local.properties` (kept uncommitted):
 sdk.dir=/path/to/android/sdk
 ```
 
-Run Gradle tasks through the wrapper:
-
-```sh
-./gradlew spotlessCheck
-./gradlew lintDebug
-./gradlew test
-```
-
 ## Verification
 
-CI runs fast checks on every pull request:
+Run the fast checks locally through the Gradle wrapper:
 
 ```sh
 ./gradlew spotlessCheck lintDebug testDebugUnitTest
 ```
 
-Full validation (`./gradlew check`) runs before releases.
+CI runs fast checks on pull requests and ordinary pushes to `main`. Full
+validation (`./gradlew check`) runs before releases. For device testing
+and the AGP 9.5.1 Compose Preview workaround, see
+[local-validation-android](.agents/skills/local-validation-android/SKILL.md).
 
 ## Project guide
 

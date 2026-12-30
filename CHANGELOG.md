@@ -1,5 +1,75 @@
 # Changelog
 
+## [0.31.7](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.6...v0.31.7) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** preserve migration guidance across blank lines ([f2a4c4d](https://github.com/bydradev/gh-repo-bootstrapper/commit/f2a4c4db7071cb92bc38498bab0b3ffd93c0f018))
+
+## [0.31.6](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.5...v0.31.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check which migration instructions survive scope recovery ([c8f5f1a](https://github.com/bydradev/gh-repo-bootstrapper/commit/c8f5f1a87390d0d04485a1df39bb11a964db9b16))
+
+## [0.31.5](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.4...v0.31.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check every recovered breaking-note continuation ([cdf7c25](https://github.com/bydradev/gh-repo-bootstrapper/commit/cdf7c255b301aa9751d5b80da4b90264dd7ab996))
+
+## [0.31.4](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.3...v0.31.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** preserve earlier migration notes during scope recovery ([40a7dbf](https://github.com/bydradev/gh-repo-bootstrapper/commit/40a7dbff0c04e3ad7c5032c16cd4c054dd6b7519))
+
+## [0.31.3](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.2...v0.31.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** check release changes for each squash layout ([feb0e13](https://github.com/bydradev/gh-repo-bootstrapper/commit/feb0e1366059c906028e8cdf5ff1c948d0fca7c2))
+
+## [0.31.2](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.1...v0.31.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** catch changelog errors in squash commits and footers ([bee0321](https://github.com/bydradev/gh-repo-bootstrapper/commit/bee03215164a1c59484ca672641408599c54ab38))
+
+## [0.31.1](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.0...v0.31.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **templates:** correct release detection and pre-merge checks ([339b52c](https://github.com/bydradev/gh-repo-bootstrapper/commit/339b52cdbffebce9a432fa3459d3fff7cc5e4878))
+
+## [0.31.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.30.0...v0.31.0) (2026-12-28)
+
+
+### Features
+
+* **templates:** apply the seven-day release wait to every dependency change ([b98f9b8](https://github.com/bydradev/gh-repo-bootstrapper/commit/b98f9b86b48915bb827c174c6bc9a8e037d6b949))
+* **templates:** apply the seven-day release wait to every dependency change ([b98f9b8](https://github.com/bydradev/gh-repo-bootstrapper/commit/b98f9b86b48915bb827c174c6bc9a8e037d6b949))
+* **templates:** require clean local reviews and simplify agent instructions ([d8c5d70](https://github.com/bydradev/gh-repo-bootstrapper/commit/d8c5d70c24eb1e22ed028017386fbb1ce3082227))
+* **templates:** shorten agent skills and clarify validation steps ([dfbaa70](https://github.com/bydradev/gh-repo-bootstrapper/commit/dfbaa7020bbdb30e9fac9463034a94cf74966c11))
+* **templates:** shorten generated tooling instructions ([ad35c9d](https://github.com/bydradev/gh-repo-bootstrapper/commit/ad35c9d1bef16ec3c1c7af41a4e327d47c93dd7f))
+
+
+### Bug Fixes
+
+* keep generated review rules aligned during partial adoption ([8c61f84](https://github.com/bydradev/gh-repo-bootstrapper/commit/8c61f840f40993b7bbad47ff611d1ad783acc10a))
+* **templates:** ignore Wrangler .dev.vars secrets files ([89d249d](https://github.com/bydradev/gh-repo-bootstrapper/commit/89d249d6428453d17456c4ab42eba79ce8238e4d))
+* **templates:** ignore Wrangler .dev.vars secrets files ([89d249d](https://github.com/bydradev/gh-repo-bootstrapper/commit/89d249d6428453d17456c4ab42eba79ce8238e4d))
+* **templates:** scope the release wait to third-party code and define early approval ([5e2a006](https://github.com/bydradev/gh-repo-bootstrapper/commit/5e2a006d3826df036905008b7475e5d2628aac0a))
+* **templates:** scope the release wait to third-party code and define early approval ([5e2a006](https://github.com/bydradev/gh-repo-bootstrapper/commit/5e2a006d3826df036905008b7475e5d2628aac0a))
+* validate complete Release-As versions before merging ([034ec4b](https://github.com/bydradev/gh-repo-bootstrapper/commit/034ec4b80421fdc29d27160016d22230cd70e0e2))
+
 ## [0.30.0](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.29.3...v0.30.0) (2026-12-14)
 
 

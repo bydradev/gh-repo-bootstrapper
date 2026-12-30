@@ -5,6 +5,20 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
+## Rollout corrections (2026-12-29)
+
+Verify the model and provider for attribution. Record pending dependency
+age checks before opening a PR and enforce the wait at merge. The title
+check now uses recovered changelog entries, reports release entries dropped
+on footer reparse, checks squash messages with trailers for release errors
+and protects prerelease suffixes in diagnostics. It compares each wrap
+reading with its own trailer-bearing result and flags a migration note
+lost or replaced by an automatically indented continuation, including
+guidance before whitespace-only lines and authored continuations lost
+when a repair under a later footer turns a body note into a footer.
+Reapply the template-owned skills and title workflow with `--adopt`. See
+[Upgrading](upgrading.md#upgrading-to-the-next-release).
+
 ## Generated agent instructions (2026-12-27)
 
 [#362](https://github.com/bydradev/gh-repo-bootstrapper/pull/362) updates
@@ -12,6 +26,14 @@ the shared review gates for
 [#361](https://github.com/bydradev/gh-repo-bootstrapper/issues/361).
 See [Reviews](agent-layout.md#reviews) for independent review and local kit
 coverage, and [Upgrading](upgrading.md#upgrading-to-the-next-release) for adoption.
+
+## Release-As validation (2026-12-28)
+
+The generated title check follows Release Please 17.13.1's strict
+`Release-As:` footer parsing. All release workflow templates pin
+release-please-action v5.0.4. See
+[Release-As validation](upgrading.md#release-as-validation) for rollout
+guidance for repositories with an older action pin.
 
 ## Rule inventory of the embedded scripts (2026-12-08)
 
@@ -116,3 +138,7 @@ describes. The actionlint exceptions this file used to track, with their
 evidence from 2026-10-09 to 2026-10-16, are now in
 [Existing repositories](existing-repositories.md#prettier-and-actionlint),
 since they still apply to every repository that runs actionlint.
+
+## 2026-12-29 · Agent tooling refresh
+
+The rollout updates the repository's [gh-agent-kit installation](../.github/gh-agent-kit.lock) to [v0.13.0](https://github.com/bydradev/gh-agent-kit/releases/tag/v0.13.0).

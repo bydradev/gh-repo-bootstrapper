@@ -4,7 +4,8 @@ GitHub's default squash commit can add a line of dashes and the commits'
 Signed-off-by and Co-authored-by trailers after the body, which ends the
 body's trailing footers and can give a breaking-change token a note it lacks.
 Each case was checked against release-please 17.6.0's parseConventionalCommits
-on 2026-10-22, with and without that block.
+on 2026-10-22, with and without that block. Paired wrap and note recovery
+were checked against release-please-action v5.0.4 on 2026-12-29.
 """
 
 import shutil
@@ -61,7 +62,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         # The title still releases, but at the version Release Please
         # would propose without the footer.
         self.assertFails("feat: add a flag", "Release-As: 1.0.0\n\nUser-visible: yes",
-                         "releases this change as 1.0.0 because of its Release-As footer, " + LOST)
+                         "uses the Release-As version only while the footer ends the squash commit")
         self.assertPasses("feat: add a flag",
                           self._override("feat: add a flag", "Release-As: 1.0.0") + "\n\nUser-visible: yes")
 
@@ -261,14 +262,400 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         nested = "Release-As: 1.0.0\n\nBEGIN_NESTED_COMMIT\nchore: y\n\nRelease-As: 2.0.0\nEND_NESTED_COMMIT"
         self.assertFails("feat: x", f"{nested}\n\nUser-visible: yes", "proposes another version")
 
-    def test_the_messages_print_no_footer_text_but_the_version(self):
-        body = "Release-As: 1.0.0 <b>arbitrary PR text</b>\n\nUser-visible: yes"
-        for title, version in (("feat: x", "as 1.0.0 because"), ("chore: x", "Release-As footer")):
-            with self.subTest(title=title):
-                code, out = self._run(title, body)
+    def test_the_block_compares_the_full_normalized_version(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: y\n\nRelease-As: {}\nEND_NESTED_COMMIT"
+        body = "Release-As: v1.0.0-rc.1+alpha\n\n" + nested + "\n\nUser-visible: yes"
+        for version in ("1.0.0-rc.2+alpha", "1.0.0-rc.1+beta"):
+            with self.subTest(version=version):
+                self.assertFails("feat: x", body.format(version), "proposes another version")
+        self.assertPasses("feat: x", body.format("1.0.0-rc.1+alpha"))
+
+    def test_a_retained_mixed_case_feat_keeps_the_version_bump(self):
+        body = "BEGIN_NESTED_COMMIT\nFeat: retained\nEND_NESTED_COMMIT\n\nWhy\nfeat: dropped"
+        code, out = self._run("fix: x", f"User-visible: yes\n\n{body}")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("drops out of the changelog", out)
+        self.assertNotIn("bump out of the version", out)
+
+    def test_a_retained_release_as_controls_the_version_when_a_feat_drops(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for kind in ("feat", "Feat"):
+            with self.subTest(kind=kind):
+                extra = f"Why\n{kind}: dropped"
+                code, out = self._run("fix: update storage", f"User-visible: yes\n\n{nested}\n\n{extra}")
                 self.assertNotEqual(code, 0, out)
-                self.assertIn(version, out)
-                self.assertNotIn("arbitrary", out)
+                self.assertIn(f"the body's {kind} entry as an extra changelog entry", out)
+                self.assertIn("drops out of the changelog", out)
+                self.assertNotIn("bump out of the version", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\n{extra}",
+                                 "and a feat entry's bump out of the version")
+
+    def test_a_retained_release_as_keeps_the_version_when_breaking_status_changes(self):
+        nested = "BEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: 1.2.3\nEND_NESTED_COMMIT"
+        for footer, change, consequence in (
+            ("BREAKING CHANGE:", "reads this change as breaking only once", "a minor bump"),
+            ("docs!: drop API", "reads this change as breaking only while", "drops out of the version"),
+        ):
+            with self.subTest(footer=footer):
+                body = f"User-visible: yes\n\n{nested}\n\nWhy\n{footer}"
+                code, out = self._run("fix: update storage", body)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn(change, out)
+                self.assertNotIn(consequence, out)
+                self.assertNotIn("the release is a plain one", out)
+                self.assertNotIn("1.2.3", out)
+                self.assertFails("fix: update storage", f"User-visible: yes\n\nWhy\n{footer}", consequence)
+
+    def test_scope_recovery_does_not_silently_replace_a_migration_note(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for continuation in ("f(g(x))", "\nf(g(x))", "f(g(x))\n  last", "  prior\nf(g(x))",
+                                 "f(g(x))\nRefs: fixed"):
+                with self.subTest(marker=marker, continuation=continuation):
+                    body = f"{marker}: keep the migration guidance\n{continuation}"
+                    code, out = self._run("fix: x", f"User-visible: yes\n\n{body}")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn("replace the breaking-change note with a continuation", out)
+                    self.assertNotIn("keep the migration guidance", out)
+
+    def test_scope_recovery_can_replace_a_migration_note_in_explicit_commit_messages(self):
+        for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                           ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+            for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+                with self.subTest(begin=begin, marker=marker):
+                    message = f"{begin}\nfix: x\n\n{marker}: keep the migration guidance\nf(g(x))\n{end}"
+                    self.assertFails("fix: x", f"User-visible: yes\n\n{message}",
+                                     "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_preserves_an_earlier_migration_note(self):
+        guidance = "keep the migration guidance"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            earlier = f"{marker}: {guidance}"
+            for gap, footer in (("\n\nWhy\n\n", ""), ("\n", ""), ("\n", " f(g(x))"),
+                                ("\n  keep these details\n", ""), ("\n\nWhy\n\n", " newer wording")):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, gap=gap, footer=footer, begin=begin):
+                        prefix = f"{begin}\nfix: x\n\n" if begin else ""
+                        suffix = f"\n{end}" if end else ""
+                        body = f"User-visible: yes\n\n{prefix}{earlier}{gap}{marker}:{footer}\n"
+                        code, out = self._run("fix: x", body + "f(g(x))" + suffix)
+                        self.assertNotEqual(code, 0, out)
+                        self.assertIn("replace the breaking-change note with a continuation", out)
+                        self.assertNotIn(guidance, out)
+                        self.assertPasses("fix: x", body + "f (g(x))" + suffix)
+
+    def test_scope_recovery_does_not_drop_inline_migration_guidance(self):
+        guidance = "Migrate to v2"
+        inline = f"Docs: BREAKING-CHANGE: {guidance}"
+        for before, after in ((f"{inline}\nBREAKING CHANGE:\n", ""),
+                              (f"{inline}\n", ""),
+                              (f"{inline}\n", "\nBREAKING CHANGE: Secondary note")):
+            for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                               ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                with self.subTest(before=before, after=after, begin=begin):
+                    prefix = f"{begin}\nfix: x\n\n" if begin else ""
+                    suffix = f"\n{end}" if end else ""
+                    body = f"User-visible: yes\n\n{prefix}{before}"
+                    code, out = self._run("fix: x", body + "f(g(x))" + after + suffix)
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn("or drop it", out)
+                    self.assertIn("Add a space before the first parenthesis of each scope-like example line", out)
+                    self.assertIn("one nonempty BREAKING CHANGE: note after the examples.", out)
+                    self.assertNotIn("Move that line", out)
+                    self.assertNotIn(guidance, out)
+                    self.assertPasses("fix: x", body + "f (g(x))" + after + suffix)
+
+    def test_scope_recovery_keeps_safe_inline_migration_guidance(self):
+        for body in (
+            "Migration — BREAKING-CHANGE: Migrate to v2\nBREAKING CHANGE:\nf(g(x))",
+            "Docs: BREAKING-CHANGE: Migrate to v2\nBREAKING CHANGE:\n  f(g(x))",
+            "Docs: BREAKING-CHANGE: f(g(x))\nBREAKING CHANGE:\nf(g(x))",
+            "BREAKING CHANGE: Migrate to v2\n\nWhy\n\nDocs: BREAKING-CHANGE: Migrate to v2\nf(g(x))",
+            "Docs: BREAKING-CHANGE:\nBREAKING CHANGE:\nf(g(x))",
+            "Docs: BREAKING-CHANGE:\nf(g(x))",
+            "Docs: BREAKING-CHANGE:\nf(g(x))\n\nAnother sentence\nBREAKING CHANGE:\ng(h(i))",
+        ):
+            with self.subTest(body=body):
+                self.assertPasses("fix: x", self._override("fix: x", body) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_guidance_that_survives_in_the_fallback(self):
+        for earlier, footer in (("BREAKING CHANGE: Migrate to v2\n\n", "BREAKING CHANGE:"),
+                                ("", "BREAKING CHANGE: Migrate to v2"),
+                                ("", "BREAKING CHANGE:\n  Migrate to v2")):
+            for fallback_version in (2, 3):
+                with self.subTest(earlier=earlier, footer=footer, fallback_version=fallback_version):
+                    message = (
+                        f"{earlier}Migration — BREAKING-CHANGE: Migrate to v{fallback_version}\n"
+                        f"{footer}\nf(g(x))"
+                    )
+                    body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                    if fallback_version == 2:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_checks_authored_guidance_between_repairs(self):
+        guidance = "Migrate to v2"
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for value, fallback in (("", ""), (" h(i(j))", ""),
+                                    ("", "Migration — BREAKING-CHANGE: Migrate to v3\n")):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, value=value, fallback=fallback, begin=begin):
+                        wrapper = f"{begin}\nfix: upgrade\n\n" if begin else ""
+                        tail = f"\n{end}" if end else ""
+                        body = f"{wrapper}{fallback}{marker}:{value}\nf(g(x))\n  {guidance}\nh(i(j)){tail}"
+                        code, out = self._run("fix: upgrade", f"{body}\n\nUser-visible: yes")
+                        self.assertNotEqual(code, 0, out)
+                        self.assertIn(reason, out)
+                        self.assertIn("one nonempty BREAKING CHANGE: note after the examples.", out)
+                        self.assertNotIn(guidance, out)
+
+    def test_scope_recovery_detects_lost_guidance_across_a_blank_continuation(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for blank in ("", "  ", "\t", " \t "):
+                for note in (
+                    f"{marker}: Migrate to v2",
+                    f"{marker}:\n  Migrate to v2",
+                    f"{marker}: h(i(j))\nf(g(x))\n  Migrate to v2",
+                    f"{marker}:\nf(g(x))\n  Migrate to v2",
+                ):
+                    with self.subTest(note=note, blank=blank):
+                        message = f"{note}\n{blank}\nh(i(j))"
+                        body = self._override("fix: upgrade", message)
+                        self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes", reason)
+
+                for note in (
+                    f"{marker}: Migrate to v2\n  h(i(j))\n{blank}\nh(i(j))",
+                    f"{marker}: Migrate to v2\n{blank}\n  h(i(j))",
+                    f"{marker}: Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
+                    f"{marker}:\n  Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
+                ):
+                    with self.subTest(note=note, blank=blank):
+                        body = self._override("fix: upgrade", note)
+                        self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_detects_note_promotion_under_a_following_footer(self):
+        reason = "replace the breaking-change note with a continuation"
+
+        def body(message):
+            return self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for following in ("Docs: example", "Refs: follow up"):
+                with self.subTest(marker=marker, following=following):
+                    opener = f"{marker}: Migrate to the replacement endpoint.\n"
+                    rest = f"  Restart the service.\n{following}\n"
+                    self.assertFails("fix: upgrade", body(opener + rest + "f(g(x))"), reason)
+                    self.assertPasses("fix: upgrade", body(opener + rest + "f (g(x))"))
+                    self.assertPasses("fix: upgrade", body(opener + rest + "  f(g(x))"))
+                    repeated = f"{marker}: Use v2.\n  Move customer data.\n  Use v2.\n{following}\n"
+                    self.assertFails("fix: upgrade", body(repeated + "f(g(x))"), reason)
+                    self.assertPasses("fix: upgrade", body(repeated + "f (g(x))"))
+                    self.assertPasses("fix: upgrade", body(repeated + "  f(g(x))"))
+                    retained = "Migration — BREAKING-CHANGE: Move customer data.\n"
+                    self.assertPasses("fix: upgrade", body(retained + repeated + "f(g(x))"))
+                    same = f"{marker}: Restart the service.\n"
+                    self.assertPasses("fix: upgrade", body(same + rest + "f(g(x))"))
+                    fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
+                    self.assertPasses("fix: upgrade", body(fallback + opener + rest + "f(g(x))"))
+
+    def test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for instructions, retained in (
+                ("\n  Example only.\n  Use v2.", True),
+                ("  Use v2.\n\n  Example only.\n\n  Use v2.", True),
+                ("  Move customer data.\n\n  Use v2.", False),
+                (" \t \n  Move customer data.\n  Use v2.", False),
+            ):
+                with self.subTest(marker=marker, instructions=instructions):
+                    message = f"{marker}: Use v2.\n{instructions}\nRefs: #1\nf(g(x))"
+                    body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                    if retained:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_retains_a_body_note_across_an_ordinary_footer(self):
+        for example in ("f(g(x))", "  f(g(x))", "f (g(x))"):
+            with self.subTest(example=example):
+                message = f"BREAKING CHANGE: Use v2\nImportant\nRefs: follow up\n{example}"
+                body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", body)
+
+    def test_scope_recovery_detects_guidance_lost_before_an_authored_final_line(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for gap in ("\n", "\n\n"):
+                with self.subTest(marker=marker, gap=gap):
+                    prefix = f"{marker}: Initial note\n  Stage 1{gap}"
+                    suffix = "\n  Stage 2"
+                    body = self._override("fix: upgrade", prefix + "f(g(x))" + suffix)
+                    self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes",
+                                     "replace the breaking-change note with a continuation")
+                    spaced = self._override("fix: upgrade", prefix + "f (g(x))" + suffix)
+                    self.assertPasses("fix: upgrade", spaced + "\n\nUser-visible: yes")
+                    empty = self._override("fix: upgrade", f"{marker}:\n  Stage 1{gap}f(g(x))" + suffix)
+                    self.assertPasses("fix: upgrade", empty + "\n\nUser-visible: yes")
+                    duplicate = self._override("fix: upgrade", f"{marker}: Initial note\n  f(g(x)){gap}f(g(x))")
+                    self.assertPasses("fix: upgrade", duplicate + "\n\nUser-visible: yes")
+
+    def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for guidance, detached, final, retained in (
+                ("Use v2.", "Example only.", "Use v2.", True),
+                ("Use v2.\n  Move customer data.", "Example only.", "Move customer data.", True),
+                ("Use v2.\n  Move customer data.", "Use v2.", "Use v2.", False),
+                ("Remove the old endpoint.", "Use v2.", "Use v2.", False),
+            ):
+                for example in ("f(g(x))", "  f(g(x))", "f (g(x))"):
+                    with self.subTest(marker=marker, guidance=guidance, final=final, example=example):
+                        message = f"{marker}: {guidance}\n\n  {detached}\n \t \n{example}\n  {final}"
+                        body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                        if retained or example != "f(g(x))":
+                            self.assertPasses("fix: upgrade", body)
+                        else:
+                            self.assertFails("fix: upgrade", body, reason)
+
+    def test_scope_recovery_checks_each_repair_in_a_populated_note(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for gap in ("\n", "\n\n"):
+                for first, middle, fallback, retained in (
+                    ("Migrate to v2", "Move customer data.", "", False),
+                    ("Update the client.", "Move customer data.", "", False),
+                    ("Migrate to v2", "Migrate to v2", "", True),
+                    ("Migrate to v2", "Move customer data.", "Migration — BREAKING-CHANGE: Move customer data.\n", True),
+                ):
+                    with self.subTest(marker=marker, gap=gap, first=first, middle=middle, fallback=fallback):
+                        message = (
+                            f"{fallback}{marker}: Initial note\n  {first}\nf(g(x))\n"
+                            f"  {middle}{gap}h(i(j))\n  Migrate to v2"
+                        )
+                        body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                        if retained:
+                            self.assertPasses("fix: upgrade", body)
+                        else:
+                            self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_keeps_the_final_authored_continuation(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for leading, between in (("f(g(x))\n", "h(i(j))\n"),
+                                     ("  f(g(x))\n", "  h(i(j))\n"), ("", "")):
+                with self.subTest(marker=marker, leading=leading, between=between):
+                    message = (
+                        f"{marker}:\n{leading}  Example showing legacy usage.\n"
+                        f"{between}  Migrate to the replacement endpoint."
+                    )
+                    self.assertPasses("fix: upgrade", self._override("fix: upgrade", message) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_selected_or_intentionally_indented_guidance(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for body in (
+                f"{marker}:\nf(g(x))\nh(i(j))",
+                f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))",
+                f"{marker}:\nf(g(x))\n  Migrate to v2",
+                f"{marker}:\nf(g(x))\nh(i(j))\n  Migrate to v2",
+                f"{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))\n  Migrate to v2",
+                f"{marker}:\n  f(g(x))\n  Migrate to v2\n  h(i(j))",
+                f"Migration — BREAKING-CHANGE: Migrate to v2\n{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))",
+                f"f (g(x))\nh (i(j))\n\n{marker}: Migrate to v2",
+            ):
+                with self.subTest(body=body):
+                    self.assertPasses("fix: upgrade", self._override("fix: upgrade", body) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_identical_earlier_notes_and_empty_bang_notes(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            self.assertPasses("fix: x", f"User-visible: yes\n\n{marker}: f(g(x))\n{marker}:\nf(g(x))")
+            self.assertPasses("fix!: x", f"User-visible: yes\n\n{marker}:\nf(g(x))")
+
+    def test_scope_recovery_can_replace_a_migration_note_after_wrapping(self):
+        for prefix, end in (("    ", ""), ("```\n", "\n    ```")):
+            line = "BREAKING CHANGE: " + "w " * 25 + "end f(g(x))"
+            self.assertFails("fix: x", f"User-visible: yes\n\n{prefix}{line}{end}",
+                             "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_keeps_safe_breaking_notes(self):
+        note = "BREAKING CHANGE: keep the migration guidance"
+        for body in (
+            f"{note}\n f(g(x))",
+            f"{note}\nf (g(x))",
+            f"{note}\nf(g(x))\nMore prose.",
+            f"f(g(x))\n\n{note}",
+            "BREAKING CHANGE:\nf(g(x))",
+            "BREAKING CHANGE: f(g(x))\nf(g(x))",
+            f"{note}\n f(g(x))\nf(g(x))",
+            f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))",
+            f"{note}\nf(g(x))\nBREAKING CHANGE: use the new API",
+            self._override("fix: x", f"f(g(x))\n\n{note}"),
+            f"BEGIN_NESTED_COMMIT\nfix: x\n\n{note}\n f(g(x))\nEND_NESTED_COMMIT",
+        ):
+            with self.subTest(body=body):
+                self.assertPasses("fix: x", f"User-visible: yes\n\n{body}")
+
+    def test_scope_recovery_reports_a_release_error_before_note_replacement(self):
+        self.assertFails("fix: x", "User-visible: yes\n\nBREAKING CHANGE: <details>\nf(g(x))",
+                         "could not read back its release pull request")
+        body = self._override("fix: keep `<details>` open", "BREAKING CHANGE: keep the migration guidance\nf(g(x))")
+        self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
+        body = self._override("fix: keep `<details>` open", "BREAKING CHANGE:\nf(g(x))\n  Migrate to v2\nh(i(j))")
+        self.assertFails("fix: x", f"User-visible: yes\n\n{body}", "could not read back its release pull request")
+
+    def test_a_release_as_version_must_survive_trailers_in_each_wrap_reading(self):
+        version = "1.2.3-rc.1+alpha"
+        line = "w " * 36 + f"Release-As: {version}"
+        for earlier in (f"    {line}\n\nfix: additional", f"```\n{line}\n\nfix: additional\n```"):
+            with self.subTest(earlier=earlier):
+                body = f"User-visible: yes\n\n{earlier}\n\nRelease-As: v{version}"
+                code, out = self._run("fix: update storage", body)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn("proposes another version", out)
+                for text in ("1.2.3", "rc.1", "alpha"):
+                    self.assertNotIn(text, out)
+                # An identical version on a nested commit survives trailers
+                # in both readings. Only the optional v can differ.
+                nested = "\n\nBEGIN_NESTED_COMMIT\nchore: publish\n\nRelease-As: {}\nEND_NESTED_COMMIT"
+                self.assertPasses("fix: update storage", body + nested.format(version))
+                for other in ("1.2.3-rc.2+alpha", "1.2.3-rc.1+beta"):
+                    self.assertFails("fix: update storage", body + nested.format(other), "proposes another version")
+
+    def test_scope_recovery_does_not_mask_a_version_lost_in_one_reading(self):
+        line = "    " + "w " * 35 + "Release-As: 1.2.3"
+        body = f"User-visible: yes\nf(g(x))\n\n{line}\n\nfix: additional\n\nRelease-As: 1.2.3"
+        self.assertFails("fix: update storage", body, "proposes another version")
+
+    def test_other_release_changes_are_compared_within_each_wrap_reading(self):
+        for title, earlier, footer, expected in (
+            ("docs: x", "Fix: add flag", "Fix: add flag", LOST),
+            ("docs: x", "BREAKING CHANGE: drop API", "BREAKING CHANGE:", "only once GitHub's default"),
+            ("fix: x", "Feat: add flag", "Feat: add flag", "a feat entry's bump out of the version"),
+            ("fix: x", "docs!: drop API", "docs!: drop API", "so the release is a plain one"),
+            ("fix: x", "BREAKING CHANGE: drop API", "BREAKING CHANGE:", "reads this change as breaking only once"),
+        ):
+            for indent, opening, closing in (("    ", "", ""), ("", "```\n", "\n```")):
+                with self.subTest(title=title, footer=footer, indent=indent):
+                    line = indent + "w " * 36 + earlier
+                    prior = f"{opening}BEGIN_NESTED_COMMIT\nchore: earlier\n\n{line}\nEND_NESTED_COMMIT{closing}"
+                    if footer != "BREAKING CHANGE:":
+                        # Only the opposite reading exposes the final footer.
+                        lead = "```\n" if indent else "    "
+                        tail = f"{lead}{'w ' * 36}{footer}"
+                    else:
+                        tail = footer
+                    self.assertFails(title, f"User-visible: yes\n\n{prior}\n\n{tail}", expected)
+
+    def test_the_messages_print_no_footer_text(self):
+        for title, lost in (("feat: x", "uses the Release-As version"), ("chore: x", "has a Release-As footer")):
+            for version, expected in (("1.0.0 <b>arbitrary PR text</b>", "cannot read the version"),
+                                      ("1.0.0-arbitrary+build123", lost)):
+                with self.subTest(title=title, version=version):
+                    code, out = self._run(title, f"Release-As: {version}\n\nUser-visible: yes")
+                    self.assertNotEqual(code, 0, out)
+                    self.assertIn(expected, out)
+                    self.assertNotIn("1.0.0", out)
+                    self.assertNotIn("arbitrary", out)
+                    self.assertNotIn("build123", out)
 
     def test_both_copies_of_the_workflow_carry_the_check(self):
         template = (ROOT / "templates" / "pr-title-check.yml").read_bytes()

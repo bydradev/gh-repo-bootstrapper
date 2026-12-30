@@ -23,9 +23,10 @@ def _script(text):
 
 
 # Each releasable case here was checked against release-please 17.6.0's own
-# parseConventionalCommits and DefaultChangelogNotes, each Release-As version
-# against its Version.parse, and each <details> case against its
-# PullRequestBody, on 2026-10-18 or 2026-10-19.
+# parseConventionalCommits and DefaultChangelogNotes and each <details>
+# case against its PullRequestBody on 2026-10-18 or 2026-10-19.
+# Recovery and Release-As were checked against the pinned v5.0.4 action,
+# bundling Release Please 17.13.1, on 2026-12-29.
 @unittest.skipUnless(shutil.which("bash") and shutil.which("python3"), "needs bash and python3")
 class UserVisibleLineTests(unittest.TestCase):
     SCRIPT = _script(TEMPLATE.read_text())
@@ -191,9 +192,7 @@ class UserVisibleLineTests(unittest.TestCase):
             "Prose.\n\nFeat: y\n  continued\nnot a footer",
             "Prose.\n\nFix #12",
             "Prose.\n\nRefs #12\n  feat: y",
-            "Prose.\n\nFix: y\n  f(g(x))",
             "Prose.\n\nOutput:\n  fix: y\n\n  More output.",
-            "Prose.\n\nFix: y\n  ok\n  f(g(x))",
         ):
             with self.subTest(body=body):
                 self.assertDoesNotRelease("docs: x", body)
@@ -215,7 +214,7 @@ class UserVisibleLineTests(unittest.TestCase):
                             "the body has a Release-As footer")
         self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: 1.0.0\n\nThen prose.")
         # The version is the footer's value or its last continuation line.
-        for body in ("Release-As #1.0.0", "Release-As:\n  1.0.0", "Release-As: pkg@1.0.0",
+        for body in ("Release-As #1.0.0", "Release-As:\n  1.0.0",
                      "Release-As: 1.0.0\nRelease-As: next", "Prose.\n\nExample:\n  Release-As: 2.0.0"):
             with self.subTest(body=body):
                 self.assertFooterRelease("chore: release 1.0.0", body, "the body has a Release-As footer")
@@ -224,7 +223,6 @@ class UserVisibleLineTests(unittest.TestCase):
         # (release-please 17.6.0 keeps the RELEASE AS note, checked 2026-10-22).
         self.assertReleases("chore: release 1.0.0", "Release-As: 2.0.0\n\nchore: y\n\nRelease-As: next",
                             "the body has a Release-As footer")
-        self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: @scope/pkg@1.0.0")
         self.assertDoesNotRelease("chore: release 1.0.0", "Release-As: 1.2.x\n\nThen prose.")
 
     def test_a_release_as_version_release_please_cannot_read_fails(self):
@@ -238,6 +236,128 @@ class UserVisibleLineTests(unittest.TestCase):
                     self.assertFails(title, f"{body}\n\nUser-visible: {answer}",
                                      "cannot read the version in the Release-As footer")
 
+    def test_release_as_accepts_complete_semver(self):
+        for version in ("0.0.0", "v1.2.3-RC.1+007.sha-ab", "1.2.3-01a.0+00", "1.2.3+007",
+                        "9007199254740991.9007199254740991.9007199254740991",
+                        "1.2.3-9007199254740993", "1.2.3+" + "a" * 250, "1.2.3\ufeff"):
+            with self.subTest(version=version):
+                body = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: {version}\nEND_COMMIT_OVERRIDE"
+                self.assertReleases("chore: x", body, "the commit override has a Release-As footer")
+
+    def test_release_as_rejects_values_with_a_valid_looking_fragment(self):
+        for version in ("pkg@1.2.3", "@scope/pkg@1.2.3", "v 1.2.3", "V1.2.3", "=1.2.3", "1.2.3 extra",
+                        "1.2.3.4", "01.2.3", "1.02.3", "1.2.03", "1.2.3-01", "1.2.3-", "1.2.3+",
+                        "1.2.3+foo..bar", "1.2.3+é", "1.2.3-rc_1", "9007199254740992.2.3",
+                        "1.9007199254740992.3", "1.2.9007199254740992", "1.2.3+" + "a" * 251):
+            with self.subTest(version=version):
+                body = f"BEGIN_COMMIT_OVERRIDE\nfeat: x\n\nRelease-As: {version}\nEND_COMMIT_OVERRIDE"
+                self.assertFails("feat: x", body + "\n\nUser-visible: yes", "Give the footer a complete SemVer version")
+
+    def test_release_as_preserves_non_javascript_whitespace(self):
+        for footer in ("Release-As: \u00851.2.3", "Release-As: 1.2.3\u0085",
+                       "Release-As:\n  \u00851.2.3", "Release-As:\n  1.2.3\u0085",
+                       "Release-As: 1.2.3\u0085\nRefs: x"):
+            with self.subTest(footer=footer):
+                override = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\n{footer}\nEND_COMMIT_OVERRIDE"
+                for body in (footer, override):
+                    self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_continuation_uses_conventional_commit_indentation(self):
+        for indent in ("\u0085", "\u1680"):
+            with self.subTest(indent=indent):
+                body = f"BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As:\n{indent}1.2.3\nEND_COMMIT_OVERRIDE"
+                self.assertDoesNotRelease("chore: x", body)
+        self.assertFooterRelease("chore: x", "Release-As:\n\ufeff1.2.3", "the body has a Release-As footer")
+
+    def test_release_as_preserves_non_javascript_whitespace_when_github_wraps(self):
+        # Padding triggers the rewrap. It must leave NEL next to the version.
+        body = "Release-As: 1.2.3\u0085" + " " * 80
+        self.assertFails("chore: x", body + "\n\nUser-visible: no", "cannot read the version")
+
+    def test_release_as_is_checked_before_footer_types_with_unicode_characters(self):
+        for character in ("\u0085", "\u1680"):
+            for header in ("chore: x", f"chore{character}: x"):
+                with self.subTest(character=character, header=header):
+                    body = (
+                        f"BEGIN_COMMIT_OVERRIDE\n{header}\n\nRelease-As: pkg@1.2.3\n"
+                        f"{character}Refs: x\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+                    )
+                    self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+                    valid = body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes")
+                    self.assertPasses("chore: x", valid)
+
+    def test_release_as_is_checked_when_repaired_scope_type_contains_nel(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\n"
+            "Refs: x\n\u0085foo(bar\nAction: y\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+
+    def test_release_as_is_checked_when_release_please_repairs_a_body_line(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("chore: x", body, "cannot read the version in the Release-As footer")
+        self.assertPasses("chore: x", body.replace("pkg@", "").replace("User-visible: no", "User-visible: yes"))
+
+    def test_repair_indents_breaking_marker_lines_only_after_a_parser_error(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: pkg@1.2.3\nRefs: x\n"
+            "{}BREAKING-CHANGE(foo(bar\nAction: y\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertFails("chore: x", override.format("foo(bar\n") + "\n\nUser-visible: no",
+                         "cannot read the version in the Release-As footer")
+        self.assertDoesNotRelease("chore: x", override.format(""))
+
+    def test_release_as_is_ignored_when_the_repaired_message_still_cannot_parse(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nfoo(bar\n\u1680foo(bar\n\n"
+            "Release-As: pkg@1.2.3\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertDoesNotRelease("chore: x", override)
+
+    def test_a_valid_footer_exposed_by_a_repaired_continuation_releases(self):
+        footer = "Release-As: 1.2.3\nRefs: x\nfoo(bar\nAction: y"
+        self.assertFooterRelease("chore: x", footer, "the body has a Release-As footer")
+
+    def test_invalid_unselected_release_as_does_not_add_a_changelog_entry(self):
+        # The first footer supplies the version. A later commit with a
+        # valid footer would also enter the changelog and expose its <details>.
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: 1.2.3\n\n"
+            "chore(<details>): example\n\nRelease-As: {}\nEND_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        self.assertPasses("chore: x", override.format("pkg@2.0.0"))
+        self.assertFails("chore: x", override.format("2.0.0"), "could not read back its release pull request")
+
+    def test_repair_can_expose_a_fix_in_trailing_footers(self):
+        # The repaired line becomes a continuation of Refs, allowing the
+        # preceding Fix to count. NEL is part of the token in JavaScript.
+        for prefix in ("", "\u0085"):
+            with self.subTest(prefix=prefix):
+                footer = f"Fix: y\nRefs: x\n{prefix}foo(bar\nAction: y"
+                self.assertFooterRelease("chore: x", footer, "the body has a fix entry")
+
+    def test_repair_can_expose_a_changelog_entry_with_an_html_tag(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nFix(<details>): y\nRefs: x\nfoo(bar\nAction: y\n"
+            "END_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        self.assertFails("chore: x", body, "could not read back its release pull request")
+
+    def test_repaired_later_release_as_can_add_a_changelog_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\nRelease-As: 1.2.3\n\n"
+            "chore(<details>): y\n\n{}\nRefs: x\nfoo(bar\nAction: y\n"
+            "END_COMMIT_OVERRIDE\n\nUser-visible: yes"
+        )
+        invalid = "Release-As: pkg@2.0.0"
+        self.assertPasses("chore: x", override.format(invalid))
+        for footer in ("Release-As: 2.0.0", invalid + "\nRelease-As: 2.0.0"):
+            with self.subTest(footer=footer):
+                self.assertFails("chore: x", override.format(footer), "could not read back its release pull request")
+
     def test_override_and_nested_commits_count(self):
         self.assertDoesNotRelease("feat: x", "BEGIN_COMMIT_OVERRIDE\ndocs: y\nEND_COMMIT_OVERRIDE")
         self.assertReleases("docs: x", "BEGIN_COMMIT_OVERRIDE\nfix: y\nEND_COMMIT_OVERRIDE",
@@ -250,82 +370,150 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertReleases("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfix #12 y\nEND_NESTED_COMMIT",
                             "the body has a fix entry")
 
-    def test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change(self):
-        # Release Please drops the whole commit, so the title's entry is lost.
-        for body in ("Prose.\n\nz.array(z.boolean())", "Prose.\n\n`f(g(x))`   ", "Prose.\n\nf(x\n\nMore."):
-            with self.subTest(body=body):
-                for answer in ("yes", "no"):
-                    self.assertFails("feat: x", f"{body}\n\nUser-visible: {answer}",
-                                     "Release Please cannot parse line 3 of the body")
-        # Code in a pull request body is the usual source.
+    def test_a_repaired_body_line_preserves_the_title_and_extra_entries(self):
+        for line in ("z.array(z.boolean())", "`f(g(x))`   ", "f(x\n\nMore.", "print(len(x))"):
+            with self.subTest(line=line):
+                self.assertReleases("fix: x", f"Prose.\n\n{line}", "the title type is fix")
         for code in ("useEffect(() => {\n  load();\n}, []);", 'describe("x", () => {', "print(len(x))",
                      "subprocess.run(\n    [\"x\"],\n)"):
             with self.subTest(code=code):
-                self.assertFails("fix: x", f"Prose.\n\n```\n{code}\n```\n\nUser-visible: yes", "cannot parse line 4")
-        # A dropped entry part loses only that entry, which still fails.
-        self.assertFails("feat: x", "Prose.\n\nfix: y\nf(a(b))\n\nUser-visible: yes", "cannot parse line 4")
-        # The line named is the one that drops the change, not one like it.
-        self.assertFails("fix: x", "Prose.\n\n```\ndef f():\n    print(len(x))\nprint(len(x))\n```\n\n"
-                         "User-visible: yes", "cannot parse line 6")
-        self.assertFails("docs: x", "Prose.\n\n```\nf(g(x))\n```\n\nfix: y\nf(g(x))\n\nUser-visible: yes",
+                self.assertPasses("fix: x", f"Prose.\n\n```\n{code}\n```\n\nUser-visible: yes")
+        self.assertReleases("docs: x", "Prose.\n\nfix: y\nf(a(b))", "the body has a fix entry")
+        self.assertReleases("docs: x", "BEGIN_NESTED_COMMIT\nfix: y\nf(a(b))\nEND_NESTED_COMMIT",
+                            "the body has a fix entry")
+
+    def test_a_footer_reparse_drops_an_entry_with_a_malformed_continuation(self):
+        # The v5.0.4 action retries the surrounding message and strips
+        # existing and repaired indentation from continuations. The
+        # recursive footer parser drops the entry without retrying.
+        for entry in ("feat: add a flag", "Fix: stop crashing", "chore!: remove the old flag",
+                      "Refs: follow up\n BREAKING CHANGE: remove the flag"):
+            for continuation in ("f(g(x))", "  f(g(x))", "  example\n  f(g(x))"):
+                with self.subTest(entry=entry, continuation=continuation):
+                    message = f"fix: primary\n\nWhy\n{entry}\n{continuation}"
+                    for start, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                       ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                        body = f"User-visible: yes\n\n{start}\n{message}\n{end}"
+                        self.assertFails("fix: primary", body, "cannot parse an extra changelog entry")
+                    self.assertFails("fix: primary", f"User-visible: yes\n\nWhy\n{entry}\n{continuation}",
+                                     "cannot parse an extra changelog entry")
+        for body in ("Prose.\n\nFix: y\n  f(g(x))", "Prose.\n\nFix: y\n  ok\n  f(g(x))"):
+            with self.subTest(body=body):
+                self.assertFails("docs: x", f"{body}\n\nUser-visible: no",
+                                 "cannot parse an extra changelog entry")
+
+    def test_a_dropped_footer_can_be_the_only_release_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\ndocs: primary\n\nWhy\nfeature: add a flag\n{}\n"
+            "END_COMMIT_OVERRIDE"
+        )
+        for answer in ("yes", "no"):
+            self.assertFails("docs: x", f"{override.format('f(g(x))')}\n\nUser-visible: {answer}",
+                             "cannot parse an extra changelog entry")
+        self.assertReleases("docs: x", override.format(" f (g(x))"), "the commit override has a feature entry")
+
+    def test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse(self):
+        for header, failure in (("docs(a(b)): primary", 2), ("docs: primary", 4)):
+            body = (
+                f"BEGIN_COMMIT_OVERRIDE\n{header}\n\n\u1680f(g(x))\n\n"
+                "feature: add a flag\n  f(g(x))\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+            )
+            self.assertFails("docs: x", body, f"cannot parse line {failure} of the body, so it would drop a change")
+
+        # The last line keeps the footer in the original body, then
+        # becomes a malformed footer continuation on the failed retry.
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\ndocs: primary\n\n\u1680f(g(x))\n"
+            "Feature: add a flag\nf(g(x))\nEND_COMMIT_OVERRIDE\n\nUser-visible: no"
+        )
+        self.assertFails("docs: x", body, "cannot parse line 4 of the body, so it would drop a change")
+
+    def test_a_footer_with_a_parseable_continuation_keeps_its_entry(self):
+        override = (
+            "BEGIN_COMMIT_OVERRIDE\nfix: primary\n\nWhy\nfeat: add a flag\n f (g(x))\n"
+            "END_COMMIT_OVERRIDE"
+        )
+        self.assertReleases("docs: x", override, "the commit override has a feat entry")
+
+    def test_a_malformed_prose_footer_drops_no_release_entry(self):
+        for footer in ("Refs: follow up", "Docs: document the syntax", "Fix #12", "Refs #12\n  feat: y"):
+            with self.subTest(footer=footer):
+                self.assertDoesNotRelease("docs: x", f"Prose.\n\n{footer}\n  f(g(x))")
+
+    def test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change(self):
+        # The parser treats Ogham space as part of the token, but the
+        # recovery regex treats it as whitespace and cannot indent the line.
+        broken = "\u1680f(g(x))"
+        for answer in ("yes", "no"):
+            self.assertFails("fix: x", f"Prose.\n\n{broken}\n\nUser-visible: {answer}",
+                             "Release Please cannot parse line 3 of the body")
+        self.assertFails("feat: x", f"Prose.\n\nfix: y\n{broken}\n\nUser-visible: yes", "cannot parse line 4")
+        # The line named is the remaining error after the repair.
+        self.assertFails("fix: x", f"Prose.\n\n```\nf(g(x))\n{broken}\n```\n\nUser-visible: yes",
+                         "cannot parse line 5")
+        self.assertFails("docs: x", f"Prose.\n\n```\nf(g(x))\n```\n\nfix: y\n{broken}\n\nUser-visible: yes",
                          "cannot parse line 8")
-        self.assertFails("docs: x", "Intro.\n\nBEGIN_COMMIT_OVERRIDE\nfix: y\nf(g(x))\nEND_COMMIT_OVERRIDE\n\n"
+        self.assertFails("docs: x", f"Intro.\n\nBEGIN_COMMIT_OVERRIDE\nfix: y\n{broken}\nEND_COMMIT_OVERRIDE\n\n"
                          "User-visible: yes", "cannot parse line 5")
-        self.assertFails("docs: x", "User-visible: yes\n\n```\nfix: y\nf(g(x))\n```\n\nfix: y\nf(g(x))",
+        self.assertFails("docs: x", f"User-visible: yes\n\n```\nfix: y\nf(g(x))\n```\n\nfix: y\n{broken}",
                          "cannot parse line 9")
-        self.assertFails("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\nf(g(x))\nEND_NESTED_COMMIT\n\nfeat: z\n\n"
-                         "User-visible: yes", "cannot parse line 5")
-        self.assertFails("docs: x", "Prose.\n\n```\nfix: y\nf(g(x))\n```\n\nBEGIN_NESTED_COMMIT\nfix: y\nf(g(x))\n"
-                         "END_NESTED_COMMIT\n\nfeat: z\n\nUser-visible: yes", "cannot parse line 10")
-        self.assertFails("docs: x", "Prose.\n\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n\nfix: y\nf(g(x))\n\n"
+        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{broken}\nEND_NESTED_COMMIT\n\n"
+                         "feat: z\n\nUser-visible: yes", "cannot parse line 5")
+        self.assertFails("docs: x", "Prose.\n\n```\nfix: y\nf(g(x))\n```\n\n"
+                         f"BEGIN_NESTED_COMMIT\nfix: y\n{broken}\nEND_NESTED_COMMIT\n\nfeat: z\n\nUser-visible: yes",
+                         "cannot parse line 10")
+        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n\nfix: y\n{broken}\n\n"
                          "User-visible: yes", "cannot parse line 8")
-        self.assertFails("fix: x", "Prose.\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\nf(g(x))\n\nUser-visible: yes",
-                         "cannot parse a line of the body")
-        # Nothing that would release is lost, or the line parses.
-        self.assertPasses("docs: x", "Prose.\n\n```\nf(a(b))\n```\n\nUser-visible: no")
+        self.assertFails("fix: x", f"Prose.\nBEGIN_NESTED_COMMIT\ndocs: n\nEND_NESTED_COMMIT\n{broken}\n\n"
+                         "User-visible: yes", "cannot parse a line of the body")
+        self.assertPasses("docs: x", f"Prose.\n\n```\n{broken}\n```\n\nUser-visible: no")
         for line in ("  z.array(z.boolean())", "- f(g(x))", "f (g(x))", "f(x)(y)", "f()", "Prose ending f(g(x",
-                     "BREAKING-CHANGE(x("):
+                     "BREAKING-CHANGE(x(", f" {broken}"):
             with self.subTest(line=line):
                 self.assertPasses("feat: x", f"Prose.\n\n{line}\n\nUser-visible: yes")
 
-    def test_a_line_github_wraps_into_one_release_please_cannot_parse_fails(self):
-        # GitHub refills a body line over 72 characters for the squash
-        # commit, which here starts a line with "f(x," that it does not close.
-        long = "w " * 35 + "f(x, " + "y " * 34 + "z)"
-        wrapped = "Release Please cannot parse line 3 of the body once GitHub wraps it"
+    def test_partial_repair_identifies_the_footer_lost_to_a_remaining_error(self):
+        body = (
+            "BEGIN_COMMIT_OVERRIDE\nchore: x\n\n\u1680f(g(x))\n\n"
+            "Fix: y\nRefs: x\nfoo(bar\nAction: y\nEND_COMMIT_OVERRIDE"
+        )
+        self.assertFails("chore: x", body + "\n\nUser-visible: yes",
+                         "Release Please cannot parse line 4 of the body, so it would drop a change")
+        self.assertReleases("chore: x", body.replace("\u1680", " \u1680"), "the commit override has a fix entry")
+
+    def test_failed_retry_does_not_hide_a_release_signal_from_the_original_body(self):
+        override = (
+            "User-visible: {}\n\nBEGIN_COMMIT_OVERRIDE\ndocs: update\n\n"
+            "x\u2002f(g(x))\n{}\nf(g(x))\nEND_COMMIT_OVERRIDE"
+        )
         for answer in ("yes", "no"):
-            self.assertFails("feat: x", f"Prose.\n\n{long}\n\nUser-visible: {answer}", wrapped)
-        # The shape that dropped #147's entry: a code span wrapped open.
+            with self.subTest(answer=answer):
+                self.assertFails("docs: update", override.format(answer, "Docs: see BREAKING-CHANGE: migrate"),
+                                 "cannot parse line 6 of the body, so it would drop a change")
+        for footer in ("Docs: describe migration", "Release-As: invalid"):
+            with self.subTest(footer=footer):
+                self.assertPasses("docs: update", override.format("no", footer))
+
+    def test_release_please_can_repair_a_line_github_wraps(self):
+        # The wrapped line starts with a call whose parenthesis stays open.
+        long = "w " * 35 + "f(x, " + "y " * 34 + "z)"
         span = "Keys the cache on " + "the lockfile " * 3 + "with `hashFiles('**/package-lock.json', " + "'x' " * 12 + "'y')`."
-        self.assertFails("fix: x", f"Prose.\n\n{span}\n\nUser-visible: yes", wrapped)
-        # GitHub leaves a line of at most 72 characters as written.
-        self.assertPasses("feat: x", "Prose.\n\n" + "w " * 34 + "f(x,\n\nUser-visible: yes")
-        self.assertFails("feat: x", "Prose.\n\n" + "w " * 34 + "f(xy,\n\nUser-visible: yes", wrapped)
-        self.assertPasses("feat: x", "Prose.\n\n" + "w " * 30 + "f(x, y\ny y z)\n\nUser-visible: yes")
-        # It splits at any run of whitespace and joins with one space.
-        self.assertPasses("feat: x", "Prose.\n\n" + "x" * 64 + "      f(x, " + "y " * 34 + "z)\n\nUser-visible: yes")
-        # A word too long for a line starts a line of its own.
-        self.assertFails("feat: x", "Prose. f(" + "x" * 80 + "\n\nUser-visible: yes",
-                         "cannot parse line 1 of the body once GitHub wraps it")
-        # A long line in a code fence and indented four spaces is left as
-        # written. Whether a fence or the indent alone keeps it is not known,
-        # so either alone still fails.
-        self.assertPasses("feat: x", f"Prose.\n\n```\n    {long}\n```\n\nUser-visible: yes")
-        self.assertFails("feat: x", f"Prose.\n\n```\n{long}\n```\n\nUser-visible: yes",
-                         "cannot parse line 4 of the body once GitHub wraps it")
-        self.assertFails("feat: x", f"Prose.\n\n    {long}\n\nUser-visible: yes", wrapped)
-        # Lines after a wrapped one keep their own numbers.
-        self.assertFails("feat: x", f"Prose.\n\n{'w ' * 50}\n\nf(g(x))\n\nUser-visible: yes",
+        for body in (f"Prose.\n\n{long}", f"Prose.\n\n{span}", "Prose. f(" + "x" * 80,
+                     f"Prose.\n\n```\n{long}\n```", f"Prose.\n\n    {long}", f"Prose.\r\n\r\n{long}"):
+            with self.subTest(body=body):
+                self.assertReleases("fix: x", body, "the title type is fix")
+        self.assertReleases("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{long}\nEND_NESTED_COMMIT",
+                            "the body has a fix entry")
+        self.assertReleases("docs: x", f"BEGIN_COMMIT_OVERRIDE\nfix: y\n\n{long}\nEND_COMMIT_OVERRIDE",
+                            "the commit override has a fix entry")
+
+    def test_a_wrap_outside_a_fence_can_expose_a_footer_in_an_indented_line(self):
+        body = "Prose.\n\n    " + "x" * 70 + " fix: y\n\nUser-visible: no"
+        self.assertFails("chore: x", body, "because the body has a fix entry, which it reads as a footer")
+
+    def test_an_unrepairable_line_after_a_wrap_keeps_its_body_line_number(self):
+        self.assertFails("feat: x", f"Prose.\n\n{'w ' * 50}\n\n\u1680f(g(x))\n\nUser-visible: yes",
                          "cannot parse line 5 of the body, so it")
-        self.assertFails("feat: x", f"Prose.\r\n\r\n{long}\r\n\r\nUser-visible: yes", wrapped)
-        self.assertFails("docs: x", f"Prose.\n\nBEGIN_NESTED_COMMIT\nfix: y\n{long}\nEND_NESTED_COMMIT\n\n"
-                         "User-visible: yes", "cannot parse line 5 of the body once GitHub wraps it")
-        # A line that starts that way is named as such, wrapped or not.
-        self.assertFails("feat: x", "Prose.\n\nf(g(x)) is called " + "word " * 15 + "\n\nUser-visible: yes",
-                         "cannot parse line 3 of the body, so it")
-        # A commit override is read as the body holds it, unwrapped.
-        self.assertPasses("docs: x", f"BEGIN_COMMIT_OVERRIDE\nfix: y\n\n{long}\nEND_COMMIT_OVERRIDE\n\n"
-                          "User-visible: yes")
 
     def test_fences_github_leaves_alone_are_found_at_any_indent(self):
         long = "    " + "w " * 35 + "f(x, " + "y " * 34 + "z)"
@@ -405,9 +593,6 @@ class UserVisibleLineTests(unittest.TestCase):
                             ("fix: x", "Prose.\n\nBREAKING CHANGE: a.\n\nThe page uses a `<details>` element."),
                             ("fix: x", "BREAKING CHANGE: a\n\n<details><summary>Log</summary>\n\nok\n\n</details>"),
                             ("fix: x", "BREAKING CHANGE:\n<details> is gone"),
-                            ("fix: x", "BREAKING CHANGE: drop <details> support\n  and more"),
-                            ("fix: x", "Prose.\n\nBREAKING CHANGE: first <details>\nBREAKING CHANGE: second"),
-                            ("fix: x", "Prose.\n\nBREAKING CHANGE: a <details>\n\nRefs: #1\nBREAKING CHANGE: b"),
                             ("fix: x", "Prose.\n\nBEGIN_NESTED_COMMIT\nfeat!: drop <details>\n\n"
                              "BREAKING CHANGE: b\nEND_NESTED_COMMIT")):
             with self.subTest(title=title, body=body):
@@ -419,6 +604,37 @@ class UserVisibleLineTests(unittest.TestCase):
         self.assertReleases("fix: keep `<details>` open", "BEGIN_COMMIT_OVERRIDE\nfix: y\nEND_COMMIT_OVERRIDE",
                             "the commit override has a fix entry")
         self.assertDoesNotRelease("docs: keep `<details>` open", "Prose.")
+
+    def test_trailers_can_expose_a_details_tag_in_a_breaking_change_note(self):
+        # The pinned action reads only the last line of a BREAKING CHANGE
+        # footer without trailers. With trailers it keeps the earlier tag
+        # in the body note, and PullRequestBody fails to read the release.
+        for body in (
+            "BREAKING CHANGE: <details>\nf(g(x))",
+            "BREAKING CHANGE: drop <details> support\n  and more",
+            "Prose.\n\nBREAKING CHANGE: first <details>\nBREAKING CHANGE: second",
+            "Prose.\n\nBREAKING CHANGE: a <details>\n\nRefs: #1\nBREAKING CHANGE: b",
+        ):
+            with self.subTest(body=body):
+                for answer in ("yes", "no"):
+                    for placement in (f"User-visible: {answer}\n\n{body}", f"{body}\n\nUser-visible: {answer}"):
+                        self.assertFails("fix: x", placement, "could not read back its release pull request")
+                override = f"BEGIN_COMMIT_OVERRIDE\nfix: x\n\n{body}\nEND_COMMIT_OVERRIDE"
+                if "f(g(x))" in body:
+                    self.assertFails("fix: x", override + "\n\nUser-visible: yes",
+                                     "replace the breaking-change note with a continuation")
+                    # A deliberately indented continuation is already the
+                    # selected note, so scope recovery never replaces it.
+                    override = override.replace("\nf(g(x))", "\n f(g(x))")
+                self.assertReleases("fix: x", override, "the commit override has a fix entry")
+
+    def test_trailers_can_expose_a_details_tag_after_a_squash_rewrap(self):
+        # The marker reaches column zero only on one wrap model each time.
+        line = "w " * 36 + "BREAKING CHANGE: <details>\nf(g(x))"
+        for body in (f"```\n{line}\n    ```", f"    {line}"):
+            with self.subTest(body=body):
+                self.assertFails("fix: x", f"User-visible: yes\n\n{body}",
+                                 "could not read back its release pull request")
 
     def test_a_title_release_please_cannot_parse_releases_nothing(self):
         for title in ("feat(): x", "feat(a(b)): x"):

@@ -1,6 +1,6 @@
 ---
 name: local-validation-rust
-description: "Use before running local validation in this Rust repository: `cargo fmt`, `cargo clippy`, `cargo test`, or any Cargo build in a worktree. Covers allowing a lint deliberately, when to add the `cargo` Dependabot entry, the shared `CARGO_TARGET_DIR` for worktrees and who deletes it, and switching Release Please to the `rust` release type."
+description: "Use before local Cargo builds, formatting, Clippy, tests or Rust worktree setup."
 ---
 
 # Local validation for Rust
@@ -8,7 +8,7 @@ description: "Use before running local validation in this Rust repository: `carg
 If `## Project specifics` in `AGENTS.md` names a repository-owned validation
 skill, load it first; where it is narrower, it governs.
 
-The commands to run before pushing are in the `## Tooling` section of `AGENTS.md`. This skill covers the detail behind them.
+For pre-push commands, see `## Tooling` in `AGENTS.md`.
 
 ## Lints
 

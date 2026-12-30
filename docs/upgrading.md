@@ -37,7 +37,16 @@ on the same base and head. Native failures and hosted checks still require resol
 Local review has unlimited rounds and follows up on every valid in-scope
 finding. A genuine operator decision takes priority in the local verdict.
 The three-round limit for open hosted blockers counts hosted rounds only.
-Commit and PR attribution credits the actual AI model and provider.
+Before delegating material work, confirm that you can verify the model
+and provider. If either is unknown after the run, ask the operator before
+using the contribution.
+
+If adoption refuses `fresh-eyes-review`, `review-guidelines` or either Claude
+mirror, it holds back a new `AGENTS.md` and its new `CLAUDE.md` import, or a
+rebuild that would add or replace `## Definition of done`. Local changes and
+`## Project specifics` are preserved and unrelated adoption continues.
+Use the read-only `--check` to see the mismatched paths and sections, resolve
+the conflicts and rerun adoption.
 
 Run `--check` with the original type and options. Review differing generated
 sections, move local rules to `## Project specifics` and confirm replacements
@@ -47,9 +56,24 @@ intact. Update kit-owned skills separately. While versions differ, respect
 stricter local rules and ask about conflicts, including any older prohibition
 on merging. The bootstrapper never updates the kit.
 
+For the shortened generated skills, use `--check` to identify stale copies
+and `--adopt` to refresh clean, tracked copies. Review any refusals and
+preserve local guidance in a repository-owned skill before reconciling the
+generated copy. For Next.js and Android, compare your existing `README.md`
+with the current template and reconcile setup and validation guidance by hand.
+For Next.js, also reconcile the lint policy and advisory review process in
+`docs/lint-baseline.md` and `docs/advisory-baseline.md`, preserving local
+rows and their review dates. Adoption keeps these existing README and
+baseline files.
+
 Python's formatting check now uses `--check`. For Next.js, follow the
 local validation skill when the framework guides are absent. Existing
 Cloudflare sections and Actions minutes text remain recognizable.
+
+For Swift repositories generated with `--xcodegen`, the new render of
+`.github/workflows/test.yml` changes only comments. `--check` reports the
+previous render as `differs` and exits 1. `--adopt` keeps the repository-owned
+workflow. No functional update is needed.
 
 Every type: the shared `.gitignore` now ignores Wrangler's local development
 secrets files with `.dev.vars*`, covering both `.dev.vars` and
@@ -70,9 +94,17 @@ dates from the registry or the upstream release page. For an action,
 reusable workflow, image, vendored skill or other pin they use the release
 date the host records, or count the seven days from when the pull request
 first carried the version where the pin has no release, because tag and
-commit dates are set by their author. They report a younger release as a blocking finding with the
-earliest merge time. Code the operator wrote and publishes is exempt, but a
-fork or mirror of third-party code is not. An early approval is a comment
+commit dates are set by their author.
+
+Record any pending wait during local review. The PR can open or leave
+draft once all other local checks pass. For example, a pin without a
+release first added to a PR on Monday at 10:00 UTC becomes eligible
+the following Monday at 10:00 UTC. Verify the host timestamp for the PR
+revision carrying that exact pin. Recheck eligibility on the current head
+before merging.
+
+The wait exempts code the operator wrote and publishes. It still applies
+to forks and mirrors of third-party code. An early approval is a comment
 from the operator's account that quotes the operator's dated approval and
 names the pull request, each early version and the identifier of the
 published advisory the release fixes. It never carries to another pull
@@ -88,6 +120,50 @@ at install time.
 Next.js repositories that kept the weekly baseline review on `ubuntu-latest`
 can [record that choice](existing-repositories.md#weekly-baseline-runner)
 before running `--check` or `--adopt`. The default remains `ubuntu-slim`.
+
+### Release-As validation
+
+Every type's title check requires a `Release-As:` footer to give a complete
+SemVer version, optionally prefixed with `v`, such as `1.2.3` or
+`v1.2.3-rc.1+build.4`. The first parsed footer sets the version. The changelog
+can include a commit through any of its valid `Release-As:` footers.
+The title check compares the complete version with and without squash
+trailers within each possible wrap of GitHub's squash message. Diagnostics
+identify a lost override without printing its value.
+When Release Please recovers a malformed body line by indenting it, the
+check uses the recovered message for release and changelog decisions,
+including entries without a version override. When the retry fails, the
+check reports a dropped change if the original or partially repaired
+message shows a release signal. When Release Please parses a trailing
+footer's continuation as part of a separate entry, it strips
+its indentation and does not retry on a malformed scope. The check reports
+any release entry dropped that way and checks for release errors both with
+and without the trailers GitHub can append to squash messages. If recovery
+would drop a breaking-change note or replace it with a newly indented code
+example, the check flags it in the squash message, an override or a nested
+commit. When recovery moves a body note into the footers, the check
+flags lost inline `BREAKING-CHANGE:` guidance, opening text or authored
+continuations. A repair under a later footer can leave only the last
+line of a populated note, so the check looks for lost guidance in the
+note's first paragraph. A repaired continuation can replace earlier
+authored guidance even across a whitespace-only line.
+Put a space before the first parenthesis of each
+scope-like example line, then put the migration guidance in one nonempty
+`BREAKING CHANGE:` note after the examples. Keep guidance in that note.
+A later line like `Refs: follow up` can become a separate footer after
+recovery.
+After adopting, recheck PRs that mix code examples and release footers.
+
+The generated release workflow pins release-please-action v5.0.4, which
+bundles Release Please 17.13.1. Strict footer parsing and changelog filtering
+landed in Release Please 17.13.0. The title check applies the stricter syntax
+even with an older pin. For full changelog parity, merge the release action
+bump before adopting the updated title check. `--adopt` updates
+`pr-title-check.yml` and preserves the repository's existing action pins.
+[Release Please 17.13.0](https://github.com/googleapis/release-please/releases/tag/v17.13.0),
+[release-please-action v5.0.4](https://github.com/googleapis/release-please-action/releases/tag/v5.0.4),
+[action lockfile](https://github.com/googleapis/release-please-action/blob/27f1e904f8f8f51ba798e71484ab92895a74d0dc/package-lock.json)
+(checked 2026-12-28).
 
 ## Upgrading to 0.29.0
 

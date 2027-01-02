@@ -150,8 +150,9 @@ For a hash-form marker, the check protects the text after the
 reference number and the authored continuations. It compares the
 first paragraph in changelog order, joining authored lines with a
 single space while keeping the wording and spaces within each line
-verbatim. Consecutive identical lines can share a retained copy. A
-selected continuation can also combine several authored instructions
+verbatim. Adjacent markers share that ordering when they are part of
+the same first paragraph. Consecutive identical lines can share a retained
+copy. A selected continuation can also combine several authored instructions
 verbatim. Additional detail can be proved when it has its own authored
 line in the first paragraph. The check flags ambiguous restatements
 or changes in order. A blank continuation can clear

@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=cfeaa45fb5ec19191a627d1f73a644b22b4f06583020fe694f8647b3e289e51c
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=99882fdfbd316724e815c8d16bd64d21a9a751f4c767cb2ce71dd532c71462ea
 name: pr-title-check
 
 on:
@@ -396,6 +396,10 @@ jobs:
               return steps[-1] == selected == " ".join(steps[:-1])
 
 
+          def hash_prose(text):
+              return re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", text)
+
+
           def recovery_overwrites_note(original, repaired):
               # A newly indented line can become a continuation of the
               # selected breaking-change footer. Release Please keeps only
@@ -404,6 +408,8 @@ jobs:
               marker = next((item for item in reversed(found) if item[0][0].startswith(MARKERS)), None)
               _, kept, fallback = body_notes(body)
               selected = (marker[1] if marker is not None else " ".join(kept or ())).strip(JS_SPACE)
+              if marker is not None and marker[0][3] == " #" and not marker[2]:
+                  selected = hash_prose(selected)
               original_body, _ = parse(original)
               original_note, _, prior_fallback = body_notes(original_body)
               # A footer-like line can carry inline BREAKING-CHANGE guidance
@@ -417,7 +423,7 @@ jobs:
                   return True
               if marker is None:
                   return False
-              footer, _, footer_continuations = marker
+              footer, effective, footer_continuations = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
               # Only compare guidance affected by recovery. A repaired line
               # under a later, ordinary footer can also move this marker out
@@ -427,9 +433,16 @@ jobs:
                   return False
               # A whitespace-only continuation can clear the whole note.
               blank_note = original_note and bool(footer_continuations) and not selected
-              if blank_note and not fallback:
+              if blank_note and not effective and not fallback:
                   return True
-              _, earlier, _ = body_notes(original[1:start])
+              before = original[1:start]
+              _, earlier, _ = body_notes(before)
+              # Adjacent markers share the first authored paragraph,
+              # even when the selected marker's opening value is empty.
+              colon_markers = tuple(prefix + ":" for prefix in MARKERS)
+              note_start = next((index for index, line in enumerate(before) if line.startswith(colon_markers)),
+                                len(before))
+              shared_paragraph = note_start < len(before) and "" not in before[note_start:]
               continuations, paragraph_size = [], None
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if line.startswith(INDENT):
@@ -441,15 +454,16 @@ jobs:
                   elif paragraph_size is None:
                       # Only an empty line ends the body note's paragraph.
                       paragraph_size = len(continuations)
-              prior = [" ".join(earlier or ())]
+              prior = [] if shared_paragraph else [" ".join(earlier or ())]
               value = footer[4].strip(JS_SPACE)
-              if value or blank_note:
-                  opening = value
-                  if footer[3] == " #":
-                      opening = re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", value)
-                      if not footer_continuations:
-                          selected = opening
-                  guidance = [opening] if opening else []
+              if value or blank_note or shared_paragraph:
+                  guidance = []
+                  if shared_paragraph:
+                      _, authored_earlier, _ = body_notes([line for line in before if not REPAIR_SCOPE.match(line)])
+                      guidance.extend(line.strip(JS_SPACE) for line in authored_earlier or () if line.strip(JS_SPACE))
+                  opening = hash_prose(value) if footer[3] == " #" else value
+                  if opening:
+                      guidance.append(opening)
                   for text, automatic in continuations[:paragraph_size]:
                       if not automatic:
                           guidance.append(text)

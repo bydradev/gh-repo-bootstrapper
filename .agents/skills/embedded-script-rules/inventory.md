@@ -126,11 +126,11 @@
 | 367 | return -> pass | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
 | 375 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
 | 376 | return -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
-| 380 | and operand 1 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 380 | and operand 2 -> True | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
-| 380 | and operand 3 -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
-| 380 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 381 | return -> pass | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
+| 379 | and operand 1 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 379 | and operand 2 -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 379 | and operand 3 -> True | Caught by `test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph` (companion file) |
+| 379 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 380 | return -> pass | Caught by `test_scope_recovery_detects_when_a_bare_footer_clears_the_breaking_flag` (companion file) |
 | 392 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 394 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
 | 396 | if condition -> True | Caught by `test_scope_recovery_detects_lost_guidance_across_a_blank_continuation` (companion file) |

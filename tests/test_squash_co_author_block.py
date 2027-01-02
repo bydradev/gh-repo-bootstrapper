@@ -1143,11 +1143,37 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     )
                     self.assertPasses("fix: upgrade", self._override("fix: upgrade", message) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_detects_when_a_bare_footer_clears_the_breaking_flag(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for title in ("fix: upgrade", "fix!: upgrade"):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, title=title, begin=begin):
+                        note = f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))"
+                        if begin:
+                            note = f"{begin}\n{title}\n\n{note}\n{end}"
+                        body = f"User-visible: yes\n\n{note}"
+                        self.assertFails(title, body, reason)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_keeps_a_retained_breaking_flag(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            bare = f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))"
+            for note in (
+                bare.replace(f"{marker}:", f"{marker}: Keep the migration guidance.\n", 1),
+                f"Migration — BREAKING-CHANGE: Keep the migration guidance.\n{bare}",
+                f"{marker}:\nf(g(x))\n  \u2003\nRefs: follow up",
+                bare + "\n\n---------\n\nCo-authored-by: A <a@example.com>",
+            ):
+                with self.subTest(marker=marker, note=note):
+                    title = "fix!: upgrade"
+                    self.assertPasses(title, self._override(title, note) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_selected_or_intentionally_indented_guidance(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for body in (
                 f"{marker}:\nf(g(x))\nh(i(j))",
-                f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))",
                 f"{marker}:\nf(g(x))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\nh(i(j))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))\n  Migrate to v2",

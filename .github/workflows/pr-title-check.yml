@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=b02e6068e14c2f210a173097d3725b32ca17503f199c9fddfd78f3a35d3f7e21
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=5118bf8df035648f77d1689d3433480a8ea1b32af1d9e147a22b3e7b1917692a
 name: pr-title-check
 
 on:
@@ -426,7 +426,7 @@ jobs:
               # the last continuation as the footer's note.
               body, found = parse(repaired)
               marker = next((item for item in reversed(found) if item[0][0].startswith(MARKERS)), None)
-              _, kept, fallback = body_notes(body)
+              _, kept, raw_fallback = body_notes(body)
               selected = (marker[1] if marker is not None else " ".join(kept or ())).strip(JS_SPACE)
               original_body, _ = parse(original)
               original_note, _, prior_fallback = body_notes(original_body)
@@ -435,7 +435,7 @@ jobs:
               # footer. Exclude text supplied only by the malformed line.
               _, _, authored = body_notes([line for line in original_body if not REPAIR_SCOPE.match(line)])
               authored, prior_fallback, fallback = (
-                  text.strip(JS_SPACE) for text in (authored, prior_fallback, fallback)
+                  text.strip(JS_SPACE) for text in (authored, prior_fallback, raw_fallback)
               )
               if authored == prior_fallback and authored not in ("", fallback, selected):
                   return True
@@ -452,9 +452,9 @@ jobs:
                   return False
               # The version updater reads the raw breaking flag. A later
               # changelog display note synthesized from "!" cannot restore it.
-              blank_note = original_note and bool(footer_continuations) and not selected
-              if blank_note and not effective and not fallback:
+              if original_note and not effective and not raw_fallback:
                   return True
+              blank_note = original_note and bool(footer_continuations) and not selected
               before = original[1:start]
               _, earlier, _ = body_notes(before)
               # Adjacent markers share the first authored paragraph,

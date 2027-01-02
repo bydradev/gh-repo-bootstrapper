@@ -160,7 +160,10 @@ lines without removing their continuation indentation. The check can
 reject a recovered note that repeats the opening guidance if intervening
 authored steps disappear or their order is ambiguous.
 
-The dedicated blank-note check requires a pre-recovery body note.
+Recovery can promote a bare marker to an empty breaking-change footer
+when the malformed example follows another footer. The check catches
+the lost breaking release signal from the original body note even if
+the changelog would display a note synthesized from `!`.
 The displaced-value check also applies to a standalone hash-form
 footer with a nonempty value, including a numeric reference.
 A standalone empty colon-form marker can be satisfied by its final

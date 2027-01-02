@@ -75,7 +75,7 @@ macOS ships.
 
 ## In short
 
-- **Title check, 250 rules:** 233 are caught by a test. The 17 left:
+- **Title check, 252 rules:** 235 are caught by a test. The 17 left:
   - 6 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 7 Not a rule: only which of two errors is reported changes; both fail.

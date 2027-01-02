@@ -1157,6 +1157,34 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         self.assertFails(title, body, reason)
                         self.assertPasses(title, body.replace("f(", "f (", 1))
 
+    def test_scope_recovery_distinguishes_inline_whitespace_from_raw_footer_text(self):
+        title = "fix: upgrade"
+        reason = "replace the breaking-change note with a continuation"
+        for inline, footer, retained in (("\ufeff", "", False), ("\u0085", "", True), ("\ufeff", "\u2003", True)):
+            with self.subTest(inline=inline, footer=footer):
+                note = f"Migration — BREAKING-CHANGE: {inline}\nBREAKING CHANGE:\nf(g(x))\n  {footer}\nRefs: follow up"
+                body = self._override(title, note) + "\n\nUser-visible: yes"
+                if retained:
+                    self.assertPasses(title, body)
+                else:
+                    self.assertFails(title, body, reason)
+                self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_does_not_treat_a_synthesized_bang_note_as_the_breaking_flag(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                               ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                for title in ("fix: upgrade", "fix!: upgrade"):
+                    with self.subTest(marker=marker, begin=begin, title=title):
+                        note = f"{marker} #\nDocs: keep an ordinary footer\nf(g(x))"
+                        body = f"{begin}\n{title}\n\n{note}\n{end}\n\nUser-visible: yes"
+                        if "!" in title:
+                            self.assertFails(title, body, reason)
+                        else:
+                            self.assertPasses(title, body)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
     def test_scope_recovery_keeps_a_retained_breaking_flag(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             bare = f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))"

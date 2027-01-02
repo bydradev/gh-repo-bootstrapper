@@ -148,11 +148,12 @@ note. A repeated continuation can survive while other guidance disappears,
 even if recovery happens under a later footer or after an empty line.
 A hash-form marker's reference number carries no prose. The check
 still protects its authored continuations. A selected authored
-continuation can preserve the original guidance verbatim as consecutive
-complete sentences from its start, in their original order. Sentence
-punctuation can sit inside closing quotes. The selected continuation
-can come from a later paragraph.
-Whitespace-only continuations carry no guidance and do not end the paragraph.
+continuation or surviving inline note can retain complete steps
+verbatim in order. The comparison normalizes whitespace and can join
+parts of a step across successive authored lines. It keeps repeated
+steps when other instructions separate them. The selected
+continuation can come from a later paragraph. A whitespace-only
+continuation can also clear the breaking-change signal altogether.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
 `BREAKING CHANGE:` note after the examples. Keep guidance in that note.

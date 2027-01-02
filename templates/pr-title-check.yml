@@ -78,6 +78,7 @@ jobs:
           import re
           import sys
           from collections import Counter
+          from unicodedata import category
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -381,6 +382,55 @@ jobs:
               )], dropped
 
 
+          def ends_sentence(text):
+              # The same mark can open or close a quotation in different
+              # writing conventions. Only examine marks at the end.
+              for char in reversed(text):
+                  if char != " " and char not in "\"'" and category(char) not in ("Pi", "Pf"):
+                      return char in (".", "!", "?")
+              return False
+
+
+          def retains_guidance(groups, selected, fallback, selected_authored):
+              # First match the retained prose verbatim, treating JS
+              # whitespace as a space. The two retained pieces have
+              # independent cursors, as an exact fallback already does.
+              remaining = [selected if selected_authored else "", fallback]
+              selected_copy = selected
+              previous = ""
+              for group in groups:
+                  index = 0
+                  while index < len(group):
+                      text = group[index]
+                      index += 1
+                      # Adjacent restatements can share a retained copy.
+                      prefix = previous.removesuffix(" " + text)
+                      if text == previous or (prefix != previous and ends_sentence(prefix) and ends_sentence(text)):
+                          continue
+                      for channel, note in enumerate(remaining):
+                          step, end = text, index
+                          # Join consecutive authored fragments only when
+                          # the combined words match a retained note.
+                          while not ends_sentence(step) and note.startswith(step + " ") and end < len(group):
+                              step += " " + group[end]
+                              end += 1
+                          if note == step or (ends_sentence(step) and note.startswith(step + " ")):
+                              remaining[channel] = note[len(step):].lstrip(" ")
+                              index, previous = end, step
+                              if step == selected:
+                                  selected_copy = ""
+                              break
+                      else:
+                          # An exact authored restatement of the full
+                          # selected note can be retained without reusing
+                          # the selected cursor for a subsequent step.
+                          if text != selected_copy:
+                              return False
+                          selected_copy = remaining[0] = ""
+                          previous = text
+              return True
+
+
           def recovery_overwrites_note(original, repaired):
               # A newly indented line can become a continuation of the
               # selected breaking-change footer. Release Please keeps only
@@ -390,7 +440,7 @@ jobs:
               _, kept, fallback = body_notes(body)
               selected = (marker[1] if marker is not None else " ".join(kept or ())).strip(JS_SPACE)
               original_body, _ = parse(original)
-              _, _, prior_fallback = body_notes(original_body)
+              original_note, _, prior_fallback = body_notes(original_body)
               # A footer-like line can carry inline BREAKING-CHANGE guidance
               # while it is in the body and lose it when recovery makes it a
               # footer. Exclude text supplied only by the malformed line.
@@ -402,7 +452,7 @@ jobs:
                   return True
               if marker is None:
                   return False
-              footer, _, _ = marker
+              footer, effective, footer_continuations = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
               # Only compare guidance affected by recovery. A repaired line
               # under a later, ordinary footer can also move this marker out
@@ -410,6 +460,9 @@ jobs:
               first_body = next(index for index, line in enumerate(original[1:], 1) if line)
               if start >= first_body + len(original_body):
                   return False
+              # A whitespace-only continuation can clear the whole note.
+              if original_note and footer_continuations and not effective and not fallback:
+                  return True
               _, earlier, _ = body_notes(original[1:start])
               continuations, paragraph_size = [], None
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
@@ -427,21 +480,17 @@ jobs:
               if value:
                   # Recovery can reduce the entire first paragraph to
                   # one continuation, even when it repeats authored text.
-                  # A hash-form reference adds no opening prose.
-                  guidance = [value] if footer[3] == ":" else []
+                  groups = [[WRAP_SPACE.sub(" ", value)] if footer[3] == ":" else []]
                   for text, automatic in continuations[:paragraph_size]:
-                      if not automatic:
-                          guidance.append(text)
-                  # An authored continuation can retain the first paragraph
-                  # as complete sentences in order, even after an empty line.
-                  remaining = selected if (selected, False) in continuations else ""
-                  for text in dict.fromkeys(guidance):
-                      sentence = text.rstrip("\"'’”»›").endswith((".", "!", "?"))
-                      boundary = rf"{re.escape(text)}(?:[{JS_SPACE}]|$)"
-                      if sentence and re.match(boundary, remaining):
-                          remaining = remaining[len(text):].lstrip(JS_SPACE)
+                      if automatic:
+                          groups.append([])
                       else:
-                          prior.append(text)
+                          groups[-1].append(WRAP_SPACE.sub(" ", text))
+                  if not retains_guidance(
+                      groups, WRAP_SPACE.sub(" ", selected), WRAP_SPACE.sub(" ", fallback),
+                      (selected, False) in continuations,
+                  ):
+                      return True
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

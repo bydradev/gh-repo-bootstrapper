@@ -75,8 +75,8 @@ macOS ships.
 
 ## In short
 
-- **Title check, 214 rules:** 197 are caught by a test. The 17 left:
-  - 6 Equivalent: switching the rule off changes nothing the code can do.
+- **Title check, 247 rules:** 229 are caught by a test. The 18 left:
+  - 7 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 7 Not a rule: only which of two errors is reported changes; both fail.
 - **Pyproject reader, 40 rules:** 37 are caught by a test and 2 by a time

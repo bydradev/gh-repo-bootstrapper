@@ -1175,6 +1175,16 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     self.assertFails(title, body, reason)
                 self.assertPasses(title, body.replace("f(", "f (", 1))
 
+    def test_scope_recovery_ends_inline_notes_at_ecmascript_line_terminators(self):
+        for separator in ("\r", "\u2028", "\u2029"):
+            with self.subTest(separator=separator):
+                note = (
+                    f"Docs: BREAKING-CHANGE: Retain the migration guidance.{separator}Unrelated prose.\n"
+                    "BREAKING CHANGE:\nf(g(x))\n  Retain the migration guidance."
+                )
+                body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", body)
+
     def test_scope_recovery_does_not_treat_a_synthesized_bang_note_as_the_breaking_flag(self):
         reason = "replace the breaking-change note with a continuation"
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):

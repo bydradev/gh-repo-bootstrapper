@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=a8d900a84521803b4e6ebe15c4216d5b62798900038cc24d2c4ee9a371083411
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=7251ff877b8691f5148c680743bef2843aa504c11a35f3e58d9d60eeee9facf2
 name: pr-title-check
 
 on:
@@ -424,14 +424,21 @@ jobs:
                       # Only an empty line ends the body note's paragraph.
                       paragraph_size = len(continuations)
               prior = [" ".join(earlier or ())]
-              opening = footer[4].strip(JS_SPACE)
+              # Only a colon starts a note in the original body.
+              opening = footer[4].strip(JS_SPACE) if footer[3] == ":" else ""
               if opening:
                   # Recovery can reduce the entire first paragraph to
                   # one continuation, even when it repeats authored text.
-                  prior.append(opening)
+                  authored = []
                   for text, automatic in continuations[:paragraph_size]:
                       if not automatic:
-                          prior.append(text)
+                          authored.append(text)
+                  prior.extend(authored)
+                  # An authored continuation can preserve the complete
+                  # opening sentence verbatim at its start.
+                  sentence = rf"{re.escape(opening)}(?<=[.!?])[{JS_SPACE}]"
+                  if selected not in authored or not re.match(sentence, selected):
+                      prior.append(opening)
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

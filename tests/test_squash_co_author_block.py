@@ -528,6 +528,34 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         safe = f"{start}{repeated}\n  {repeated}{gap}oldApi(newApi())\n  {repeated}{suffix}"
                         self.assertPasses("fix: upgrade", safe)
 
+    def test_scope_recovery_treats_hash_form_as_a_reference(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            with self.subTest(marker=marker):
+                authored = f"{marker} #12\n  Rebuild the search index.\noldApi(newApi())"
+                kept = self._override("fix: upgrade", authored + "\n  Rebuild the search index.")
+                self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
+                lost = self._override("fix: upgrade", authored)
+                self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
+
+    def test_scope_recovery_preserves_opening_sentence_in_authored_continuation(self):
+        reason = "replace the breaking-change note with a continuation"
+
+        def body(opening, continuation):
+            note = f"BREAKING CHANGE: {opening}\n  {continuation}\noldApi(newApi())\n  {continuation}"
+            return self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+
+        opening = "Back up the database."
+        self.assertPasses("fix: upgrade", body(opening, "Back up the database. Verify the backup."))
+        self.assertFails("fix: upgrade", body(opening, "Verify the backup. Back up the database."), reason)
+        self.assertFails("fix: upgrade", body("Use API v2", "Use API v20."), reason)
+        self.assertFails("fix: upgrade", body("Use API v2.", "Use API v2.1."), reason)
+
+        # A line added by scope recovery is no substitute for authored guidance.
+        automatic = "BREAKING CHANGE: oldApi(newApi()).\noldApi(newApi()). Rebuild the index."
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", automatic) + "\n\nUser-visible: yes",
+                         reason)
+
     def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
         reason = "replace the breaking-change note with a continuation"
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):

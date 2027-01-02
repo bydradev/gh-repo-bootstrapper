@@ -100,14 +100,14 @@
 | 304 | or operand 2 -> False | Caught by `test_a_lost_entry_that_is_named_omits_the_title_hint` |
 | 305 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
 | 316 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 317 | return -> pass | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 317 | return -> pass | Caught by `test_scope_recovery_distinguishes_inline_whitespace_from_raw_footer_text` (companion file) |
 | 319 | if condition -> True | Caught by `test_scope_recovery_checks_each_repair_in_a_populated_note` (companion file) |
 | 320 | return -> pass | Caught by `test_scope_recovery_checks_each_repair_in_a_populated_note` (companion file) |
 | 321 | and operand 1 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 321 | and operand 2 -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
 | 321 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 322 | return -> pass | Caught by `test_scope_recovery_keeps_guidance_that_survives_in_the_fallback` (companion file) |
-| 325 | return -> pass | Caught by `test_scope_recovery_compares_literal_prose_but_skips_repaired_examples` (companion file) |
+| 325 | return -> pass | Caught by `test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph` (companion file) |
 | 329 | return -> pass | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 335 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
 | 336 | continue -> pass | Caught by `test_scope_recovery_excludes_repaired_examples_between_markers` (companion file) |
@@ -134,16 +134,16 @@
 | 380 | or operand 2 -> False | Caught by `test_scope_recovery_does_not_treat_a_synthesized_bang_note_as_the_breaking_flag` (companion file) |
 | 381 | return -> pass | Caught by `test_scope_recovery_detects_when_a_bare_footer_clears_the_breaking_flag` (companion file) |
 | 393 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 395 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
+| 395 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 397 | if condition -> True | Caught by `test_scope_recovery_detects_lost_guidance_across_a_blank_continuation` (companion file) |
-| 398 | break -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
+| 398 | break -> pass | Caught by `test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph` (companion file) |
 | 399 | if condition -> True | Caught by `test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion` (companion file) |
 | 404 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
 | 407 | if condition -> True | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
 | 409 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 409 | or operand 1 -> False | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
 | 409 | or operand 2 -> False | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
-| 412 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_selected_or_intentionally_indented_guidance` (companion file) |
+| 412 | and operand 1 -> True | Caught by `test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph` (companion file) |
 | 412 | and operand 2 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
 | 412 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
 | 416 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |

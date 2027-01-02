@@ -921,6 +921,36 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
         self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
 
+    def test_scope_recovery_checks_order_of_selected_copy_before_complete_fallback(self):
+        reason = "replace the breaking-change note with a continuation"
+        paragraph = "Back up the database. Verify the backup."
+        prefix = (
+            f"Migration — BREAKING-CHANGE: {paragraph}\n"
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n\noldApi(newApi())\n  "
+        )
+        for continuation, retained in (
+            ("Verify the backup. Back up the database.", False),
+            ("Back up the database. Verify", False),
+            ("Back up the database.", True),
+            (paragraph, True),
+        ):
+            with self.subTest(continuation=continuation):
+                body = self._override("fix: upgrade", prefix + continuation) + "\n\nUser-visible: yes"
+                if retained:
+                    self.assertPasses("fix: upgrade", body)
+                else:
+                    self.assertFails("fix: upgrade", body, reason)
+
+        three_steps = (
+            f"Migration — BREAKING-CHANGE: {paragraph} Confirm the deployment.\n"
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n  Confirm the deployment.\n"
+            f"\noldApi(newApi())\n  {paragraph}"
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", three_steps) + "\n\nUser-visible: yes")
+
+        blank = prefix + "\u2003\nRefs: follow up"
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", blank) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_accepts_a_whole_fallback_without_reusing_an_opening(self):
         note = (
             "Migration — BREAKING-CHANGE: Snapshot the database. Verify the backup.\n"

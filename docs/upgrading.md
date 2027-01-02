@@ -139,28 +139,27 @@ footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
-would drop a breaking-change note or replace it with a newly indented code
-example, the check flags it in the squash message, an override or a nested
-commit. When recovery moves a body note into the footers, the check
-flags lost inline `BREAKING-CHANGE:` guidance and checks the opening
-and all authored continuations in the first paragraph of a populated
-note. A repeated continuation can survive while other guidance disappears,
-even if recovery happens under a later footer or after an empty line.
-For a hash-form marker, the check protects the text after the
-reference number and the authored continuations. It compares the
-first paragraph in changelog order, joining authored lines with a
-single space while keeping the wording and spaces within each line
-verbatim. Adjacent markers share that ordering when they are part of
-the same first paragraph, including authored text under an empty marker.
-Consecutive identical lines can share a retained copy. A selected continuation can also combine several authored instructions
-verbatim. Additional detail can be proved when it has its own authored
-line in the first paragraph. The check flags ambiguous restatements
-or changes in order. A blank continuation can clear
-the breaking-change signal or leave an inline note that omits some
-of the migration guidance.
-Put a space before the first parenthesis of each
-scope-like example line, then put the migration guidance in one nonempty
-`BREAKING CHANGE:` note after the examples. Keep guidance in that note.
+drops or replaces a breaking-change note, the check can flag it in the
+squash message, a commit override or a nested commit. It checks inline
+`BREAKING-CHANGE:` guidance and compares the first paragraph of a
+populated note with the surviving text. The comparison joins authored
+lines with one space and keeps spaces within each line verbatim.
+Consecutive identical lines count as one. The complete guidance can
+appear in the selected continuation, the inline
+fallback, or both in changelog order. If a fallback holds all guidance
+across several authored lines, any preceding continuation must match
+the opening lines exactly and in order.
+
+The shared comparison starts at the first colon-form marker and ends
+at a true blank line. It includes authored text under adjacent empty
+markers and prose after a hash-form reference in that paragraph or in
+the selected hash-form footer. A standalone empty marker gets checks
+for a blank replacement or loss of its final authored continuation. A
+nonblank final authored continuation can satisfy that case by itself.
+
+Put a space before the first parenthesis of each scope-like example
+line, then put the migration guidance together in one nonempty
+`BREAKING CHANGE:` note after the examples.
 A later line like `Refs: follow up` can become a separate footer after
 recovery.
 After adopting, recheck PRs that mix code examples and release footers.

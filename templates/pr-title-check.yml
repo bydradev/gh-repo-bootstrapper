@@ -78,7 +78,7 @@ jobs:
           import re
           import sys
           from collections import Counter
-          from itertools import groupby
+          from itertools import accumulate, groupby
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -388,8 +388,16 @@ jobs:
               steps = [text for text, _ in groupby(lines)]
               guidance = " ".join(steps)
               retained = " ".join(filter(None, (selected, fallback)))
-              if guidance in ("", selected, fallback, retained):
+              if guidance in ("", selected, retained):
                   return True
+              if guidance == fallback:
+                  # A preceding copy must keep the authored order. Match
+                  # complete lines without guessing sentence boundaries.
+                  if len(steps) == 1:
+                      return True
+                  return guidance.startswith(selected + " ") and len(selected) + 1 in accumulate(
+                      len(step) + 1 for step in steps
+                  )
               # The selected continuation can itself be a verbatim
               # copy of all the preceding authored lines.
               return steps[-1] == selected == " ".join(steps[:-1])

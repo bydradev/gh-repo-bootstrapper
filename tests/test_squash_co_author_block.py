@@ -550,12 +550,40 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         self.assertPasses("fix: upgrade", body(opening, "Back up the database. Verify the backup."))
         self.assertFails("fix: upgrade", body(opening, "Verify the backup. Back up the database."), reason)
         self.assertFails("fix: upgrade", body("Use API v2", "Use API v20."), reason)
+        self.assertFails("fix: upgrade", body("Use API v2", "Use API v2 only after reboot."), reason)
         self.assertFails("fix: upgrade", body("Use API v2.", "Use API v2.1."), reason)
 
         # A line added by scope recovery is no substitute for authored guidance.
         automatic = "BREAKING CHANGE: oldApi(newApi()).\noldApi(newApi()). Rebuild the index."
         self.assertFails("fix: upgrade", self._override("fix: upgrade", automatic) + "\n\nUser-visible: yes",
                          reason)
+
+    def test_scope_recovery_preserves_consolidated_authored_guidance(self):
+        for opening, earlier, final in (
+            ('The API returns "no results."', "", 'The API returns "no results." Handle the empty list.'),
+            ("The API returns “no results.”", "", "The API returns “no results.” Handle the empty list."),
+            ("Back up the database.", "  Verify the backup.\n", "Back up the database. Verify the backup."),
+            ("Back up the database.", "\n", "Back up the database. Verify the backup."),
+        ):
+            with self.subTest(opening=opening, earlier=earlier):
+                note = f"BREAKING CHANGE: {opening}\n{earlier}  {final}\noldApi(newApi())\n  {final}"
+                self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
+        note = "BREAKING CHANGE: Back up the database.\n\noldApi(newApi())\n  Back up the database. Verify the backup."
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
+        # Seeing both instructions in reverse order cannot preserve their ordering.
+        reordered = (
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n"
+            "  Verify the backup. Back up the database.\noldApi(newApi())\n"
+            "  Verify the backup. Back up the database."
+        )
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", reordered) + "\n\nUser-visible: yes",
+                         "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_empty_note_can_select_whitespace_after_authored_text(self):
+        note = "BREAKING CHANGE:\n  Migrate to v2.\noldApi(newApi())\n  Migrate to v2.\n  \nRefs: follow up"
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
 
     def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
         reason = "replace the breaking-change note with a continuation"

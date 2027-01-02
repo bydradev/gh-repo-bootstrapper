@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=7061f2e73af5f1fc0dbe256c028993942d236b91a2ad0362df554dee850027eb
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=4adb83d786e8a276e0f84481b459ac3a46dff60273119263eae26a72620a9f23
 name: pr-title-check
 
 on:
@@ -428,18 +428,21 @@ jobs:
               if value:
                   # Recovery can reduce the entire first paragraph to
                   # one continuation, even when it repeats authored text.
-                  authored = []
+                  # A hash-form reference adds no opening prose.
+                  guidance = [value] if footer[3] == ":" else []
                   for text, automatic in continuations[:paragraph_size]:
                       if not automatic:
-                          authored.append(text)
-                  prior.extend(authored)
-                  # A hash-form reference adds no prose to the original
-                  # note. For a colon marker, an authored continuation can
-                  # preserve the opening sentence verbatim at its start.
-                  if footer[3] == ":":
-                      sentence = rf"{re.escape(value)}(?<=[.!?])[{JS_SPACE}]"
-                      if selected not in authored or not re.match(sentence, selected):
-                          prior.append(value)
+                          guidance.append(text)
+                  # An authored continuation can retain the first paragraph
+                  # as complete sentences in order, even after an empty line.
+                  remaining = selected if (selected, False) in continuations else ""
+                  for text in dict.fromkeys(guidance):
+                      sentence = text.rstrip("\"'’”»›").endswith((".", "!", "?"))
+                      boundary = rf"{re.escape(text)}(?:[{JS_SPACE}]|$)"
+                      if sentence and re.match(boundary, remaining):
+                          remaining = remaining[len(text):].lstrip(JS_SPACE)
+                      else:
+                          prior.append(text)
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

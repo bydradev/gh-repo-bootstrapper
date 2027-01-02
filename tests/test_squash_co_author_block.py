@@ -818,6 +818,57 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 )
                 self.assertPasses("fix: upgrade", self._override("fix: upgrade", ordered) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_preserves_an_earlier_markers_authored_continuation_order(self):
+        reason = "replace the breaking-change note with a continuation"
+        first = "BREAKING CHANGE:\n  Back up the database."
+        last = "BREAKING CHANGE: Then verify the backup."
+        fallback = "Migration — BREAKING-CHANGE: Back up the database.\n"
+        end = "\nRefs: follow up\noldApi(newApi())"
+        adjacent = self._override("fix: upgrade", fallback + first + "\n" + last + end)
+        self.assertFails("fix: upgrade", adjacent + "\n\nUser-visible: yes", reason)
+        detached = self._override("fix: upgrade", fallback + first + "\n\n" + last + end)
+        self.assertPasses("fix: upgrade", detached + "\n\nUser-visible: yes")
+        ordered = (
+            "Migration — BREAKING-CHANGE: Then verify the backup.\n" + first + "\n" + last +
+            "\n\noldApi(newApi())\n  Back up the database."
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", ordered) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_compares_literal_prose_but_skips_repaired_examples(self):
+        note = (
+            "BREAKING CHANGE: 2 servers must be backed up.\noldApi(newApi())\n"
+            "BREAKING CHANGE notes matter.\nDocs: Record the migration identifier.\n"
+            "BREAKING CHANGE: Verify the backup.\nolderApi(newApi())\n"
+            "  2 servers must be backed up. BREAKING CHANGE notes matter. "
+            "Docs: Record the migration identifier. Verify the backup."
+        )
+        body = self._override("fix: upgrade", note)
+        self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker(self):
+        reason = "replace the breaking-change note with a continuation"
+        note = "BREAKING CHANGE: Use v2.\nBREAKING CHANGE:\n  Back up the database.\nBREAKING CHANGE: Use v2."
+        lost = self._override("fix: upgrade", note + "\nRefs: follow up\noldApi(newApi())")
+        self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
+        kept = self._override(
+            "fix: upgrade", note + "\n\noldApi(newApi())\n  Use v2. Back up the database. Use v2."
+        )
+        self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_inline_guidance_that_matches_a_complete_authored_step(self):
+        reason = "replace the breaking-change note with a continuation"
+        note = (
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n"
+            "oldApi(newApi())\n  Back up the database. Verify the backup."
+        )
+        for inline, retained in (("Verify the backup.", True), ("Verify", False), ("Record the audit output.", False)):
+            with self.subTest(inline=inline):
+                body = self._override("fix: upgrade", f"Docs: BREAKING-CHANGE: {inline}\n{note}")
+                if retained:
+                    self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
+                else:
+                    self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes", reason)
+
     def test_scope_recovery_does_not_move_a_middle_step_into_the_fallback(self):
         reason = "replace the breaking-change note with a continuation"
         steps = "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n  Only then apply the migration.\n"

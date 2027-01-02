@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=99882fdfbd316724e815c8d16bd64d21a9a751f4c767cb2ce71dd532c71462ea
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=998b8dc0299da1e2e04678f5ae92a21a9899c334135ba1173a0818e549a305fb
 name: pr-title-check
 
 on:
@@ -400,6 +400,19 @@ jobs:
               return re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", text)
 
 
+          def authored_paragraph(lines):
+              guidance = []
+              for line in lines:
+                  if REPAIR_SCOPE.match(line):
+                      continue
+                  marker = FOOTER.fullmatch(line)
+                  if marker is not None and line.startswith(MARKERS):
+                      line = hash_prose(marker[4]) if marker[3] == " #" else marker[4]
+                  if text := line.strip(JS_SPACE):
+                      guidance.append(text)
+              return guidance
+
+
           def recovery_overwrites_note(original, repaired):
               # A newly indented line can become a continuation of the
               # selected breaking-change footer. Release Please keeps only
@@ -419,10 +432,9 @@ jobs:
               authored, prior_fallback, fallback = (
                   text.strip(JS_SPACE) for text in (authored, prior_fallback, fallback)
               )
-              if authored == prior_fallback and authored not in ("", fallback, selected):
-                  return True
+              inline_lost = authored == prior_fallback and authored not in ("", fallback, selected)
               if marker is None:
-                  return False
+                  return inline_lost
               footer, effective, footer_continuations = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
               # Only compare guidance affected by recovery. A repaired line
@@ -430,8 +442,9 @@ jobs:
               # of the body, even if none of its own continuations changed.
               first_body = next(index for index, line in enumerate(original[1:], 1) if line)
               if start >= first_body + len(original_body):
-                  return False
-              # A whitespace-only continuation can clear the whole note.
+                  return inline_lost
+              # The version updater reads the raw breaking flag. A later
+              # changelog display note synthesized from "!" cannot restore it.
               blank_note = original_note and bool(footer_continuations) and not selected
               if blank_note and not effective and not fallback:
                   return True
@@ -457,10 +470,7 @@ jobs:
               prior = [] if shared_paragraph else [" ".join(earlier or ())]
               value = footer[4].strip(JS_SPACE)
               if value or blank_note or shared_paragraph:
-                  guidance = []
-                  if shared_paragraph:
-                      _, authored_earlier, _ = body_notes([line for line in before if not REPAIR_SCOPE.match(line)])
-                      guidance.extend(line.strip(JS_SPACE) for line in authored_earlier or () if line.strip(JS_SPACE))
+                  guidance = authored_paragraph(before[note_start:]) if shared_paragraph else []
                   opening = hash_prose(value) if footer[3] == " #" else value
                   if opening:
                       guidance.append(opening)
@@ -469,11 +479,14 @@ jobs:
                           guidance.append(text)
                   if not retains_guidance(guidance, selected, fallback):
                       return True
+                  # Exact duplicate inline text can share an authored step
+                  # only after the ordered paragraph has been verified.
+                  inline_lost = inline_lost and authored not in guidance
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.
                   prior.append(next((text for text, automatic in reversed(continuations) if not automatic), ""))
-              return any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
+              return inline_lost or any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
 
 
           def line_of(source, place, text, offset, number):

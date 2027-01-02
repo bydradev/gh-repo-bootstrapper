@@ -149,10 +149,16 @@ within each line after any squash wrapping. It can use the selected
 continuation and the inline fallback together if they meet at a boundary
 between authored lines.
 
-The comparison follows the original colon-form body note through its first
-truly empty line. It includes authored text under adjacent empty markers,
-prose after hash-form references in that paragraph, and lines that
-recovery moves into an ordinary footer.
+When recovery promotes a marker in the first paragraph of the original
+colon-form body note, the comparison follows that paragraph through its
+first truly empty line. It includes authored text under adjacent empty
+markers, prose after hash-form references in that paragraph, and lines
+that recovery moves into an ordinary footer. A marker in a later
+paragraph keeps its separate continuation checks. When those checks
+compare an earlier note with the retained text, they join the earlier
+lines without removing their continuation indentation. The check can
+reject a recovered note that repeats the opening guidance if intervening
+authored steps disappear or their order is ambiguous.
 
 The dedicated blank-note check requires a pre-recovery body note.
 The displaced-value check also applies to a standalone hash-form
@@ -161,8 +167,8 @@ A standalone empty colon-form marker can be satisfied by its final
 nonblank authored continuation.
 
 Put a space before the first parenthesis of each scope-like example
-line, then put the migration guidance together in one nonempty
-`BREAKING CHANGE:` note after the examples.
+line. Put the complete migration guidance in the opening text of one
+nonempty `BREAKING CHANGE:` note after the examples.
 A later line like `Refs: follow up` can become a separate footer after
 recovery.
 After adopting, recheck PRs that mix code examples and release footers.

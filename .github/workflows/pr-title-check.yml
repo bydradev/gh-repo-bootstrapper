@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=38d3f8922b0cfcb4e6ccde61f626a1175d841fab8b0b7705023a2ff231d1dfd1
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=b02e6068e14c2f210a173097d3725b32ca17503f199c9fddfd78f3a35d3f7e21
 name: pr-title-check
 
 on:
@@ -79,7 +79,7 @@ jobs:
           import re
           import sys
           from collections import Counter
-          from itertools import accumulate, groupby
+          from itertools import accumulate, groupby, takewhile
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -412,7 +412,9 @@ jobs:
                       continue
                   marker = FOOTER.fullmatch(line)
                   if marker is not None and line.startswith(MARKERS):
-                      line = hash_prose(marker[4]) if marker[3] == " #" else marker[4]
+                      line = marker[4].strip(JS_SPACE)
+                      if marker[3] == " #":
+                          line = hash_prose(line)
                   if text := line.strip(JS_SPACE):
                       guidance.append(text)
               return guidance
@@ -445,7 +447,8 @@ jobs:
               # under a later, ordinary footer can also move this marker out
               # of the body, even if none of its own continuations changed.
               first_body = next(index for index, line in enumerate(original[1:], 1) if line)
-              if start >= first_body + len(original_body):
+              body_end = first_body + len(original_body)
+              if start >= body_end:
                   return False
               # The version updater reads the raw breaking flag. A later
               # changelog display note synthesized from "!" cannot restore it.
@@ -489,15 +492,18 @@ jobs:
                   return True
               if not (value or blank_note or shared_paragraph):
                   return False
-              guidance = authored_paragraph(before[note_start:]) if shared_paragraph else []
-              opening = value
-              if footer[3] == " #":
-                  opening = hash_prose(value)
-                  if not footer_continuations:
-                      selected = hash_prose(selected)
-              if opening:
-                  guidance.append(opening)
-              guidance.extend(text for text, automatic in continuations[:paragraph_size] if not automatic)
+              if footer[3] == " #" and not footer_continuations:
+                  selected = hash_prose(selected)
+              if shared_paragraph or (note_start == len(before) and footer[3] == ":"):
+                  # Collect the original first paragraph before ordinary
+                  # footers can move out of it during recovery.
+                  paragraph = takewhile(bool, original[note_start + 1:body_end])
+                  guidance = authored_paragraph(paragraph)
+              else:
+                  # Keep the existing continuation check for a standalone
+                  # hash marker or a later paragraph.
+                  guidance = authored_paragraph((footer.string,))
+                  guidance.extend(text for text, automatic in continuations[:paragraph_size] if not automatic)
               return not retains_guidance(guidance, selected, fallback)
 
 

@@ -114,140 +114,144 @@
 | 338 | and operand 1 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 338 | and operand 2 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 338 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
-| 339 | ifexp condition -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
-| 340 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
-| 342 | return -> pass | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
-| 352 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
-| 362 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_safe_inline_migration_guidance` (companion file) |
-| 362 | and operand 2 -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
-| 362 | if condition -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
-| 363 | return -> pass | Caught by `test_scope_recovery_does_not_drop_inline_migration_guidance` (companion file) |
-| 364 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
-| 365 | return -> pass | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
-| 372 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
-| 373 | return -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
-| 377 | and operand 1 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 377 | and operand 2 -> True | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
-| 377 | and operand 3 -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
-| 377 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 378 | return -> pass | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
-| 389 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 391 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
-| 393 | if condition -> True | Caught by `test_scope_recovery_detects_lost_guidance_across_a_blank_continuation` (companion file) |
-| 394 | break -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
-| 395 | if condition -> True | Caught by `test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion` (companion file) |
-| 400 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 403 | if condition -> True | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
-| 405 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 405 | or operand 1 -> False | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
-| 405 | or operand 2 -> False | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
-| 408 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_selected_or_intentionally_indented_guidance` (companion file) |
-| 408 | and operand 2 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 408 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 412 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 413 | return -> pass | Caught by `test_scope_recovery_checks_authored_guidance_between_repairs` (companion file) |
-| 414 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 414 | or operand 1 -> False | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 414 | or operand 2 -> False | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
-| 414 | or operand 3 -> False | Caught by `test_scope_recovery_preserves_order_across_markers_in_one_paragraph` (companion file) |
-| 415 | return -> pass | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
-| 416 | ifexp condition -> True | Caught by `test_scope_recovery_preserves_an_earlier_markers_authored_continuation_order` (companion file) |
-| 418 | if condition -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
-| 420 | if condition -> True | Caught by `test_scope_recovery_keeps_numbers_in_the_selected_prose` (companion file) |
-| 422 | if condition -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
-| 425 | return -> pass | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
-| 430 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 431 | return -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 433 | return -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 446 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 447 | ifexp condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 448 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 453 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 462 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 467 | and operand 1 -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 467 | and operand 2 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 467 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
-| 467 | if condition -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 467 | or operand 1 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 467 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 470 | if condition -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 470 | or operand 1 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 470 | or operand 2 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 476 | continue -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 480 | if condition -> True | Caught by `test_repair_indents_breaking_marker_lines_only_after_a_parser_error` |
-| 482 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
-| 484 | and operand 1 -> True | Not a rule: the unresolved scope error already fails before a note diagnosis. |
-| 484 | and operand 2 -> True | Equivalent: only the reading without trailers supplies the note warning. |
-| 484 | if condition -> True | Not a rule: the scope error takes precedence, and the trailer-bearing reading does not supply the note warning. |
-| 488 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 489 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 489 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
-| 489 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 496 | if condition -> True | Caught by `test_a_release_as_footer_releases` |
-| 498 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 498 | and operand 2 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 498 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
-| 498 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 507 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 507 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
-| 507 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
-| 507 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 507 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 515 | if condition -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
-| 522 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 522 | or operand 1 -> False | Caught by `test_partial_repair_identifies_the_footer_lost_to_a_remaining_error` |
-| 522 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
-| 524 | if condition -> True | Caught by `test_failed_retry_does_not_hide_a_release_signal_from_the_original_body` |
-| 525 | continue -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
-| 533 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 544 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 559 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 559 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 559 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 563 | ifexp condition -> True | Not a rule: changes the suggested rewrite when the trailers lose a release. Both messages fail the check. |
-| 571 | and operand 1 -> True | Equivalent: Reaching this point with a selected version implies that a valid footer supplied a release reason. |
-| 571 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 571 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 577 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 577 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 577 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
-| 590 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 590 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 590 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 598 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
-| 622 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 624 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 624 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 624 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 629 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
-| 633 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
-| 636 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 646 | ifexp condition -> True | Caught by `test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking` (added) |
-| 647 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 655 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 658 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
-| 659 | and operand 1 -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
-| 659 | and operand 2 -> True | Caught by `test_a_retained_release_as_controls_the_version_when_a_feat_drops` (companion file) |
-| 659 | ifexp condition -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
-| 665 | if condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
-| 668 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
-| 668 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
-| 673 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
-| 678 | ifexp condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` |
-| 700 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 702 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 704 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 340 | if condition -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
+| 342 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
+| 344 | return -> pass | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
+| 354 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 364 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_safe_inline_migration_guidance` (companion file) |
+| 364 | and operand 2 -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
+| 364 | if condition -> True | Caught by `test_a_repaired_body_line_preserves_the_title_and_extra_entries` |
+| 365 | return -> pass | Caught by `test_scope_recovery_does_not_drop_inline_migration_guidance` (companion file) |
+| 366 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
+| 367 | return -> pass | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 375 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_in_a_breaking_change_note` |
+| 376 | return -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
+| 380 | and operand 1 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 380 | and operand 2 -> True | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
+| 380 | and operand 3 -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
+| 380 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 381 | return -> pass | Caught by `test_scope_recovery_distinguishes_breaking_status_from_blank_note_text` (companion file) |
+| 392 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 394 | if condition -> True | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
+| 396 | if condition -> True | Caught by `test_scope_recovery_detects_lost_guidance_across_a_blank_continuation` (companion file) |
+| 397 | break -> pass | Caught by `test_scope_recovery_keeps_safe_breaking_notes` (companion file) |
+| 398 | if condition -> True | Caught by `test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion` (companion file) |
+| 403 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 406 | if condition -> True | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
+| 408 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 408 | or operand 1 -> False | Caught by `test_trailers_can_expose_a_details_tag_after_a_squash_rewrap` |
+| 408 | or operand 2 -> False | Caught by `test_scope_recovery_does_not_move_a_middle_step_into_the_fallback` (companion file) |
+| 411 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_selected_or_intentionally_indented_guidance` (companion file) |
+| 411 | and operand 2 -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 411 | if condition -> True | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 415 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 416 | return -> pass | Caught by `test_scope_recovery_checks_authored_guidance_between_repairs` (companion file) |
+| 417 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 417 | or operand 1 -> False | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 417 | or operand 2 -> False | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
+| 417 | or operand 3 -> False | Caught by `test_scope_recovery_preserves_order_across_markers_in_one_paragraph` (companion file) |
+| 418 | return -> pass | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
+| 419 | and operand 1 -> True | Caught by `test_scope_recovery_keeps_numbers_in_the_selected_prose` (companion file) |
+| 419 | and operand 2 -> True | Caught by `test_scope_recovery_keeps_numbers_in_the_selected_prose` (companion file) |
+| 419 | if condition -> True | Caught by `test_scope_recovery_keeps_numbers_in_the_selected_prose` (companion file) |
+| 421 | and operand 1 -> True | Caught by `test_scope_recovery_preserves_order_across_markers_in_one_paragraph` (companion file) |
+| 421 | and operand 2 -> True | Caught by `test_scope_recovery_keeps_the_original_hash_footer_value` (companion file) |
+| 421 | if condition -> True | Caught by `test_scope_recovery_keeps_the_original_hash_footer_value` (companion file) |
+| 421 | or operand 1 -> False | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
+| 421 | or operand 2 -> False | Caught by `test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph` (companion file) |
+| 431 | return -> pass | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
+| 436 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 437 | return -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 439 | return -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 452 | ifexp condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 453 | ifexp condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 454 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 459 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 468 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 473 | and operand 1 -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 473 | and operand 2 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 473 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 473 | if condition -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 473 | or operand 1 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 473 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 476 | if condition -> True | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 476 | or operand 1 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 476 | or operand 2 -> False | Caught by `test_an_entry_scope_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 482 | continue -> pass | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 486 | if condition -> True | Caught by `test_repair_indents_breaking_marker_lines_only_after_a_parser_error` |
+| 488 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
+| 490 | and operand 1 -> True | Not a rule: the unresolved scope error already fails before a note diagnosis. |
+| 490 | and operand 2 -> True | Equivalent: only the reading without trailers supplies the note warning. |
+| 490 | if condition -> True | Not a rule: the scope error takes precedence, and the trailer-bearing reading does not supply the note warning. |
+| 494 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 495 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 495 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 495 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 502 | if condition -> True | Caught by `test_a_release_as_footer_releases` |
+| 504 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 504 | and operand 2 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 504 | and operand 3 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 504 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 513 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 513 | and operand 1 -> True | Caught by `test_a_details_tag_the_changelog_keeps_as_html_fails` |
+| 513 | and operand 2 -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 513 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 513 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 521 | if condition -> True | Not a rule: controls which of two errors is reported. Both fail the check. |
+| 528 | if condition -> True | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 528 | or operand 1 -> False | Caught by `test_partial_repair_identifies_the_footer_lost_to_a_remaining_error` |
+| 528 | or operand 2 -> False | Caught by `test_a_dropped_footer_still_counts_when_its_whole_message_cannot_parse` |
+| 530 | if condition -> True | Caught by `test_failed_retry_does_not_hide_a_release_signal_from_the_original_body` |
+| 531 | continue -> pass | Caught by `test_a_line_release_please_cannot_parse_fails_when_it_drops_a_change` |
+| 539 | return -> pass | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 550 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 565 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 565 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 565 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 569 | ifexp condition -> True | Not a rule: changes the suggested rewrite when the trailers lose a release. Both messages fail the check. |
+| 577 | and operand 1 -> True | Equivalent: Reaching this point with a selected version implies that a valid footer supplied a release reason. |
+| 577 | and operand 2 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 577 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 583 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 583 | and operand 2 -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 583 | if condition -> True | Caught by `test_a_bare_marker_under_a_bang_title_is_breaking_only_after_the_block` |
+| 596 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 596 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 596 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 604 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
+| 628 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 630 | and operand 1 -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 630 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 630 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 635 | ifexp condition -> True | Caught by `test_a_retained_release_as_keeps_the_version_when_breaking_status_changes` (companion file) |
+| 639 | ifexp condition -> True | Caught by `test_the_dropped_entry_message_fits_the_entry` (companion file) |
+| 642 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 652 | ifexp condition -> True | Caught by `test_a_wrapped_entry_of_an_unreleased_type_is_named_breaking` (added) |
+| 653 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 661 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 664 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 665 | and operand 1 -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 665 | and operand 2 -> True | Caught by `test_a_retained_release_as_controls_the_version_when_a_feat_drops` (companion file) |
+| 665 | ifexp condition -> True | Caught by `test_a_retained_mixed_case_feat_keeps_the_version_bump` (companion file) |
+| 671 | if condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` (added) |
+| 674 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 674 | ifexp condition -> True | Not a rule: changes singular or plural wording in an error message. |
+| 679 | ifexp condition -> True | Caught by `test_an_entry_only_a_trailing_footer_gives_fails_either_answer` (companion file) |
+| 684 | ifexp condition -> True | Caught by `test_a_lost_entry_of_a_released_type_is_listed` |
 | 706 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 711 | and operand 1 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
-| 711 | and operand 2 -> True | Caught by `test_an_unparsable_title_passes_when_the_body_releases` |
-| 711 | and operand 3 -> True | Caught by `test_an_answer_that_disagrees_with_the_title_type_fails` |
-| 711 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 717 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 717 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 708 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 710 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 712 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 717 | and operand 1 -> True | Caught by `test_a_title_release_please_cannot_parse_releases_nothing` |
+| 717 | and operand 2 -> True | Caught by `test_an_unparsable_title_passes_when_the_body_releases` |
+| 717 | and operand 3 -> True | Caught by `test_an_answer_that_disagrees_with_the_title_type_fails` |
 | 717 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
-| 724 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 724 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
-| 724 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 723 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 723 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 723 | if condition -> True | Caught by `test_a_bang_with_no_subject_is_not_a_breaking_change` |
+| 730 | and operand 1 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 730 | and operand 2 -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
+| 730 | if condition -> True | Caught by `test_a_breaking_change_releases_whatever_its_type` |
 
 ### `templates/test-python.yml`
 

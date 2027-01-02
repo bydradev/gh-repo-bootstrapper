@@ -30,8 +30,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         return f"BEGIN_COMMIT_OVERRIDE\n{title}\n\n{body}\nEND_COMMIT_OVERRIDE"
 
     def assertAmbiguousRecovery(self, body):
-        # Keep cases the original check rejected, even if a literal copy
-        # now appears to retain every word. The spaced form avoids recovery.
+        # Check the malformed input and the spaced form that avoids recovery.
         self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
         self.assertPasses("fix: upgrade", body.replace("oldApi(", "oldApi (").replace("olderApi(", "olderApi ("))
 
@@ -468,8 +467,11 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     self.assertFails("fix: upgrade", body(retained + repeated + "f(g(x))"), reason)
                     detached = repeated.replace("\n  Use v2.\n", "\n\n  Use v2.\n")
                     self.assertPasses("fix: upgrade", body(retained + detached + "f(g(x))"))
-                    same = f"{marker}: Restart the service.\n"
-                    self.assertPasses("fix: upgrade", body(same + rest + "f(g(x))"))
+                    same = f"{marker}: Restart the service.\n" + rest
+                    self.assertFails("fix: upgrade", body(same + "f(g(x))"), reason)
+                    self.assertPasses("fix: upgrade", body(same + "f (g(x))"))
+                    detached_footer = same.replace(f"\n{following}\n", f"\n\n{following}\n")
+                    self.assertPasses("fix: upgrade", body(detached_footer + "f(g(x))"))
                     fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
                     self.assertFails("fix: upgrade", body(fallback + opener + rest + "f(g(x))"), reason)
                     fallback = "Migration — BREAKING-CHANGE: Restart the service.\n"
@@ -806,8 +808,10 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
     def test_scope_recovery_keeps_numbers_in_the_selected_prose(self):
         guidance = "2 servers must be backed up."
         prefix = f"Docs: BREAKING-CHANGE: {guidance}\n"
+        attached = f"BREAKING CHANGE: {guidance}\nRefs: follow up\noldApi(newApi())"
+        self.assertAmbiguousRecovery(self._override("fix: upgrade", prefix + attached) + "\n\nUser-visible: yes")
         for note in (
-            f"BREAKING CHANGE: {guidance}\nRefs: follow up\noldApi(newApi())",
+            attached.replace("\nRefs:", "\n\nRefs:"),
             f"BREAKING CHANGE #12\n  {guidance}\noldApi(newApi())\n  {guidance}",
         ):
             with self.subTest(note=note):
@@ -830,6 +834,15 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     "\n\noldApi(newApi())\n  Back up the database."
                 )
                 self.assertPasses("fix: upgrade", self._override("fix: upgrade", ordered) + "\n\nUser-visible: yes")
+
+        # The inline fallback keeps the earlier note, including its indent,
+        # while the detached marker keeps a different instruction.
+        separate = (
+            "Migration — BREAKING-CHANGE: Back up the database.   Verify the backup.\n"
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n\n"
+            "BREAKING CHANGE: Upgrade client configuration.\nRefs: follow up\noldApi(newApi())"
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", separate) + "\n\nUser-visible: yes")
 
     def test_scope_recovery_preserves_an_earlier_markers_authored_continuation_order(self):
         reason = "replace the breaking-change note with a continuation"
@@ -948,7 +961,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             ),
             (
                 "BREAKING CHANGE: servers must be backed up.\nBREAKING CHANGE:\n"
-                f"BREAKING CHANGE: {numeric}\nBREAKING CHANGE: servers must be backed up." + suffix,
+                f"BREAKING CHANGE: {numeric}\nBREAKING CHANGE: servers must be backed up.\n" + suffix,
                 numeric,
             ),
             (
@@ -970,6 +983,40 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             "olderApi(newApi())\n  Verify the backup."
         )
         self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_checks_ordinary_footers_in_the_original_paragraph(self):
+        opening = "BREAKING CHANGE: Back up the database."
+        two_repairs = (
+            opening + "\n  Verify the backup.\n  Back up the database. Verify the backup.\n"
+            "oldApi(newApi())\n  Back up the database. Verify the backup."
+        )
+        for note, footer in (
+            (opening, "Docs: Record the migration identifier.\noldApi(newApi())"),
+            (two_repairs, "Refs: follow up\n  Apply the migration.\nolderApi(newApi())"),
+        ):
+            with self.subTest(footer=footer):
+                attached = self._override("fix: upgrade", f"{note}\n{footer}") + "\n\nUser-visible: yes"
+                self.assertAmbiguousRecovery(attached)
+                detached = self._override("fix: upgrade", f"{note}\n\n{footer}") + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", detached)
+
+        empty = (
+            "Migration — BREAKING-CHANGE: Keep the guidance.\nBREAKING CHANGE:\n\n"
+            "Refs: follow up\n  Example output.\noldApi(newApi())"
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", empty) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_trims_an_earlier_hash_reference_in_the_paragraph(self):
+        guidance = "Back up the database."
+        for space in ("", "\u2003"):
+            with self.subTest(space=space):
+                message = (
+                    f"BREAKING CHANGE: {guidance}\nBREAKING CHANGE:\n"
+                    f"BREAKING CHANGE #{space}12 {guidance}\nBREAKING CHANGE: {guidance}\n"
+                    "\nRefs: follow up\noldApi(newApi())"
+                )
+                body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", body)
 
     def test_scope_recovery_keeps_all_occurrences_of_a_compound_suffix(self):
         reason = "replace the breaking-change note with a continuation"
@@ -1124,6 +1171,10 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
 
     def test_scope_recovery_keeps_safe_breaking_notes(self):
         note = "BREAKING CHANGE: keep the migration guidance"
+        attached = f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))"
+        reason = "replace the breaking-change note with a continuation"
+        self.assertFails("fix: x", f"User-visible: yes\n\n{attached}", reason)
+        self.assertPasses("fix: x", "User-visible: yes\n\n" + attached.replace("f(", "f (", 1))
         for body in (
             f"{note}\n f(g(x))",
             f"{note}\nf (g(x))",
@@ -1131,7 +1182,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             f"f(g(x))\n\n{note}",
             "BREAKING CHANGE:\nf(g(x))",
             "BREAKING CHANGE: f(g(x))\nf(g(x))",
-            f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))",
+            f"{note}\n\nRefs: follow up\n  Unrelated\nf(g(x))",
             f"{note}\nf(g(x))\nBREAKING CHANGE: use the new API",
             self._override("fix: x", f"f(g(x))\n\n{note}"),
             f"BEGIN_NESTED_COMMIT\nfix: x\n\n{note}\n f(g(x))\nEND_NESTED_COMMIT",

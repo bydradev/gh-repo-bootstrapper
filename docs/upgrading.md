@@ -149,13 +149,16 @@ within each line after any squash wrapping. It can use the selected
 continuation and the inline fallback together if they meet at a boundary
 between authored lines.
 
-The shared comparison starts at the first colon-form marker and ends
-at a true blank line. It includes authored text under adjacent empty
-markers and prose after a hash-form reference in that paragraph or in
-the selected hash-form footer. Blank-replacement checks require a
-pre-recovery body note, which a standalone empty hash-form marker does
-not supply. A standalone empty colon-form marker can be satisfied by
-its final nonblank authored continuation.
+The comparison follows the original colon-form body note through its first
+truly empty line. It includes authored text under adjacent empty markers,
+prose after hash-form references in that paragraph, and lines that
+recovery moves into an ordinary footer.
+
+The dedicated blank-note check requires a pre-recovery body note.
+The displaced-value check also applies to a standalone hash-form
+footer with a nonempty value, including a numeric reference.
+A standalone empty colon-form marker can be satisfied by its final
+nonblank authored continuation.
 
 Put a space before the first parenthesis of each scope-like example
 line, then put the migration guidance together in one nonempty

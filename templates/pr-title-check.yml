@@ -78,7 +78,7 @@ jobs:
           import re
           import sys
           from collections import Counter
-          from unicodedata import category
+          from unicodedata import category, name as unicode_name
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -387,48 +387,45 @@ jobs:
               # writing conventions. Only examine marks at the end.
               for char in reversed(text):
                   if char != " " and char not in "\"'" and category(char) not in ("Pi", "Pf"):
-                      return char in (".", "!", "?")
+                      return unicode_name(char, "").endswith(("FULL STOP", "EXCLAMATION MARK", "QUESTION MARK"))
               return False
 
 
-          def retains_guidance(groups, selected, fallback, selected_authored):
-              # First match the retained prose verbatim, treating JS
-              # whitespace as a space. The two retained pieces have
-              # independent cursors, as an exact fallback already does.
-              remaining = [selected if selected_authored else "", fallback]
-              selected_copy = selected
-              previous = ""
-              for group in groups:
-                  index = 0
-                  while index < len(group):
-                      text = group[index]
-                      index += 1
-                      # Adjacent restatements can share a retained copy.
-                      prefix = previous.removesuffix(" " + text)
-                      if text == previous or (prefix != previous and ends_sentence(prefix) and ends_sentence(text)):
-                          continue
-                      for channel, note in enumerate(remaining):
-                          step, end = text, index
-                          # Join consecutive authored fragments only when
-                          # the combined words match a retained note.
-                          while not ends_sentence(step) and note.startswith(step + " ") and end < len(group):
-                              step += " " + group[end]
-                              end += 1
-                          if note == step or (ends_sentence(step) and note.startswith(step + " ")):
-                              remaining[channel] = note[len(step):].lstrip(" ")
-                              index, previous = end, step
-                              if step == selected:
-                                  selected_copy = ""
-                              break
-                      else:
-                          # An exact authored restatement of the full
-                          # selected note can be retained without reusing
-                          # the selected cursor for a subsequent step.
-                          if text != selected_copy:
-                              return False
-                          selected_copy = remaining[0] = ""
-                          previous = text
-              return True
+          def complete_prefix(text, note):
+              return text == note or (ends_sentence(text) and note.startswith(text + " "))
+
+
+          def retains_guidance(lines, selected, fallback, selected_authored):
+              # Compare complete literal sequences, never match each
+              # phrase independently in whichever note contains it.
+              steps = lines[:1]
+              for text in lines[1:]:
+                  previous = steps[-1]
+                  prefix = previous.removesuffix(" " + text)
+                  if prefix != previous and ends_sentence(prefix) and ends_sentence(text):
+                      continue
+                  if text == selected and text == " ".join(steps):
+                      continue
+                  if complete_prefix(previous, text):
+                      steps[-1] = text
+                  else:
+                      steps.append(text)
+
+              guidance = " ".join(steps)
+              if not guidance or complete_prefix(guidance, fallback):
+                  return True
+              # The fallback is appended after the selected note.
+              retained = " ".join(filter(None, (selected, fallback)))
+              if guidance in (selected, retained) or (selected_authored and complete_prefix(guidance, retained)):
+                  return True
+              # Preserve a separately retained exact step without
+              # counting the same fallback against multiple occurrences.
+              separate = [index for index, step in enumerate(steps) if complete_prefix(step, fallback)]
+              if len(separate) != 1:
+                  return False
+              del steps[separate[0]]
+              guidance = " ".join(steps)
+              return guidance == selected or (selected_authored and complete_prefix(guidance, selected))
 
 
           def recovery_overwrites_note(original, repaired):
@@ -480,14 +477,13 @@ jobs:
               if value:
                   # Recovery can reduce the entire first paragraph to
                   # one continuation, even when it repeats authored text.
-                  groups = [[WRAP_SPACE.sub(" ", value)] if footer[3] == ":" else []]
+                  opening = value if footer[3] == ":" else re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", value)
+                  guidance = [WRAP_SPACE.sub(" ", opening)] if opening else []
                   for text, automatic in continuations[:paragraph_size]:
-                      if automatic:
-                          groups.append([])
-                      else:
-                          groups[-1].append(WRAP_SPACE.sub(" ", text))
+                      if not automatic:
+                          guidance.append(WRAP_SPACE.sub(" ", text))
                   if not retains_guidance(
-                      groups, WRAP_SPACE.sub(" ", selected), WRAP_SPACE.sub(" ", fallback),
+                      guidance, WRAP_SPACE.sub(" ", selected), WRAP_SPACE.sub(" ", fallback),
                       (selected, False) in continuations,
                   ):
                       return True

@@ -147,13 +147,16 @@ and all authored continuations in the first paragraph of a populated
 note. A repeated continuation can survive while other guidance disappears,
 even if recovery happens under a later footer or after an empty line.
 A hash-form marker's reference number carries no prose. The check
-still protects its authored continuations. A selected authored
-continuation or surviving inline note can retain complete steps
-verbatim in order. The comparison normalizes whitespace and can join
-parts of a step across successive authored lines. It keeps repeated
-steps when other instructions separate them. The selected
-continuation can come from a later paragraph. A whitespace-only
-continuation can also clear the breaking-change signal altogether.
+protects any text after that number, as well as the authored
+continuations. To allow consolidation, the check compares the
+first paragraph's normalized text in order with the selected note,
+the inline fallback, or both in changelog order. One distinct standalone
+step can survive in the fallback. Adjacent restatements can share a
+retained copy, while an instruction repeated after another step must
+remain in the sequence. Ambiguous rearrangements and combinations that
+need individual phrases reassigned between notes still fail.
+A whitespace-only continuation can also clear the breaking-change
+signal altogether.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty
 `BREAKING CHANGE:` note after the examples. Keep guidance in that note.

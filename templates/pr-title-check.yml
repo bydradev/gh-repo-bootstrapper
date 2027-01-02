@@ -451,7 +451,7 @@ jobs:
                   return False
               # The version updater reads the raw breaking flag. A later
               # changelog display note synthesized from "!" cannot restore it.
-              original_bang = bool(header[2] and header[3].strip(JS_SPACE))
+              original_bang = bool(header[2] and header[3].lstrip(PARSER_SPACE))
               if (original_note or original_bang) and not effective and not fallback:
                   return True
               blank_note = original_note and bool(footer_continuations) and not selected

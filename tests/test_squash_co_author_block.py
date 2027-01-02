@@ -1160,7 +1160,12 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
     def test_scope_recovery_distinguishes_inline_whitespace_from_raw_footer_text(self):
         title = "fix: upgrade"
         reason = "replace the breaking-change note with a continuation"
-        for inline, footer, retained in (("\ufeff", "", False), ("\u0085", "", True), ("\ufeff", "\u2003", True)):
+        for inline, footer, retained in (
+            ("\ufeff", "", False),
+            ("\u0085", "", True),
+            ("\ufeff", "\u2003", True),
+            ("\ufeff\nRetain the migration guidance.", "", True),
+        ):
             with self.subTest(inline=inline, footer=footer):
                 note = f"Migration — BREAKING-CHANGE: {inline}\nBREAKING CHANGE:\nf(g(x))\n  {footer}\nRefs: follow up"
                 body = self._override(title, note) + "\n\nUser-visible: yes"
@@ -1180,6 +1185,23 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         note = f"{marker} #\nDocs: keep an ordinary footer\nf(g(x))"
                         body = f"{begin}\n{title}\n\n{note}\n{end}\n\nUser-visible: yes"
                         if "!" in title:
+                            self.assertFails(title, body, reason)
+                        else:
+                            self.assertPasses(title, body)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_uses_the_raw_bang_subject_for_the_breaking_flag(self):
+        title = "fix: upgrade"
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                               ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                for subject, breaking in ((" ", False), ("\t", False), ("\ufeff", False),
+                                          ("\u2003", True), ("\u2028", True)):
+                    with self.subTest(marker=marker, begin=begin, subject=subject):
+                        note = f"{marker} #\nDocs: keep an ordinary footer\nf(g(x))"
+                        body = f"{begin}\nfix!: {subject}\n\n{note}\n{end}\n\nUser-visible: yes"
+                        if breaking:
                             self.assertFails(title, body, reason)
                         else:
                             self.assertPasses(title, body)

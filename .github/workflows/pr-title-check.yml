@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=2cce593ba1954d9df29355088388cf79c7c07c2aaf5158bae063e62c53c39f3a
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=3c1486b012dda8928fef1d3fe556b82650568cf0297fe8b466edf97f29826927
 name: pr-title-check
 
 on:
@@ -452,7 +452,7 @@ jobs:
                   return False
               # The version updater reads the raw breaking flag. A later
               # changelog display note synthesized from "!" cannot restore it.
-              original_bang = bool(header[2] and header[3].strip(JS_SPACE))
+              original_bang = bool(header[2] and header[3].lstrip(PARSER_SPACE))
               if (original_note or original_bang) and not effective and not fallback:
                   return True
               blank_note = original_note and bool(footer_continuations) and not selected

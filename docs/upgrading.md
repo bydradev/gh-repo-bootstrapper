@@ -139,17 +139,36 @@ footer's continuation as part of a separate entry, it strips
 its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
-would drop a breaking-change note or replace it with a newly indented code
-example, the check flags it in the squash message, an override or a nested
-commit. When recovery moves a body note into the footers, the check
-flags lost inline `BREAKING-CHANGE:` guidance, opening text or authored
-continuations. A repair under a later footer can leave only the last
-line of a populated note, so the check looks for lost guidance in the
-note's first paragraph. A repaired continuation can replace earlier
-authored guidance even across a whitespace-only line.
-Put a space before the first parenthesis of each
-scope-like example line, then put the migration guidance in one nonempty
-`BREAKING CHANGE:` note after the examples. Keep guidance in that note.
+drops or replaces a breaking-change note, the check can flag it in the
+squash message, a commit override or a nested commit. The check still
+rejects replaced migration guidance and lost inline `BREAKING-CHANGE:`
+text. It also compares the first paragraph of a populated note with the
+surviving text in changelog order. Consecutive identical lines count as
+one. The comparison joins lines with one space and preserves spaces
+within each line after any squash wrapping. It can use the selected
+continuation and the inline fallback together if they meet at a boundary
+between authored lines.
+
+When recovery promotes a marker in the first paragraph of the original
+colon-form body note, the comparison follows that paragraph through its
+first truly empty line. It includes authored text under adjacent empty
+markers, prose after hash-form references in that paragraph, and lines
+that recovery moves into an ordinary footer. A marker in a later
+paragraph keeps its separate continuation checks. When those checks
+compare an earlier note with the retained text, they join the earlier
+lines without removing their continuation indentation. The check can
+reject a recovered note that repeats the opening guidance if intervening
+authored steps disappear or their order is ambiguous.
+
+The dedicated blank-note check requires a pre-recovery body note.
+The displaced-value check also applies to a standalone hash-form
+footer with a nonempty value, including a numeric reference.
+A standalone empty colon-form marker can be satisfied by its final
+nonblank authored continuation.
+
+Put a space before the first parenthesis of each scope-like example
+line. Put the complete migration guidance in the opening text of one
+nonempty `BREAKING CHANGE:` note after the examples.
 A later line like `Refs: follow up` can become a separate footer after
 recovery.
 After adopting, recheck PRs that mix code examples and release footers.

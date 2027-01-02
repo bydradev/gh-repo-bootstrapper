@@ -78,6 +78,7 @@ jobs:
           import re
           import sys
           from collections import Counter
+          from itertools import accumulate, groupby, takewhile
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -381,6 +382,43 @@ jobs:
               )], dropped
 
 
+          def retains_guidance(lines, selected, fallback):
+              # Collapse only consecutive copies of the same authored
+              # line. Compare the retained text in changelog order.
+              steps = [text for text, _ in groupby(lines)]
+              guidance = " ".join(steps)
+              retained = " ".join(filter(None, (selected, fallback)))
+              if guidance in ("", selected):
+                  return True
+              boundaries = set(accumulate(len(step) + 1 for step in steps))
+              if guidance == retained:
+                  return not selected or len(selected) + 1 in boundaries
+              if len(steps) == 1 and guidance == fallback:
+                  return True
+              # The selected continuation can itself be a verbatim
+              # copy of all the preceding authored lines.
+              return steps[-1] == selected == " ".join(steps[:-1])
+
+
+          def hash_prose(text):
+              return re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", text)
+
+
+          def authored_paragraph(lines):
+              guidance = []
+              for line in lines:
+                  if REPAIR_SCOPE.match(line):
+                      continue
+                  marker = FOOTER.fullmatch(line)
+                  if marker is not None and line.startswith(MARKERS):
+                      line = marker[4].strip(JS_SPACE)
+                      if marker[3] == " #":
+                          line = hash_prose(line)
+                  if text := line.strip(JS_SPACE):
+                      guidance.append(text)
+              return guidance
+
+
           def recovery_overwrites_note(original, repaired):
               # A newly indented line can become a continuation of the
               # selected breaking-change footer. Release Please keeps only
@@ -390,7 +428,7 @@ jobs:
               _, kept, fallback = body_notes(body)
               selected = (marker[1] if marker is not None else " ".join(kept or ())).strip(JS_SPACE)
               original_body, _ = parse(original)
-              _, _, prior_fallback = body_notes(original_body)
+              original_note, _, prior_fallback = body_notes(original_body)
               # A footer-like line can carry inline BREAKING-CHANGE guidance
               # while it is in the body and lose it when recovery makes it a
               # footer. Exclude text supplied only by the malformed line.
@@ -402,15 +440,28 @@ jobs:
                   return True
               if marker is None:
                   return False
-              footer, _, _ = marker
+              footer, effective, footer_continuations = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
               # Only compare guidance affected by recovery. A repaired line
               # under a later, ordinary footer can also move this marker out
               # of the body, even if none of its own continuations changed.
               first_body = next(index for index, line in enumerate(original[1:], 1) if line)
-              if start >= first_body + len(original_body):
+              body_end = first_body + len(original_body)
+              if start >= body_end:
                   return False
-              _, earlier, _ = body_notes(original[1:start])
+              # The version updater reads the raw breaking flag. A later
+              # changelog display note synthesized from "!" cannot restore it.
+              blank_note = original_note and bool(footer_continuations) and not selected
+              if blank_note and not effective and not fallback:
+                  return True
+              before = original[1:start]
+              _, earlier, _ = body_notes(before)
+              # Adjacent markers share the first authored paragraph,
+              # even when the selected marker's opening value is empty.
+              colon_markers = tuple(prefix + ":" for prefix in MARKERS)
+              note_start = next((index for index, line in enumerate(before) if line.startswith(colon_markers)),
+                                len(before))
+              shared_paragraph = note_start < len(before) and "" not in before[note_start:]
               continuations, paragraph_size = [], None
               for raw, line in zip(original[start + 1:], repaired[start + 1:]):
                   if line.startswith(INDENT):
@@ -423,23 +474,36 @@ jobs:
                       # Only an empty line ends the body note's paragraph.
                       paragraph_size = len(continuations)
               prior = [" ".join(earlier or ())]
-              opening = footer[4].strip(JS_SPACE)
-              if opening:
-                  # A repair after the first paragraph can still displace
-                  # guidance from it. Ignore authored text outside that
-                  # paragraph when tracking what each repair displaces.
-                  previous, displaced = opening, []
+              value = footer[4].strip(JS_SPACE)
+              if value:
+                  previous, displaced = value, []
                   for index, (text, automatic) in enumerate(continuations):
                       if automatic:
                           displaced.append(previous)
                       elif paragraph_size is None or index < paragraph_size:
                           previous = text
-                  prior.extend(displaced or [opening] + [text for text, _ in continuations[:paragraph_size]])
+                  prior.extend(displaced or [value] + [text for text, _ in continuations[:paragraph_size]])
               elif continuations and continuations[-1][1]:
-                  # An empty marker has no opening note to protect. Check
-                  # the last authored text when a repair supplants it.
                   prior.append(next((text for text, automatic in reversed(continuations) if not automatic), ""))
-              return any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior)
+              # The paragraph check may detect additional loss. Keep
+              # the existing checks for displaced values and inline notes.
+              if any(text.strip(JS_SPACE) not in ("", fallback, selected) for text in prior):
+                  return True
+              if not (value or blank_note or shared_paragraph):
+                  return False
+              if footer[3] == " #" and not footer_continuations:
+                  selected = hash_prose(selected)
+              if shared_paragraph or (note_start == len(before) and footer[3] == ":"):
+                  # Collect the original first paragraph before ordinary
+                  # footers can move out of it during recovery.
+                  paragraph = takewhile(bool, original[note_start + 1:body_end])
+                  guidance = authored_paragraph(paragraph)
+              else:
+                  # Keep the existing continuation check for a standalone
+                  # hash marker or a later paragraph.
+                  guidance = authored_paragraph((footer.string,))
+                  guidance.extend(text for text, automatic in continuations[:paragraph_size] if not automatic)
+              return not retains_guidance(guidance, selected, fallback)
 
 
           def line_of(source, place, text, offset, number):

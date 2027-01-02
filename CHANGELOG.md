@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.8](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.7...v0.31.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* preserve migration guidance when a continuation repeats ([8ed2be8](https://github.com/bydradev/gh-repo-bootstrapper/commit/8ed2be8c85a1a745e5281951a3e74ab04109c74e))
+
 ## [0.31.7](https://github.com/bydradev/gh-repo-bootstrapper/compare/v0.31.6...v0.31.7) (2026-12-29)
 
 

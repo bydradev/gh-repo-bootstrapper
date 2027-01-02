@@ -145,12 +145,11 @@ in the [development environment](docs/development.md#run-the-checks).
 
 ### Template-owned workflows
 
-`--adopt` keeps each repository's own action pins in the template-owned
-workflows (`pr-title-check.yml`, `release-please-*.yml`, `baseline-review.yml`),
-so a pin bumped here reaches repositories through their Dependabot, not adopt.
-A template change that needs a newer action version must keep working on the
-older one, or its PR must say that repositories merge the Dependabot bump
-before adopting, so the release notes carry it.
+`--adopt` preserves downstream action pins in workflows generated from
+`pr-title-check.yml`, `release-please-*.yml` and `baseline-review.yml`.
+Support older pins. If a newer action is required, include the prerequisite
+in the PR for the release notes. Adopters must merge the Dependabot update
+before adopting that change.
 
 ### Code review rules
 
@@ -220,6 +219,5 @@ and add `needs-triage` yourself. Apply these mappings in kit skills.
 
 ### Kit workflows in validation
 
-`validate_templates.py` skips the kit's workflows that its `KIT_WORKFLOWS`
-names, except for pinned actions: a kit update that adds a workflow adds it
-there in the same change.
+Add new kit workflows to `KIT_WORKFLOWS` in `validate_templates.py` in the
+same PR. Only action-pin checks apply to listed workflows installed by the kit.

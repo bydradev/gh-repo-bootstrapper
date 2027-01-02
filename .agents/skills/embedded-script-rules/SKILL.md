@@ -75,7 +75,9 @@ macOS ships.
 
 ## In short
 
-- **Title check, 239 rules:** 222 are caught by a test. The 17 left:
+- **Title check, 246 rules:** 222 are caught by a test. The 24 left:
+  - 7 Untested: the existing note checks cover the cases in the suite before
+    the added comparison can distinguish the mutation.
   - 6 Equivalent: switching the rule off changes nothing the code can do.
   - 4 Not a rule: only a message's wording changes.
   - 7 Not a rule: only which of two errors is reported changes; both fail.

@@ -29,6 +29,12 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
     def _override(self, title, body):
         return f"BEGIN_COMMIT_OVERRIDE\n{title}\n\n{body}\nEND_COMMIT_OVERRIDE"
 
+    def assertAmbiguousRecovery(self, body):
+        # Keep cases the original check rejected, even if a literal copy
+        # now appears to retain every word. The spaced form avoids recovery.
+        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+        self.assertPasses("fix: upgrade", body.replace("oldApi(", "oldApi (").replace("olderApi(", "olderApi ("))
+
     def test_a_release_only_a_trailing_footer_makes_fails_either_answer(self):
         for body, reason in (
             ("Release-As: 1.0.0", "the body has a Release-As footer"),
@@ -703,10 +709,14 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(blank=blank):
                 note = f"BREAKING CHANGE #12\noldApi(newApi())\n{blank}\nRefs: follow up"
                 body = self._override("docs: update", note)
-                self.assertPasses("docs: update", body + f"\n\nUser-visible: {answer}")
-                wrong = "yes" if answer == "no" else "no"
-                reason = "will not release this change" if answer == "no" else "has a breaking-change note"
-                self.assertFails("docs: update", body + f"\n\nUser-visible: {wrong}", reason)
+                reason = "replace the breaking-change note with a continuation"
+                for response in ("yes", "no"):
+                    self.assertFails("docs: update", body + f"\n\nUser-visible: {response}", reason)
+                spaced = body.replace("oldApi(", "oldApi (")
+                self.assertPasses("docs: update", spaced + "\n\nUser-visible: no")
+                self.assertFails("docs: update", spaced + "\n\nUser-visible: yes", "will not release this change")
+                empty = body.replace(" #12", " #")
+                self.assertPasses("docs: update", empty + f"\n\nUser-visible: {answer}")
 
     def test_scope_recovery_distinguishes_breaking_status_from_blank_note_text(self):
         reason = "replace the breaking-change note with a continuation"
@@ -759,7 +769,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     lost = self._override("fix: upgrade", (note + final).rstrip())
                     self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
                 kept = self._override("fix: upgrade", note + guidance)
-                self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
+                self.assertAmbiguousRecovery(kept + "\n\nUser-visible: yes")
 
     def test_scope_recovery_keeps_hash_references_with_an_inline_fallback(self):
         prefix = "Migration — BREAKING-CHANGE: Keep the migration guidance.\nBREAKING CHANGE #12\n"
@@ -767,7 +777,10 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                      "  Rebuild the search index.\noldApi(newApi())\n  Rebuild the search index."):
             with self.subTest(body=body):
                 note = self._override("fix: upgrade", prefix + body)
-                self.assertPasses("fix: upgrade", note + "\n\nUser-visible: yes")
+                if body.startswith("oldApi("):
+                    self.assertAmbiguousRecovery(note + "\n\nUser-visible: yes")
+                else:
+                    self.assertPasses("fix: upgrade", note + "\n\nUser-visible: yes")
 
     def test_scope_recovery_does_not_treat_a_colon_note_number_as_a_reference(self):
         note = "BREAKING CHANGE: 2 servers must be backed up.\noldApi(newApi())\n  servers must be backed up."
@@ -786,7 +799,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 note = f"{marker} #12 Back up the database.\nRefs: follow up\noldApi(newApi())"
                 kept = self._override("fix: upgrade", "Docs: BREAKING-CHANGE: Back up the database.\n" + note)
-                self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
+                self.assertAmbiguousRecovery(kept + "\n\nUser-visible: yes")
                 lost = self._override("fix: upgrade", "Docs: BREAKING-CHANGE: Save the audit logs.\n" + note)
                 self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
 
@@ -843,7 +856,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             "Docs: Record the migration identifier. Verify the backup."
         )
         body = self._override("fix: upgrade", note)
-        self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(body + "\n\nUser-visible: yes")
 
     def test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker(self):
         reason = "replace the breaking-change note with a continuation"
@@ -853,9 +866,9 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         kept = self._override(
             "fix: upgrade", note + "\n\noldApi(newApi())\n  Use v2. Back up the database. Use v2."
         )
-        self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(kept + "\n\nUser-visible: yes")
 
-    def test_scope_recovery_keeps_inline_guidance_that_matches_a_complete_authored_step(self):
+    def test_scope_recovery_rejects_lost_inline_guidance_even_if_a_step_matches(self):
         reason = "replace the breaking-change note with a continuation"
         note = (
             "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n"
@@ -865,7 +878,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(inline=inline):
                 body = self._override("fix: upgrade", f"Docs: BREAKING-CHANGE: {inline}\n{note}")
                 if retained:
-                    self.assertPasses("fix: upgrade", body + "\n\nUser-visible: yes")
+                    self.assertAmbiguousRecovery(body + "\n\nUser-visible: yes")
                 else:
                     self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes", reason)
 
@@ -888,6 +901,27 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         documented = unproved.replace("  Only then apply the migration.\n", f"  {detail}\n  Only then apply the migration.\n")
         self.assertPasses("fix: upgrade", self._override("fix: upgrade", documented) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_keeps_existing_rejections_when_retained_text_looks_complete(self):
+        # Recovery can promote an ordinary footer and lose its migration
+        # step, split an inline code span, or drop an occurrence in a note.
+        promoted = (
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n"
+            "  Back up the database. Verify the backup.\nRefs: follow up\n"
+            "  Apply the migration.\noldApi(newApi())"
+        )
+        split = (
+            "Migration — BREAKING-CHANGE: data` before migration.\n"
+            "BREAKING CHANGE: Run `restore data` before migration.\n\noldApi(newApi())\n  Run `restore"
+        )
+        repeated = (
+            "Docs: BREAKING-CHANGE: Back up the database.\n"
+            "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n"
+            "oldApi(newApi())\n  Back up the database. Verify the backup."
+        )
+        for note in (promoted, split, repeated):
+            with self.subTest(note=note):
+                self.assertAmbiguousRecovery(self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_all_occurrences_of_a_compound_suffix(self):
         reason = "replace the breaking-change note with a continuation"
         repeated = "Restart the service. Verify the backup."
@@ -896,7 +930,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         lost = self._override("fix: upgrade", start + opening)
         self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
         retained = self._override("fix: upgrade", start + opening + " " + repeated)
-        self.assertPasses("fix: upgrade", retained + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(retained + "\n\nUser-visible: yes")
 
     def test_scope_recovery_uses_the_actual_order_of_retained_notes(self):
         reason = "replace the breaking-change note with a continuation"
@@ -937,7 +971,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(continuation=continuation):
                 body = self._override("fix: upgrade", prefix + continuation) + "\n\nUser-visible: yes"
                 if retained:
-                    self.assertPasses("fix: upgrade", body)
+                    self.assertAmbiguousRecovery(body)
                 else:
                     self.assertFails("fix: upgrade", body, reason)
 
@@ -946,12 +980,12 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n  Confirm the deployment.\n"
             f"\noldApi(newApi())\n  {paragraph}"
         )
-        self.assertPasses("fix: upgrade", self._override("fix: upgrade", three_steps) + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(self._override("fix: upgrade", three_steps) + "\n\nUser-visible: yes")
 
         blank = prefix + "\u2003\nRefs: follow up"
-        self.assertPasses("fix: upgrade", self._override("fix: upgrade", blank) + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(self._override("fix: upgrade", blank) + "\n\nUser-visible: yes")
 
-    def test_scope_recovery_accepts_a_whole_fallback_without_reusing_an_opening(self):
+    def test_scope_recovery_keeps_the_existing_rejection_for_a_whole_fallback(self):
         note = (
             "Migration — BREAKING-CHANGE: Snapshot the database. Verify the backup.\n"
             "BREAKING CHANGE: Snapshot the database.\n  Verify the backup.\n"
@@ -962,7 +996,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
         self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
         detached = note.replace("\noldApi(", "\n\noldApi(")
-        self.assertPasses("fix: upgrade", self._override("fix: upgrade", detached) + "\n\nUser-visible: yes")
+        self.assertAmbiguousRecovery(self._override("fix: upgrade", detached) + "\n\nUser-visible: yes")
 
     def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
         reason = "replace the breaking-change note with a continuation"

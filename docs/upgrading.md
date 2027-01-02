@@ -140,22 +140,21 @@ its indentation and does not retry on a malformed scope. The check reports
 any release entry dropped that way and checks for release errors both with
 and without the trailers GitHub can append to squash messages. If recovery
 drops or replaces a breaking-change note, the check can flag it in the
-squash message, a commit override or a nested commit. It checks inline
-`BREAKING-CHANGE:` guidance and compares the first paragraph of a
-populated note with the surviving text. The comparison joins authored
-lines with one space and keeps spaces within each line verbatim.
-Consecutive identical lines count as one. The complete guidance can
-appear in the selected continuation, the inline
-fallback, or both in changelog order. If a fallback holds all guidance
-across several authored lines, any preceding continuation must match
-the opening lines exactly and in order.
+squash message, a commit override or a nested commit. The check still
+rejects replaced migration guidance and lost inline `BREAKING-CHANGE:`
+text. It also compares the first paragraph of a populated note with the
+surviving text in changelog order. Consecutive identical lines count as
+one. The comparison joins lines with one space and preserves spaces
+within each line after any squash wrapping. It can use the selected
+continuation and the inline fallback together if they meet at a boundary
+between authored lines.
 
 The shared comparison starts at the first colon-form marker and ends
 at a true blank line. It includes authored text under adjacent empty
 markers and prose after a hash-form reference in that paragraph or in
-the selected hash-form footer. A standalone empty marker gets checks
-for a blank replacement or loss of its final authored continuation. A
-nonblank final authored continuation can satisfy that case by itself.
+the selected hash-form footer. Blank-replacement checks require a
+pre-recovery body note, which a standalone empty hash-form marker does
+not supply.
 
 Put a space before the first parenthesis of each scope-like example
 line, then put the migration guidance together in one nonempty

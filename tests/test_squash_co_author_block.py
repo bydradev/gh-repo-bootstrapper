@@ -535,8 +535,9 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 authored = f"{marker} #12\n  Rebuild the search index.\noldApi(newApi())"
                 kept = self._override("fix: upgrade", authored + "\n  Rebuild the search index.")
                 self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
-                lost = self._override("fix: upgrade", authored)
-                self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
+                for final in ("", "\n  Verify the backup."):
+                    lost = self._override("fix: upgrade", authored + final)
+                    self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
 
     def test_scope_recovery_preserves_opening_sentence_in_authored_continuation(self):
         reason = "replace the breaking-change note with a continuation"

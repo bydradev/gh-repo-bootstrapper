@@ -146,8 +146,10 @@ flags lost inline `BREAKING-CHANGE:` guidance and checks the opening
 and all authored continuations in the first paragraph of a populated
 note. A repeated continuation can survive while other guidance disappears,
 even if recovery happens under a later footer or after an empty line.
-Only a colon opens a body note. A retained authored continuation can
-preserve the opening sentence verbatim at its start and add detail.
+A hash-form marker's reference number carries no prose. The check
+still protects its authored continuations. With a colon marker, a
+retained authored continuation can preserve the complete opening
+sentence verbatim at its start and add detail.
 Whitespace-only continuations carry no guidance and do not end the paragraph.
 Put a space before the first parenthesis of each
 scope-like example line, then put the migration guidance in one nonempty

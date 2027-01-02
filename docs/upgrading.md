@@ -154,7 +154,8 @@ at a true blank line. It includes authored text under adjacent empty
 markers and prose after a hash-form reference in that paragraph or in
 the selected hash-form footer. Blank-replacement checks require a
 pre-recovery body note, which a standalone empty hash-form marker does
-not supply.
+not supply. A standalone empty colon-form marker can be satisfied by
+its final nonblank authored continuation.
 
 Put a space before the first parenthesis of each scope-like example
 line, then put the migration guidance together in one nonempty

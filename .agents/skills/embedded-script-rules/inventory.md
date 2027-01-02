@@ -103,18 +103,18 @@
 | 317 | return -> pass | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 319 | if condition -> True | Caught by `test_scope_recovery_checks_each_repair_in_a_populated_note` (companion file) |
 | 320 | return -> pass | Caught by `test_scope_recovery_checks_each_repair_in_a_populated_note` (companion file) |
-| 321 | and operand 1 -> True | Untested: The original displaced-value check rejects the supplied cases with a partial selected note and a complete multi-line fallback. |
+| 321 | and operand 1 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 321 | and operand 2 -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
 | 321 | if condition -> True | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |
 | 322 | return -> pass | Caught by `test_scope_recovery_keeps_guidance_that_survives_in_the_fallback` (companion file) |
 | 325 | return -> pass | Caught by `test_scope_recovery_compares_literal_prose_but_skips_repaired_examples` (companion file) |
-| 329 | return -> pass | Untested: The supplied hash cases that lose guidance already fail the original displaced-value check. |
+| 329 | return -> pass | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 335 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
-| 336 | continue -> pass | Untested: The original note check rejects the supplied case containing a repair inside the shared paragraph. |
-| 338 | and operand 1 -> True | Untested: The supplied shared-paragraph cases do not independently exercise this operand after the original note check. |
-| 338 | and operand 2 -> True | Untested: The supplied shared-paragraph cases do not independently exercise this operand after the original note check. |
+| 336 | continue -> pass | Caught by `test_scope_recovery_excludes_repaired_examples_between_markers` (companion file) |
+| 338 | and operand 1 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
+| 338 | and operand 2 -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 338 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
-| 339 | ifexp condition -> True | Untested: The supplied shared-paragraph hash cases do not independently distinguish the marker's separator after the original note check. |
+| 339 | ifexp condition -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 340 | if condition -> True | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
 | 342 | return -> pass | Caught by `test_scope_recovery_keeps_authored_guidance_after_an_empty_middle_marker` (companion file) |
 | 352 | ifexp condition -> True | Caught by `test_a_dropped_footer_can_be_the_only_release_entry` |
@@ -152,7 +152,7 @@
 | 414 | or operand 3 -> False | Caught by `test_scope_recovery_preserves_order_across_markers_in_one_paragraph` (companion file) |
 | 415 | return -> pass | Caught by `test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note` (companion file) |
 | 416 | ifexp condition -> True | Caught by `test_scope_recovery_preserves_an_earlier_markers_authored_continuation_order` (companion file) |
-| 418 | if condition -> True | Untested: The supplied colon forms with numeric text already distinguish different authored values in the original note check. |
+| 418 | if condition -> True | Caught by `test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks` (companion file) |
 | 420 | if condition -> True | Caught by `test_scope_recovery_keeps_numbers_in_the_selected_prose` (companion file) |
 | 422 | if condition -> True | Caught by `test_scope_recovery_empty_note_can_select_whitespace_after_authored_text` (companion file) |
 | 425 | return -> pass | Caught by `test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph` (companion file) |

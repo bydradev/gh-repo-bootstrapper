@@ -922,6 +922,55 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(note=note):
                 self.assertAmbiguousRecovery(self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_checks_the_authored_paragraph_after_the_existing_checks(self):
+        verify = "Verify the backup."
+        backup = "Back up the database."
+        numeric = "12 servers must be backed up."
+        suffix = "\nRefs: follow up\noldApi(newApi())"
+        reason = "replace the breaking-change note with a continuation"
+        cases = (
+            (
+                f"Migration — BREAKING-CHANGE: {backup} {verify}\n"
+                f"BREAKING CHANGE: {backup}\n  {verify}\noldApi(newApi())\n  {verify}",
+                f"{backup} {verify}",
+            ),
+            (
+                f"BREAKING CHANGE #12 {backup}\n  {verify}\noldApi(newApi())\n  {verify}",
+                f"{backup} {verify}",
+            ),
+            (
+                f"BREAKING CHANGE:\nBREAKING CHANGE notes matter.\nBREAKING CHANGE: {verify}" + suffix,
+                f"BREAKING CHANGE notes matter. {verify}",
+            ),
+            (
+                f"BREAKING CHANGE:\nDocs: {verify}\nBREAKING CHANGE:\noldApi(newApi())\n  {verify}",
+                f"Docs: {verify}",
+            ),
+            (
+                "BREAKING CHANGE: servers must be backed up.\nBREAKING CHANGE:\n"
+                f"BREAKING CHANGE: {numeric}\nBREAKING CHANGE: servers must be backed up." + suffix,
+                numeric,
+            ),
+            (
+                f"BREAKING CHANGE: {numeric}\n  servers must be backed up.\n"
+                "oldApi(newApi())\n  servers must be backed up.",
+                numeric,
+            ),
+        )
+        for malformed, guidance in cases:
+            with self.subTest(malformed=malformed):
+                body = self._override("fix: upgrade", malformed) + "\n\nUser-visible: yes"
+                self.assertFails("fix: upgrade", body, reason)
+                rewrite = f"oldApi (newApi())\n\nBREAKING CHANGE: {guidance}"
+                self.assertPasses("fix: upgrade", self._override("fix: upgrade", rewrite) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_excludes_repaired_examples_between_markers(self):
+        note = (
+            "BREAKING CHANGE:\noldApi(newApi())\nBREAKING CHANGE:\n"
+            "olderApi(newApi())\n  Verify the backup."
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_all_occurrences_of_a_compound_suffix(self):
         reason = "replace the breaking-change note with a continuation"
         repeated = "Restart the service. Verify the backup."

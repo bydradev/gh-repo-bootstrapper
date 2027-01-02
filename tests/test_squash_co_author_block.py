@@ -1143,11 +1143,97 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     )
                     self.assertPasses("fix: upgrade", self._override("fix: upgrade", message) + "\n\nUser-visible: yes")
 
+    def test_scope_recovery_detects_when_a_bare_footer_clears_the_breaking_flag(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for title in ("fix: upgrade", "fix!: upgrade"):
+                for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                                   ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                    with self.subTest(marker=marker, title=title, begin=begin):
+                        note = f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))"
+                        if begin:
+                            note = f"{begin}\n{title}\n\n{note}\n{end}"
+                        body = f"User-visible: yes\n\n{note}"
+                        self.assertFails(title, body, reason)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_distinguishes_inline_whitespace_from_raw_footer_text(self):
+        title = "fix: upgrade"
+        reason = "replace the breaking-change note with a continuation"
+        for inline, footer, retained in (
+            ("\ufeff", "", False),
+            ("\u0085", "", True),
+            ("\ufeff", "\u2003", True),
+            ("\ufeff\nRetain the migration guidance.", "", True),
+        ):
+            with self.subTest(inline=inline, footer=footer):
+                note = f"Migration — BREAKING-CHANGE: {inline}\nBREAKING CHANGE:\nf(g(x))\n  {footer}\nRefs: follow up"
+                body = self._override(title, note) + "\n\nUser-visible: yes"
+                if retained:
+                    self.assertPasses(title, body)
+                else:
+                    self.assertFails(title, body, reason)
+                self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_ends_inline_notes_at_ecmascript_line_terminators(self):
+        for separator in ("\r", "\u2028", "\u2029"):
+            with self.subTest(separator=separator):
+                note = (
+                    f"Docs: BREAKING-CHANGE: Retain the migration guidance.{separator}Unrelated prose.\n"
+                    "BREAKING CHANGE:\nf(g(x))\n  Retain the migration guidance."
+                )
+                body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+                self.assertPasses("fix: upgrade", body)
+
+    def test_scope_recovery_does_not_treat_a_synthesized_bang_note_as_the_breaking_flag(self):
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                               ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                for title in ("fix: upgrade", "fix!: upgrade"):
+                    with self.subTest(marker=marker, begin=begin, title=title):
+                        note = f"{marker} #\nDocs: keep an ordinary footer\nf(g(x))"
+                        body = f"{begin}\n{title}\n\n{note}\n{end}\n\nUser-visible: yes"
+                        if "!" in title:
+                            self.assertFails(title, body, reason)
+                        else:
+                            self.assertPasses(title, body)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_uses_the_raw_bang_subject_for_the_breaking_flag(self):
+        title = "fix: upgrade"
+        reason = "replace the breaking-change note with a continuation"
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            for begin, end in (("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                               ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+                for subject, breaking in ((" ", False), ("\t", False), ("\ufeff", False),
+                                          ("\u2003", True), ("\u2028", True)):
+                    with self.subTest(marker=marker, begin=begin, subject=subject):
+                        note = f"{marker} #\nDocs: keep an ordinary footer\nf(g(x))"
+                        body = f"{begin}\nfix!: {subject}\n\n{note}\n{end}\n\nUser-visible: yes"
+                        if breaking:
+                            self.assertFails(title, body, reason)
+                        else:
+                            self.assertPasses(title, body)
+                        self.assertPasses(title, body.replace("f(", "f (", 1))
+
+    def test_scope_recovery_keeps_a_retained_breaking_flag(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            bare = f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))"
+            for note in (
+                bare.replace(f"{marker}:", f"{marker}: Keep the migration guidance.\n", 1),
+                f"Migration — BREAKING-CHANGE: Keep the migration guidance.\n{bare}",
+                f"{marker}:\nf(g(x))\n  \u2003\nRefs: follow up",
+                bare + "\n\n---------\n\nCo-authored-by: A <a@example.com>",
+            ):
+                with self.subTest(marker=marker, note=note):
+                    title = "fix!: upgrade"
+                    self.assertPasses(title, self._override(title, note) + "\n\nUser-visible: yes")
+
     def test_scope_recovery_keeps_selected_or_intentionally_indented_guidance(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for body in (
                 f"{marker}:\nf(g(x))\nh(i(j))",
-                f"{marker}:\nDocs: keep an ordinary footer\nf(g(x))",
                 f"{marker}:\nf(g(x))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\nh(i(j))\n  Migrate to v2",
                 f"{marker}:\nf(g(x))\n  Migrate to v2\nh(i(j))\n  Migrate to v2",

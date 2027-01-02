@@ -113,7 +113,6 @@ jobs:
           # an optional scope and "!"), then ":" or " #", then its value.
           FOOTER = re.compile(rf"(?:BREAKING[ -]CHANGE|!|(?!BREAKING[ -]CHANGE)({TOKEN_TYPE})(?:[(][^()]+[)])?(!?))(:| #)[{PARSER_SPACE}]*(.*)")
           MARKERS = ("BREAKING CHANGE", "BREAKING-CHANGE")
-          BREAKING = re.compile(r"BREAKING-CHANGE:\s*(.*)")
           NUMBER = r"(?:0|[1-9][0-9]*)"
           PRERELEASE_ID = rf"(?:[0-9]*[A-Za-z-][0-9A-Za-z-]*|{NUMBER})"
           BUILD_ID = r"[0-9A-Za-z-]+"
@@ -127,6 +126,7 @@ jobs:
               "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
               "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
           )
+          BREAKING = re.compile(rf"BREAKING-CHANGE:[{JS_SPACE}]*([^\r\n\u2028\u2029]*)")
           # Keep characters such as NEL in the text when modelling GitHub's wrap.
           WRAP_SPACE = re.compile(rf"[{JS_SPACE}]+")
           ANSWER = re.compile(r"user-visible:\s*(.*?)\s*", re.IGNORECASE)
@@ -419,7 +419,7 @@ jobs:
               return guidance
 
 
-          def recovery_overwrites_note(original, repaired):
+          def recovery_overwrites_note(header, original, repaired):
               # A newly indented line can become a continuation of the
               # selected breaking-change footer. Release Please keeps only
               # the last continuation as the footer's note.
@@ -451,9 +451,10 @@ jobs:
                   return False
               # The version updater reads the raw breaking flag. A later
               # changelog display note synthesized from "!" cannot restore it.
-              blank_note = original_note and bool(footer_continuations) and not selected
-              if blank_note and not effective and not fallback:
+              original_bang = bool(header[2] and header[3].lstrip(PARSER_SPACE))
+              if (original_note or original_bang) and not effective and not fallback:
                   return True
+              blank_note = original_note and bool(footer_continuations) and not selected
               before = original[1:start]
               _, earlier, _ = body_notes(before)
               # Adjacent markers share the first authored paragraph,
@@ -563,7 +564,7 @@ jobs:
                       lines = [lines[0], *(f" {line}" if REPAIR_SCOPE.match(line) else line for line in lines[1:])]
                       broken = next((number for number, line in enumerate(lines[1:], 1) if UNPARSABLE.match(line)), None)
                       if broken is None and not co_authors:
-                          note_overwritten |= recovery_overwrites_note(original, lines)
+                          note_overwritten |= recovery_overwrites_note(header, original, lines)
                   made, dropped = commits(header, lines, first, origin)
                   reason = next((why for why, *_ in made if why), None)
                   if broken is None:

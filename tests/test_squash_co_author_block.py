@@ -427,8 +427,11 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                         body = self._override("fix: upgrade", message)
                         self.assertFails("fix: upgrade", body + "\n\nUser-visible: yes", reason)
 
+                lost = f"{marker}: Migrate to v2\n  h(i(j))\n{blank}\nh(i(j))"
+                self.assertFails("fix: upgrade", self._override("fix: upgrade", lost) + "\n\nUser-visible: yes",
+                                 reason)
                 for note in (
-                    f"{marker}: Migrate to v2\n  h(i(j))\n{blank}\nh(i(j))",
+                    f"{marker}: h(i(j))\n  h(i(j))\n{blank}\nh(i(j))",
                     f"{marker}: Migrate to v2\n{blank}\n  h(i(j))",
                     f"{marker}: Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
                     f"{marker}:\n  Migrate to v2\n{blank}\nf(g(x))\n  Migrate to v2",
@@ -499,14 +502,38 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     empty = self._override("fix: upgrade", f"{marker}:\n  Stage 1{gap}f(g(x))" + suffix)
                     self.assertPasses("fix: upgrade", empty + "\n\nUser-visible: yes")
                     duplicate = self._override("fix: upgrade", f"{marker}: Initial note\n  f(g(x)){gap}f(g(x))")
-                    self.assertPasses("fix: upgrade", duplicate + "\n\nUser-visible: yes")
+                    # The automatic final line repeats an authored
+                    # continuation, while the opening guidance still disappears.
+                    self.assertFails("fix: upgrade", duplicate + "\n\nUser-visible: yes",
+                                     "replace the breaking-change note with a continuation")
+                    repeated = duplicate.replace("Initial note", "f(g(x))")
+                    self.assertPasses("fix: upgrade", repeated + "\n\nUser-visible: yes")
+
+    def test_repeated_continuation_cannot_hide_lost_migration_guidance(self):
+        reason = "replace the breaking-change note with a continuation"
+        for begin, end in (("", ""), ("BEGIN_COMMIT_OVERRIDE", "END_COMMIT_OVERRIDE"),
+                           ("BEGIN_NESTED_COMMIT", "END_NESTED_COMMIT")):
+            for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+                for gap in ("\n", "\n\n", "\n \t \n"):
+                    with self.subTest(begin=begin, marker=marker, gap=gap):
+                        prefix = f"{begin}\nfix: upgrade\n\n" if begin else ""
+                        suffix = f"\n{end}" if end else ""
+                        start = f"User-visible: yes\n\n{prefix}{marker}: "
+                        opening = "Back up the database."
+                        repeated = "Rebuild the search index."
+                        for final in (repeated, "Check the backup."):
+                            body = f"{start}{opening}\n  {repeated}{gap}oldApi(newApi())\n  {final}{suffix}"
+                            self.assertFails("fix: upgrade", body, reason)
+                            self.assertPasses("fix: upgrade", body.replace("oldApi(", "oldApi ("))
+                        safe = f"{start}{repeated}\n  {repeated}{gap}oldApi(newApi())\n  {repeated}{suffix}"
+                        self.assertPasses("fix: upgrade", safe)
 
     def test_direct_scope_recovery_keeps_guidance_before_a_detached_paragraph(self):
         reason = "replace the breaking-change note with a continuation"
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             for guidance, detached, final, retained in (
                 ("Use v2.", "Example only.", "Use v2.", True),
-                ("Use v2.\n  Move customer data.", "Example only.", "Move customer data.", True),
+                ("Use v2.\n  Move customer data.", "Example only.", "Move customer data.", False),
                 ("Use v2.\n  Move customer data.", "Use v2.", "Use v2.", False),
                 ("Remove the old endpoint.", "Use v2.", "Use v2.", False),
             ):
@@ -530,7 +557,7 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 ):
                     with self.subTest(marker=marker, gap=gap, first=first, middle=middle, fallback=fallback):
                         message = (
-                            f"{fallback}{marker}: Initial note\n  {first}\nf(g(x))\n"
+                            f"{fallback}{marker}: Migrate to v2\n  {first}\nf(g(x))\n"
                             f"  {middle}{gap}h(i(j))\n  Migrate to v2"
                         )
                         body = self._override("fix: upgrade", message) + "\n\nUser-visible: yes"
@@ -585,7 +612,6 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             f"f(g(x))\n\n{note}",
             "BREAKING CHANGE:\nf(g(x))",
             "BREAKING CHANGE: f(g(x))\nf(g(x))",
-            f"{note}\n f(g(x))\nf(g(x))",
             f"{note}\nRefs: follow up\n  Unrelated\nf(g(x))",
             f"{note}\nf(g(x))\nBREAKING CHANGE: use the new API",
             self._override("fix: x", f"f(g(x))\n\n{note}"),

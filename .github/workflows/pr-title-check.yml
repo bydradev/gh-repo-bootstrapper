@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=a9e8fb4c03b24f488c6dce0146cbfc930d5bab1192ffdd5b8e9746c96d446745
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=a8d900a84521803b4e6ebe15c4216d5b62798900038cc24d2c4ee9a371083411
 name: pr-title-check
 
 on:
@@ -426,16 +426,12 @@ jobs:
               prior = [" ".join(earlier or ())]
               opening = footer[4].strip(JS_SPACE)
               if opening:
-                  # A repair after the first paragraph can still displace
-                  # guidance from it. Ignore authored text outside that
-                  # paragraph when tracking what each repair displaces.
-                  previous, displaced = opening, []
-                  for index, (text, automatic) in enumerate(continuations):
-                      if automatic:
-                          displaced.append(previous)
-                      elif paragraph_size is None or index < paragraph_size:
-                          previous = text
-                  prior.extend(displaced or [opening] + [text for text, _ in continuations[:paragraph_size]])
+                  # Recovery can reduce the entire first paragraph to
+                  # one continuation, even when it repeats authored text.
+                  prior.append(opening)
+                  for text, automatic in continuations[:paragraph_size]:
+                      if not automatic:
+                          prior.append(text)
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
                   # the last authored text when a repair supplants it.

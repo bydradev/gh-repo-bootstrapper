@@ -5,6 +5,12 @@ decisions and when they were made, and anything deliberately not done yet.
 `AGENTS.md` holds the durable rules; status that can go stale belongs here.
 Date each entry, and delete it once it no longer applies.
 
+## Breaking-change notes (2027-01-02)
+
+The title check detects lost opening text and authored continuations
+when scope recovery reduces a populated note to a single repeated line.
+See [Upgrading](upgrading.md#upgrading-to-the-next-release) for adoption.
+
 ## Rollout corrections (2026-12-29)
 
 Verify the model and provider for attribution. Record pending dependency

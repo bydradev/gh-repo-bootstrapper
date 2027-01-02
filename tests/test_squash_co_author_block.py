@@ -465,7 +465,10 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                     same = f"{marker}: Restart the service.\n"
                     self.assertPasses("fix: upgrade", body(same + rest + "f(g(x))"))
                     fallback = "Migration — BREAKING-CHANGE: Migrate to the replacement endpoint.\n"
-                    self.assertPasses("fix: upgrade", body(fallback + opener + rest + "f(g(x))"))
+                    self.assertFails("fix: upgrade", body(fallback + opener + rest + "f(g(x))"), reason)
+                    fallback = "Migration — BREAKING-CHANGE: Restart the service.\n"
+                    ordered = opener + "  Restart the service.\n\n  Migrate to the replacement endpoint.\n"
+                    self.assertPasses("fix: upgrade", body(fallback + ordered + following + "\nf(g(x))"))
 
     def test_scope_recovery_checks_only_the_body_notes_first_paragraph_on_promotion(self):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
@@ -549,7 +552,8 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             return self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
 
         opening = "Back up the database."
-        self.assertPasses("fix: upgrade", body(opening, "Back up the database. Verify the backup."))
+        self.assertPasses("fix: upgrade", body(opening, opening))
+        self.assertFails("fix: upgrade", body(opening, "Back up the database. Verify the backup."), reason)
         self.assertFails("fix: upgrade", body(opening, "Verify the backup. Back up the database."), reason)
         self.assertFails("fix: upgrade", body("Use API v2", "Use API v20."), reason)
         self.assertFails("fix: upgrade", body("Use API v2", "Use API v2 only after reboot."), reason)
@@ -561,24 +565,30 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                          reason)
 
     def test_scope_recovery_preserves_consolidated_authored_guidance(self):
-        for opening, earlier, final in (
-            ('The API returns "no results."', "", 'The API returns "no results." Handle the empty list.'),
-            ("The API returns “no results.”", "", "The API returns “no results.” Handle the empty list."),
-            ("Die API meldet „keine Treffer.“", "", "Die API meldet „keine Treffer.“ Behandle die leere Liste."),
-            ("L’API répond «\u202faucun résultat.\u202f»", "", "L’API répond «\u202faucun résultat.\u202f» Traitez la liste vide."),
-            ("Back up the database.", "  Verify the backup.\n", "Back up the database. Verify the backup."),
+        for opening, earlier, final, retained in (
+            ("Back up the database.", "  Verify the backup.\n", "Back up the database. Verify the backup.", True),
+            ("Back up the database.", "  Verify the backup.\n  Record confirmation.\n",
+             "Back up the database. Verify the backup. Record confirmation.", True),
+            ("Back up the database.", "  Verify the backup.\n",
+             "Back up the database. Verify the backup. Record confirmation.", False),
+            ("Back up the database.", "  Use API v2\n",
+             "Back up the database. Use API v2 only after reboot.", False),
+            ("Back up the", "  database.\n", "Back up the database.", True),
             ("Back up the database. Verify the backup.", "  Verify the backup.\n",
-             "Back up the database. Verify the backup."),
-            ("Back up the", "  database.\n", "Back up the database."),
-            ("データベースをバックアップします。", "", "データベースをバックアップします。 再起動します。"),
-            ("Back up the database.", "\n", "Back up the database. Verify the backup."),
+             "Back up the database. Verify the backup.", False),
+            ("Back up the database.", "\n", "Back up the database. Verify the backup.", False),
         ):
-            with self.subTest(opening=opening, earlier=earlier):
+            with self.subTest(opening=opening, earlier=earlier, final=final):
                 note = f"BREAKING CHANGE: {opening}\n{earlier}  {final}\noldApi(newApi())\n  {final}"
-                self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+                body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+                if retained:
+                    self.assertPasses("fix: upgrade", body)
+                else:
+                    self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
 
         note = "BREAKING CHANGE: Back up the database.\n\noldApi(newApi())\n  Back up the database. Verify the backup."
-        self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes",
+                         "replace the breaking-change note with a continuation")
 
         # Seeing both instructions in reverse order cannot preserve their ordering.
         reordered = (
@@ -588,6 +598,36 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         )
         self.assertFails("fix: upgrade", self._override("fix: upgrade", reordered) + "\n\nUser-visible: yes",
                          "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_keeps_quoted_and_unicode_openings_literal(self):
+        for opening, addition in (
+            ('The API returns "no results."', " Handle the empty list."),
+            ("The API returns “no results.”", " Handle the empty list."),
+            ("Die API meldet „keine Treffer.“", " Behandle die leere Liste."),
+            ("L’API répond «\u202faucun résultat.\u202f»", " Traitez la liste vide."),
+            ("データベースをバックアップします。", " 再起動します。"),
+            ("「データベースをバックアップします。」", "再起動します。"),
+        ):
+            with self.subTest(opening=opening):
+                exact = f"BREAKING CHANGE: {opening}\n  {opening}\noldApi(newApi())\n  {opening}"
+                self.assertPasses("fix: upgrade", self._override("fix: upgrade", exact) + "\n\nUser-visible: yes")
+                expanded = (
+                    f"BREAKING CHANGE: {opening}\n  {opening}{addition}\noldApi(newApi())\n  {opening}{addition}"
+                )
+                self.assertFails("fix: upgrade", self._override("fix: upgrade", expanded) + "\n\nUser-visible: yes",
+                                 "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_preserves_internal_spaces(self):
+        for quote in ("`", '"'):
+            opening = f"Pass {quote}a  b{quote} to the migration."
+            for kept, retained in ((opening, True), (opening.replace("a  b", "a b"), False)):
+                with self.subTest(quote=quote, kept=kept):
+                    note = f"BREAKING CHANGE: {opening}\n  {kept}\noldApi(newApi())\n  {kept}"
+                    body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+                    if retained:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
 
     def test_scope_recovery_rejects_an_incomplete_step_match(self):
         reason = "replace the breaking-change note with a continuation"
@@ -605,35 +645,58 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
                 self.assertFails("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes",
                                  reason)
 
-    def test_scope_recovery_matches_complete_steps_in_the_inline_fallback(self):
+    def test_scope_recovery_requires_the_selected_note_before_the_inline_fallback(self):
         reason = "replace the breaking-change note with a continuation"
-        note = "BREAKING CHANGE: Back up the database.\n  Rebuild the search index.\noldApi(newApi())\n"
-        note += "  Rebuild the search index."
-        prefix = "Migration — BREAKING-CHANGE: "
-        for tail, retained in (("Back up the database. Verify the backup.", True),
-                               ("Skip the backup. Back up the database.", False)):
-            with self.subTest(tail=tail):
-                body = self._override("fix: upgrade", f"{prefix}{tail}\n{note}") + "\n\nUser-visible: yes"
-                if retained:
-                    self.assertPasses("fix: upgrade", body)
-                else:
-                    self.assertFails("fix: upgrade", body, reason)
+        opening = "BREAKING CHANGE: Back up the database.\n  Rebuild the search index.\n"
+        for fallback in ("Back up the database. Verify the backup.", "Skip the backup. Back up the database."):
+            with self.subTest(fallback=fallback):
+                note = f"Migration — BREAKING-CHANGE: {fallback}\n{opening}oldApi(newApi())\n"
+                note += "  Rebuild the search index."
+                self.assertFails("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes",
+                                 reason)
 
-    def test_scope_recovery_preserves_an_exact_fallback_before_a_separate_step(self):
-        note = (
+        original = (
             "Migration — BREAKING-CHANGE: Back up the database\n"
             "BREAKING CHANGE: Back up the database\n  Rebuild the search index.\n"
             "oldApi(newApi())\n  Rebuild the search index."
         )
-        self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", original) + "\n\nUser-visible: yes", reason)
+        ordered = (
+            "Migration — BREAKING-CHANGE: Rebuild the search index.\n"
+            "BREAKING CHANGE: Back up the database\n  Rebuild the search index.\n\n"
+            "oldApi(newApi())\n  Back up the database"
+        )
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", ordered) + "\n\nUser-visible: yes")
 
     def test_scope_recovery_empty_note_can_select_whitespace_after_authored_text(self):
-        note = "BREAKING CHANGE:\n  Example output.\noldApi(newApi())\n  Example output.\n  \nRefs: follow up"
-        body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
-        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
-        fallback = "Migration — BREAKING-CHANGE: Keep the migration guidance.\n"
-        body = self._override("fix: upgrade", fallback + note) + "\n\nUser-visible: yes"
-        self.assertPasses("fix: upgrade", body)
+        reason = "replace the breaking-change note with a continuation"
+        no_authored_text = "BREAKING CHANGE:\noldApi(newApi())\n  \nRefs: follow up"
+        body = self._override("fix: upgrade", no_authored_text) + "\n\nUser-visible: yes"
+        self.assertFails("fix: upgrade", body, reason)
+        original = (
+            "Migration — BREAKING-CHANGE: Keep the migration guidance.\n"
+            "BREAKING CHANGE:\n  Example output.\noldApi(newApi())\n  Example output.\n  \nRefs: follow up"
+        )
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", original) + "\n\nUser-visible: yes", reason)
+        for blank in ("  ", "  \u2003"):
+            note = (
+                "BREAKING CHANGE:\n  Back up the database.\noldApi(newApi())\n"
+                f"  Back up the database.\n{blank}\nRefs: follow up"
+            )
+            for fallback, retained in (("", False), ("Restart the client.", False), ("Back up the database.", True)):
+                with self.subTest(blank=blank, fallback=fallback):
+                    prefix = f"Migration — BREAKING-CHANGE: {fallback}\n" if fallback else ""
+                    body = self._override("fix: upgrade", prefix + note) + "\n\nUser-visible: yes"
+                    if retained:
+                        self.assertPasses("fix: upgrade", body)
+                    else:
+                        self.assertFails("fix: upgrade", body, reason)
+
+    def test_scope_recovery_can_select_whitespace_under_a_hash_without_an_original_note(self):
+        note = "BREAKING CHANGE #\n  Example output.\noldApi(newApi())\n  Example output.\n  \nRefs: follow up"
+        body = self._override("docs: update", note)
+        self.assertPasses("docs: update", body + "\n\nUser-visible: no")
+        self.assertFails("docs: update", body + "\n\nUser-visible: yes", "will not release this change")
 
     def test_scope_recovery_does_not_invent_a_breaking_signal_for_a_reference(self):
         note = "BREAKING CHANGE #12\noldApi(newApi())\n  \nRefs: follow up"
@@ -676,8 +739,9 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
         for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
             with self.subTest(marker=marker):
                 note = f"{marker} #12 {guidance}\noldApi(newApi())\n  "
-                lost = self._override("fix: upgrade", note + "Rebuild the search index.")
-                self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
+                for final in ("", "Rebuild the search index."):
+                    lost = self._override("fix: upgrade", (note + final).rstrip())
+                    self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
                 kept = self._override("fix: upgrade", note + guidance)
                 self.assertPasses("fix: upgrade", kept + "\n\nUser-visible: yes")
 
@@ -688,6 +752,46 @@ class SquashCoAuthorBlockTests(unittest.TestCase):
             with self.subTest(body=body):
                 note = self._override("fix: upgrade", prefix + body)
                 self.assertPasses("fix: upgrade", note + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_does_not_treat_a_colon_note_number_as_a_reference(self):
+        note = "BREAKING CHANGE: 2 servers must be backed up.\noldApi(newApi())\n  servers must be backed up."
+        body = self._override("fix: upgrade", note) + "\n\nUser-visible: yes"
+        self.assertFails("fix: upgrade", body, "replace the breaking-change note with a continuation")
+
+    def test_scope_recovery_keeps_the_original_hash_footer_value(self):
+        for marker in ("BREAKING CHANGE", "BREAKING-CHANGE"):
+            with self.subTest(marker=marker):
+                note = f"{marker} #12 Back up the database.\nRefs: follow up\noldApi(newApi())"
+                self.assertPasses("fix: upgrade", self._override("fix: upgrade", note) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_does_not_move_a_middle_step_into_the_fallback(self):
+        reason = "replace the breaking-change note with a continuation"
+        steps = "BREAKING CHANGE: Back up the database.\n  Verify the backup.\n  Only then apply the migration.\n"
+        example = "\noldApi(newApi())\n  "
+        reversed_note = (
+            "Migration — BREAKING-CHANGE: Verify the backup.\n" + steps + example +
+            "Back up the database. Only then apply the migration."
+        )
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", reversed_note) + "\n\nUser-visible: yes",
+                         reason)
+        fallback = "Migration — BREAKING-CHANGE: Only then apply the migration.\n"
+        ordered = fallback + steps + example + "Back up the database. Verify the backup."
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", ordered) + "\n\nUser-visible: yes")
+        detail = "Check the disk space."
+        unproved = ordered + f" {detail}"
+        self.assertFails("fix: upgrade", self._override("fix: upgrade", unproved) + "\n\nUser-visible: yes", reason)
+        documented = unproved.replace("  Only then apply the migration.\n", f"  {detail}\n  Only then apply the migration.\n")
+        self.assertPasses("fix: upgrade", self._override("fix: upgrade", documented) + "\n\nUser-visible: yes")
+
+    def test_scope_recovery_keeps_all_occurrences_of_a_compound_suffix(self):
+        reason = "replace the breaking-change note with a continuation"
+        repeated = "Restart the service. Verify the backup."
+        opening = "Back up the database. " + repeated
+        start = f"BREAKING CHANGE: {opening}\n  {repeated}\noldApi(newApi())\n  "
+        lost = self._override("fix: upgrade", start + opening)
+        self.assertFails("fix: upgrade", lost + "\n\nUser-visible: yes", reason)
+        retained = self._override("fix: upgrade", start + opening + " " + repeated)
+        self.assertPasses("fix: upgrade", retained + "\n\nUser-visible: yes")
 
     def test_scope_recovery_uses_the_actual_order_of_retained_notes(self):
         reason = "replace the breaking-change note with a continuation"

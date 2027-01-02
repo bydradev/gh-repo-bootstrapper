@@ -1,4 +1,4 @@
-# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=1aafa118be10f977caa7a660b0ab549117a7ef9a54a906b66fb4b9483073ce16
+# gh-repo-bootstrapper: template-owned; template=pr-title-check.yml; sha256=cfeaa45fb5ec19191a627d1f73a644b22b4f06583020fe694f8647b3e289e51c
 name: pr-title-check
 
 on:
@@ -79,7 +79,7 @@ jobs:
           import re
           import sys
           from collections import Counter
-          from unicodedata import category, name as unicode_name
+          from itertools import groupby
 
           # Release Please releases when its changelog would have an entry:
           # a commit whose type, in any case, is feat, feature, fix, perf or
@@ -383,50 +383,17 @@ jobs:
               )], dropped
 
 
-          def ends_sentence(text):
-              # The same mark can open or close a quotation in different
-              # writing conventions. Only examine marks at the end.
-              for char in reversed(text):
-                  if char != " " and char not in "\"'" and category(char) not in ("Pi", "Pf"):
-                      return unicode_name(char, "").endswith(("FULL STOP", "EXCLAMATION MARK", "QUESTION MARK"))
-              return False
-
-
-          def complete_prefix(text, note):
-              return text == note or (ends_sentence(text) and note.startswith(text + " "))
-
-
-          def retains_guidance(lines, selected, fallback, selected_authored):
-              # Compare complete literal sequences, never match each
-              # phrase independently in whichever note contains it.
-              steps = lines[:1]
-              for text in lines[1:]:
-                  previous = steps[-1]
-                  prefix = previous.removesuffix(" " + text)
-                  if prefix != previous and ends_sentence(prefix) and ends_sentence(text):
-                      continue
-                  if text == selected and text == " ".join(steps):
-                      continue
-                  if complete_prefix(previous, text):
-                      steps[-1] = text
-                  else:
-                      steps.append(text)
-
+          def retains_guidance(lines, selected, fallback):
+              # Collapse only consecutive copies of the same authored
+              # line. Compare the retained text in changelog order.
+              steps = [text for text, _ in groupby(lines)]
               guidance = " ".join(steps)
-              if not guidance or complete_prefix(guidance, fallback):
-                  return True
-              # The fallback is appended after the selected note.
               retained = " ".join(filter(None, (selected, fallback)))
-              if guidance in (selected, retained) or (selected_authored and complete_prefix(guidance, retained)):
+              if guidance in ("", selected, fallback, retained):
                   return True
-              # Preserve a separately retained exact step without
-              # counting the same fallback against multiple occurrences.
-              separate = [index for index, step in enumerate(steps) if complete_prefix(step, fallback)]
-              if len(separate) != 1:
-                  return False
-              del steps[separate[0]]
-              guidance = " ".join(steps)
-              return guidance == selected or (selected_authored and complete_prefix(guidance, selected))
+              # The selected continuation can itself be a verbatim
+              # copy of all the preceding authored lines.
+              return steps[-1] == selected == " ".join(steps[:-1])
 
 
           def recovery_overwrites_note(original, repaired):
@@ -450,7 +417,7 @@ jobs:
                   return True
               if marker is None:
                   return False
-              footer, effective, footer_continuations = marker
+              footer, _, footer_continuations = marker
               start = max(index for index, line in enumerate(repaired) if line == footer.string)
               # Only compare guidance affected by recovery. A repaired line
               # under a later, ordinary footer can also move this marker out
@@ -459,7 +426,8 @@ jobs:
               if start >= first_body + len(original_body):
                   return False
               # A whitespace-only continuation can clear the whole note.
-              if original_note and footer_continuations and not effective and not fallback:
+              blank_note = original_note and bool(footer_continuations) and not selected
+              if blank_note and not fallback:
                   return True
               _, earlier, _ = body_notes(original[1:start])
               continuations, paragraph_size = [], None
@@ -475,18 +443,17 @@ jobs:
                       paragraph_size = len(continuations)
               prior = [" ".join(earlier or ())]
               value = footer[4].strip(JS_SPACE)
-              if value:
-                  # Recovery can reduce the entire first paragraph to
-                  # one continuation, even when it repeats authored text.
-                  opening = value if footer[3] == ":" else re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", value)
-                  guidance = [WRAP_SPACE.sub(" ", opening)] if opening else []
+              if value or blank_note:
+                  opening = value
+                  if footer[3] == " #":
+                      opening = re.sub(rf"^[0-9]+(?:[{JS_SPACE}]+|$)", "", value)
+                      if not footer_continuations:
+                          selected = opening
+                  guidance = [opening] if opening else []
                   for text, automatic in continuations[:paragraph_size]:
                       if not automatic:
-                          guidance.append(WRAP_SPACE.sub(" ", text))
-                  if not retains_guidance(
-                      guidance, WRAP_SPACE.sub(" ", selected), WRAP_SPACE.sub(" ", fallback),
-                      (selected, False) in continuations,
-                  ):
+                          guidance.append(text)
+                  if not retains_guidance(guidance, selected, fallback):
                       return True
               elif continuations and continuations[-1][1]:
                   # An empty marker has no opening note to protect. Check
